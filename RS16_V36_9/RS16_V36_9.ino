@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.20 (28 Nov 2026, perintah pemilik): dicolok charger saat alat mati -> alat TIDAK hidup sendiri (tidur lagi,
+    layar gelap, baterai tetap terisi). Menyalakan tetap lewat tombol POWER / tombol apa saja.
   RS16 V36.9.19 (28 Nov 2026): layar putih saat nyala/mati dikurangi -- lampu latar dipadamkan SEBELUM DISPLAY OFF
     (power off & layar tidur), GPIO14 dikunci LOW selama deep sleep sampai firmware jalan lagi (bangun dari tombol).
     Kilat putih saat nyala dari kondisi mati total (bootloader, +-0,3 s) hanya bisa ditutup di PCB: R38 100k -> 10k.
@@ -10519,8 +10521,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.19"
-#define RS16_FW_VERSION_NUM "36.9.19"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.20"
+#define RS16_FW_VERSION_NUM "36.9.20"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.15: aplikasi "RS16 Race Speed" 1.3.1 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x92,0xDB,0x4A,0xB2,0x20,0xF8,0xAE,0xAF,0x40,0xA5,0xEA,0x54,0x92,0x25,0x92,0x02,0x40,0x90,0x49,
@@ -12524,6 +12526,33 @@ static void serviceCircAutosaveV49(){
   }
   if(circuitRtV31.lapCount>circSavedLapsV49){circLogSaveV38(circuitRtV31.lapCount,circuitRtV31.bestLapMs,circuitRtV31.maxSpeed);circPathFlushV51();}
 }
+// V36.9.20: masuk deep sleep (dipakai POWER OFF & boot karena charger). Bangun: tombol apa saja (PCF_INT) / POWER.
+static void deepSleepNowV53(){
+  digitalWrite(GPS_LED_PIN_V40,LOW);pinMode(GPS_LED_PIN_V40,INPUT_PULLDOWN);   // V36.8 LED GPS padam saat deep sleep
+  {const uint32_t t0=millis();do{pcfRefreshV36();delay(20);}while(buttonRawV36(5)==LOW&&millis()-t0<5000UL);}   // tunggu POWER dilepas
+  delay(50);
+  for(uint8_t i=0;i<5&&digitalRead(PCF_INT_PIN)==LOW;i++){pcfRefreshV36();delay(10);}   // baca PCF = INT dilepas
+  pinMode(PCF_INT_PIN,INPUT);   // pull-up R9 10k di PCB
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)PCF_INT_PIN,0);
+  Serial.println("POWER OFF: deep sleep, tekan tombol apa saja / POWER untuk menyalakan");Serial.flush();
+  xfSleepV43();   // IC flash U7 ikut tidur
+  // V36.9.19: GPIO14 (lampu latar) DIKUNCI LOW selama deep sleep & saat bangun lewat bootloader -> tidak ada kilat putih
+  pinMode(TFT_BL_PIN,OUTPUT);digitalWrite(TFT_BL_PIN,LOW);gpio_hold_en(GPIO_NUM_14);gpio_deep_sleep_hold_en();
+  esp_deep_sleep_start();
+}
+// V36.9.20 (perintah pemilik): dicolok charger saat alat mati -> IP5306 langsung menyalakan 5V -> ESP32 ikut boot.
+// Alat TIDAK boleh hidup sendiri: boot dari listrik baru masuk TANPA jejak tombol POWER = tidur lagi (layar tetap gelap).
+// Jejak POWER: tombol masih ditekan, ATAU PCF_INT sudah LOW sebelum I2C dipakai (tombol dilepas setelah listrik masuk).
+// Pengaman: boot "tanpa jejak tombol" dua kali berturut-turut tetap menyala (kalau IP5306 baru menyala saat tombol dilepas).
+static bool pcfIntLowAtBootV53=false;
+static bool chargerBootV53(bool pcfOk){
+  bool chg=esp_reset_reason()==ESP_RST_POWERON&&pcfOk&&!pcfIntLowAtBootV53;
+  for(uint8_t i=0;i<BUTTON_COUNT&&chg;i++)if(buttonRawV36(i)==LOW)chg=false;
+  const bool prev=prefsV31.getBool("cbs",false);
+  if(chg&&prev)chg=false;
+  if(chg!=prev)prefsV31.putBool("cbs",chg);
+  return chg;
+}
 static void powerOffV36(const char* reason){
   Serial.printf("POWER OFF: %s\n",reason);
   if(uiTestScreen==UI_CIRCUIT_RUNNING&&circuitRtV31.active&&circuitRtV31.lapCount>0){   // V36.9.13: sesi circuit belum di-STOP
@@ -12539,17 +12568,7 @@ static void powerOffV36(const char* reason){
   lcdCommand(0x28);
   Serial.flush();
   lcdCommand(0x10);   // ILI9341 SLEEP IN
-  digitalWrite(GPS_LED_PIN_V40,LOW);pinMode(GPS_LED_PIN_V40,INPUT_PULLDOWN);   // V36.8 LED GPS padam saat deep sleep
-  {const uint32_t t0=millis();do{pcfRefreshV36();delay(20);}while(buttonRawV36(5)==LOW&&millis()-t0<5000UL);}   // tunggu POWER dilepas
-  delay(50);
-  for(uint8_t i=0;i<5&&digitalRead(PCF_INT_PIN)==LOW;i++){pcfRefreshV36();delay(10);}   // baca PCF = INT dilepas
-  pinMode(PCF_INT_PIN,INPUT);   // pull-up R9 10k di PCB
-  esp_sleep_enable_ext0_wakeup((gpio_num_t)PCF_INT_PIN,0);
-  Serial.println("POWER OFF: deep sleep, tekan tombol apa saja / POWER untuk menyalakan");Serial.flush();
-  xfSleepV43();   // IC flash U7 ikut tidur
-  // V36.9.19: GPIO14 (lampu latar) DIKUNCI LOW selama deep sleep & saat bangun lewat bootloader -> tidak ada kilat putih
-  pinMode(TFT_BL_PIN,OUTPUT);digitalWrite(TFT_BL_PIN,LOW);gpio_hold_en(GPIO_NUM_14);gpio_deep_sleep_hold_en();
-  esp_deep_sleep_start();
+  deepSleepNowV53();
 }
 
 static void serviceBatteryProtectionV36(){
@@ -14162,7 +14181,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.19");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());const char* rows[]={"MICROCONTROLLER",gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.20");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());const char* rows[]={"MICROCONTROLLER",gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -14971,7 +14990,8 @@ static void serviceSerialCommandsV31(){static String cmd;while(Serial.available(
 // ganti R38 100k -> 10k.
 __attribute__((constructor)) static void rs16BacklightOffEarlyV40(){
   gpio_pullup_dis(GPIO_NUM_14);gpio_set_level(GPIO_NUM_14,0);gpio_set_direction(GPIO_NUM_14,GPIO_MODE_OUTPUT);gpio_set_level(GPIO_NUM_14,0);
-  gpio_hold_dis(GPIO_NUM_14);   // V36.9.19: lepas kunci LOW dari deep sleep (sudah LOW di atas -> tanpa kedip)
+  gpio_hold_dis(GPIO_NUM_14);
+  gpio_set_direction(GPIO_NUM_13,GPIO_MODE_INPUT);pcfIntLowAtBootV53=gpio_get_level(GPIO_NUM_13)==0;   // V36.9.20 jejak tombol POWER (sebelum I2C)   // V36.9.19: lepas kunci LOW dari deep sleep (sudah LOW di atas -> tanpa kedip)
 }
 void setup(){
   pinMode(TFT_BL_PIN,OUTPUT);digitalWrite(TFT_BL_PIN,LOW);   // V36.8: baris pertama -- lampu latar mati
@@ -15027,6 +15047,8 @@ void setup(){
   // UART yang belum aktif dan hilang diam-diam. Sekarang setting user diterapkan di
   // configureMg90225HzV30() yang dipanggil dari detectAndConfigureGpsV32() (UART sudah hidup).
   prefsV31.begin("rs16v31",false);BOOTMARK_V36("09 NVS/preferences terbuka");
+  Serial.printf("BOOT> 09b reset=%d PCF_INT saat boot=%s\n",(int)esp_reset_reason(),pcfIntLowAtBootV53?"LOW (tombol)":"HIGH");
+  if(chargerBootV53(pcfErr==0)){Serial.println("BOOT> charger dicolok saat alat mati -> tetap mati (tekan tombol untuk menyalakan)");deepSleepNowV53();}
   loadSettingsV31();loadCompareV36();BOOTMARK_V36("10 setting dimuat");
   initImuV31();Serial.printf("BOOT> 11 IMU = %s (%s)  SPI WHO mode3: ICM=0x%02X LSM=0x%02X  mode0: ICM=0x%02X LSM=0x%02X\n",imuChipNameV36(),imuConnectedV31?"TERDETEKSI":"TIDAK TERDETEKSI",imuDiagIcmV37[0],imuDiagLsmV37[0],imuDiagIcmV37[1],imuDiagLsmV37[1]);Serial.flush();
   // V36.8: LCD di-init & logo opening digambar SEBELUM backlight dinyalakan -> tidak ada layar putih.
