@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.21 (29 Nov 2026): AMBIL DATA ke aplikasi gagal ("Expected double-quoted property name") -- satu baris JSON
+    run DRAG lebih panjang dari penampung 128 karakter dan terpotong. Penampung jadi 256, angka nan/inf dikirim 0.
   RS16 V36.9.20 (28 Nov 2026, perintah pemilik): dicolok charger saat alat mati -> alat TIDAK hidup sendiri (tidur lagi,
     layar gelap, baterai tetap terisi). Menyalakan tetap lewat tombol POWER / tombol apa saja.
   RS16 V36.9.19 (28 Nov 2026): layar putih saat nyala/mati dikurangi -- lampu latar dipadamkan SEBELUM DISPLAY OFF
@@ -10521,8 +10523,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.20"
-#define RS16_FW_VERSION_NUM "36.9.20"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.21"
+#define RS16_FW_VERSION_NUM "36.9.21"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.15: aplikasi "RS16 Race Speed" 1.3.1 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x92,0xDB,0x4A,0xB2,0x20,0xF8,0xAE,0xAF,0x40,0xA5,0xEA,0x54,0x92,0x25,0x92,0x02,0x40,0x90,0x49,
@@ -12259,9 +12261,10 @@ static void otaFinishV40(){
 // GET /api/runs?t=h|c&d=YYYYMMDD -> semua rekaman tanggal itu: [{"i":0,...},...]
 // Semua hanya MEMBACA. Ditolak (409) saat alat sedang mengukur supaya pengukuran tidak terganggu.
 static char apiBufV43[1400];static uint16_t apiLenV43=0;
+static float apiFV53(float v){return isfinite(v)?v:0.0f;}   // V36.9.21: nan/inf bukan JSON yang sah
 static void apiFlushV43(){if(apiLenV43){rs16ServerV31.sendContent(apiBufV43,apiLenV43);apiLenV43=0;}}
 static void apiPutV43(const char* fmt,...){
-  char t[128];va_list a;va_start(a,fmt);int n=vsnprintf(t,sizeof(t),fmt,a);va_end(a);
+  char t[256];va_list a;va_start(a,fmt);int n=vsnprintf(t,sizeof(t),fmt,a);va_end(a);   // V36.9.21: dulu 128 -> baris run DRAG terpotong = JSON rusak
   if(n<0)return;if(n>=(int)sizeof(t))n=sizeof(t)-1;
   if(apiLenV43+n>sizeof(apiBufV43))apiFlushV43();
   memcpy(apiBufV43+apiLenV43,t,n);apiLenV43+=n;
@@ -12339,8 +12342,8 @@ static void apiRunsV43(){
         const uint16_t n=r.tr.n>HTRACE_N_V37?HTRACE_N_V37:r.tr.n;
         apiPutV43("%s{\"i\":%u,\"mode\":%u,\"done\":%u,\"rollout\":%u,\"hh\":%u,\"mm\":%u,\"ss\":%u,\"run\":%u,\"sess\":%u,\"total\":%lu,\"vmax\":%.1f,\"dist\":%.1f,\"target\":[",
           first?"":",",(unsigned)i,(unsigned)r.mode,(unsigned)r.completed,(unsigned)r.rollout,r.hh,r.mm,r.ss,(unsigned)r.sessRun,(unsigned)r.sessNo,
-          (unsigned long)apiU32V43(r.total),r.tr.maxSpd10*0.1f,r.tr.distM);
-        for(uint8_t k=0;k<DRAG_CP_N;k++)apiPutV43("%s%.2f",k?",":"",r.target[k]);
+          (unsigned long)apiU32V43(r.total),r.tr.maxSpd10*0.1f,apiFV53(r.tr.distM));
+        for(uint8_t k=0;k<DRAG_CP_N;k++)apiPutV43("%s%.2f",k?",":"",apiFV53(r.target[k]));
         apiPutV43("],\"cp\":[");for(uint8_t k=0;k<DRAG_CP_N;k++)apiPutV43("%s%lu",k?",":"",(unsigned long)apiU32V43(r.cp[k]));
         apiPutV43("],\"spd\":[");for(uint16_t k=0;k<n;k++)apiPutV43("%s%u",k?",":"",(unsigned)r.tr.spd[k]);
         apiPutV43("],\"t10\":[");for(uint16_t k=0;k<n;k++)apiPutV43("%s%u",k?",":"",(unsigned)r.tr.t10[k]);
@@ -14181,7 +14184,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.20");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());const char* rows[]={"MICROCONTROLLER",gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.21");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());const char* rows[]={"MICROCONTROLLER",gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
