@@ -18,8 +18,7 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
   - start: rollout ON = saat jarak 0,3048 m (1 ft) diinterpolasi; rollout OFF = saat kecepatan melewati 1 km/h diinterpolasi;
   - sebelum timing mulai, kecepatan < 1 km/h membuang jarak pra-start seketika; start hanya dari kondisi diam;
   - checkpoint & finish (jarak atau kecepatan) diinterpolasi di antara dua sampel GPS;
-  - berhenti di tengah run: `DRAG_STOP_DISCARD_MS_V40` = 500 ms (dibuang). Sejak V36.9.17 tidak ada lagi simpan STOP
-    (`DRAG_STOP_SAVE_MS_V40` & `dragSavePartialV37()` tetap ada karena dikunci, tapi tidak dipanggil).
+  - berhenti di tengah run: `DRAG_STOP_DISCARD_MS_V40` = 500 ms (dibuang), `DRAG_STOP_SAVE_MS_V40` = 2000 ms (disimpan STOP).
 - `finishDragV31()` (perhitungan `totalMs`), `dragSavePartialV37()`.
 - Target: `dragFinishDistanceV31()` (1/4 mile 402,336 m, 1/8 mile 201,168 m), `dragTargetsV31()`, `dragFinishSpeedV31()`.
 - Run baru dari layar FINISH: logika gerak 2 sampel + putar ulang sampel diam di `serviceDragFinishFreezeV36()`.
@@ -36,12 +35,11 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
     maks 1,5 s sebelum gerak terdeteksi); jarak & checkpoint tetap dihitung dari titik 1 ft -> waktu 1 ft pertama ikut terhitung.
   - Penyimpanan posisi sebelumnya `prevLat/prevLon` (tidak dipakai menghitung jarak) dihapus dari mesin drag & `DragRuntimeV31`.
   Isi `serviceDragV31()` V36.9.16 menjadi acuan baru (fungsi terkunci lain tetap identik dengan f10f59a).
-- Perubahan resmi 28 Nov 2026 (perintah pemilik: "menyimpan jika melewati jarak yang ditentukan banya saja jika berhenti
-  auto 0 atau start ulang", "Intinya 15 hz 0,06 dan 25 0,04 fungsi lalu cek ulang jika aman baru kunci"), V36.9.17,
-  di `serviceDragV31()` bagian berhenti: gaya RaceBox -- run HANYA disimpan kalau melewati target (finish jarak/kecepatan);
-  berhenti sebelum finish (diam >= 500 ms) = dibatalkan, tidak disimpan, auto 0 / siap start ulang (berapa pun checkpoint
-  yang sudah lewat). 0-SPEED-0 setelah target speed tercapai tetap pakai aturan finish-nya sendiri.
-  Isi `serviceDragV31()` V36.9.17 menjadi acuan baru dan DIKUNCI bersama pilihan rate 15 HZ (0,06 s, gaya RaceBox) /
+- Aturan BERHENTI dikonfirmasi pemilik 28 Nov 2026, V36.9.18 ("meskipun berhenti sebelum finis jika sudah melewati jarak
+  paling awal lalu berhenti hingga speed 0 data tersimpan, yang tidak tersimpan jika belum melewati sama sekali"):
+  belum lewat checkpoint pertama + diam >= 500 ms = dibuang, auto 0; sudah lewat checkpoint pertama + diam (0 km/h) >= 2000 ms
+  = disimpan (STOP, LAST). Ini sama dengan V36.9.16 (aturan V36.9.17 "hanya simpan kalau finish" dibatalkan pemilik).
+  Isi `serviceDragV31()` V36.9.18 (= V36.9.16) menjadi acuan dan DIKUNCI bersama pilihan rate 15 HZ (0,06 s, gaya RaceBox) /
   25 HZ (0,04 s, gaya Qstarz) di atas (fungsi terkunci lain tetap identik dengan f10f59a).
 
 Riwayat pengecualian:

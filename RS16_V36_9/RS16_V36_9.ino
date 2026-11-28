@@ -1,7 +1,7 @@
 /*
-  RS16 V36.9.17 (28 Nov 2026, perintah pemilik): BERHENTI gaya RaceBox -- run hanya disimpan kalau melewati target
-    (finish jarak/kecepatan). Berhenti sebelum finish (diam >= 0,5 s) = dibatalkan, tidak disimpan, auto 0 / siap start
-    ulang. Kode simpan-STOP lama di serviceDragV31 & tampilan "STOP" di layar FINISH dihapus. 15 HZ 0,06 / 25 HZ 0,04 dikunci.
+  RS16 V36.9.18 (28 Nov 2026, perintah pemilik): aturan BERHENTI -- sudah lewat jarak checkpoint pertama lalu berhenti
+    sampai 0 km/h (diam >= 2 s) = data DISIMPAN (STOP); belum lewat checkpoint pertama sama sekali = tidak disimpan, auto 0.
+    (Aturan V36.9.17 "hanya simpan kalau finish" dibatalkan, kodenya dihapus.) 15 HZ 0,06 / 25 HZ 0,04 dikunci.
   RS16 V36.9.16 (28 Nov 2026, perintah pemilik): pilihan GNSS UPDATE RATE sekaligus GAYA START (rollout ON):
     15 HZ 0,06 s = gaya RaceBox (= V36.8, stopwatch mulai di titik 1 ft); 25 HZ 0,04 s = gaya Qstarz (stopwatch mulai saat
     kendaraan mulai bergerak, jarak tetap dari titik 1 ft). Kode lama posisi sebelumnya (prevLat/prevLon) di mesin drag dihapus.
@@ -87,7 +87,8 @@
   - DETAIL HISTORY gaya LT-8000: bar biru BEST/LAST + @RUN, waktu tiap checkpoint + selisih vs BEST,
     Vmax. Geser RIGHT: DATA -> GRAFIK SPEED -> G-FORCE (G long + G lateral).
   - DRAG otomatis: setelah READY sekali, alat tetap armed. Run mulai sendiri dari kondisi diam.
-    Berhenti sebelum finish = dibuang, auto 0 (V36.9.17, gaya RaceBox). Finish -> layar freeze sesuai pilihan -> otomatis armed lagi (tanpa tekan READY);
+    Berhenti sebelum checkpoint 1 = dibuang. Berhenti >= 2 s setelah lewat checkpoint = disimpan
+    otomatis (LAST). Finish -> layar freeze sesuai pilihan -> otomatis armed lagi (tanpa tekan READY);
     kalau kendaraan jalan lagi saat freeze, run baru langsung mulai.
   - Layar FINISH desain "ACC NO.2": RUN n, speed & distance LIVE, progress ke target, LAST CHECKPOINT
     (LOCKED) + gembok, 4 sel waktu checkpoint. RIGHT = grafik "RUN n - SPEED vs DISTANCE" (garis
@@ -10194,18 +10195,18 @@ static bool dragFreezeStillV37=false; static uint32_t dragFreezeSeqV37=0,dragFre
 static bool dragAbortedV36=false;
 // V36.8 alur setelah FINISH ala RaceBox: masih bergerak = layar SPEDO (speed live), berhenti = HASIL run
 // terakhir tetap tampil (tidak kembali ke layar kosong). Gerak lagi dari diam = run baru otomatis.
-static bool dragStopSavedV40=false;            // ditulis finishDragV31 [DIKUNCI]; sejak V36.9.17 run STOP tidak disimpan lagi
+static bool dragStopSavedV40=false;            // hasil yang tampil = run berhenti di tengah (STOP)
 static uint32_t dragPostStillMsV40=0;          // millis() mulai diam di layar FINISH (0 = sedang bergerak)
-struct DragShowBackupV40{bool valid,aborted;DragRuntimeV31 rt;uint16_t runNo,tCount;float finDist;HistTraceV37 h;uint16_t spd[DTRACE_MAX_V36],t[DTRACE_MAX_V36];};
+struct DragShowBackupV40{bool valid,aborted,stopSaved;DragRuntimeV31 rt;uint16_t runNo,tCount;float finDist;HistTraceV37 h;uint16_t spd[DTRACE_MAX_V36],t[DTRACE_MAX_V36];};
 static DragShowBackupV40 dragShowBkV40={};
 static void dragShowBackupV40(){
-  DragShowBackupV40& b=dragShowBkV40;b.valid=true;b.aborted=dragAbortedV36;b.rt=dragRtV31;b.runNo=dragLastRunNoV37;
+  DragShowBackupV40& b=dragShowBkV40;b.valid=true;b.aborted=dragAbortedV36;b.stopSaved=dragStopSavedV40;b.rt=dragRtV31;b.runNo=dragLastRunNoV37;
   b.finDist=dragFinishDistV37;b.h=histTraceV37;b.tCount=dTraceCountV36;memcpy(b.spd,dTraceSpdV36,sizeof(b.spd));memcpy(b.t,dTraceTV36,sizeof(b.t));
 }
 // tampilkan lagi hasil terakhir (dipakai saat percobaan start dibatalkan karena berhenti sebelum range 1)
 static bool dragShowRestoreV40(uint32_t tow,float sp){
   const DragShowBackupV40& b=dragShowBkV40;if(!b.valid)return false;
-  dragRtV31=b.rt;dragAbortedV36=b.aborted;dragLastRunNoV37=b.runNo;dragFinishDistV37=b.finDist;dragPostDistV37=0;
+  dragRtV31=b.rt;dragAbortedV36=b.aborted;dragStopSavedV40=b.stopSaved;dragLastRunNoV37=b.runNo;dragFinishDistV37=b.finDist;dragPostDistV37=0;
   histTraceV37=b.h;dTraceCountV36=b.tCount;memcpy(dTraceSpdV36,b.spd,sizeof(b.spd));memcpy(dTraceTV36,b.t,sizeof(b.t));
   dragFinishGraphV36=false;dragFinishShownMsV36=millis()-600000UL;   // freeze sudah lewat
   dragFreezeStillV37=true;dragFreezeStillTowV37=tow;dragFreezeStillSpV37=sp;dragFreezeMovePendV40=false;dragFreezeSeqV37=gpsPvtSequenceV30;
@@ -10358,16 +10359,31 @@ static void serviceDragV31(){
       if(finD>0&&d>=finD){const float den=d-prevD;const float r=den>0.0001f?(finD-prevD)/den:1.0f;const uint32_t save=gpsITowMsV30;gpsITowMsV30=gpsTowInterpolateV30(dragRtV31.prevTow,tow,r);finishDragV31(true);gpsITowMsV30=save;return;}
     }
   }
-  // 28 Nov 2026 (perintah pemilik, gaya RaceBox): berhenti sebelum finish (jarak/kecepatan target) -> TIDAK disimpan,
-  // diam >= 0,5 s -> run dibatalkan, kembali 0 / siap start ulang (hasil run terakhir tetap tampil kalau ada).
-  // Yang disimpan hanya run yang melewati target. 0-SPEED-0 setelah target tercapai tetap pakai aturan finish-nya sendiri.
+  // 13 Nov 2026: berhenti di tengah run (tetap di layar RUNNING, tanpa tekan READY lagi):
+  // - belum lewat checkpoint pertama -> data dibuang, langsung armed lagi
+  // - sudah lewat checkpoint pertama & diam (0 km/h) >= 2 s -> disimpan otomatis sebagai LAST (STOP), armed lagi
+  //   (dikonfirmasi pemilik 28 Nov 2026, V36.9.18)
+  // (0-SPEED-0 setelah target tercapai tetap pakai aturan finish-nya sendiri)
   if(dragRtV31.timingStarted&&!(selectedDragMode==DRAG_0_SPEED_0&&dragRtV31.reached>=1)){
     if(sp<=1.0f){
       if(!dragRunStopV37){dragRunStopV37=true;dragRunStopTowV37=tow;}
-      if(gpsTowDeltaMsV30(tow,dragRunStopTowV37)>=DRAG_STOP_DISCARD_MS_V40){
-        Serial.println("DRAG STOP sebelum finish -> tidak disimpan (auto 0)");
-        if(dragShowRestoreV40(tow,sp))return;
+      const uint32_t st=gpsTowDeltaMsV30(tow,dragRunStopTowV37);
+      if(dragRtV31.reached==0&&st>=DRAG_STOP_DISCARD_MS_V40){
+        Serial.println("DRAG STOP sebelum checkpoint 1 -> tidak disimpan");
+        if(dragShowRestoreV40(tow,sp))return;   // V36.8: hasil run terakhir tampil lagi
         dragRearmStillV37(tow,sp);return;
+      }
+      if(dragRtV31.reached>=1&&st>=DRAG_STOP_SAVE_MS_V40){
+        dragSavePartialV37();
+        // V36.8: hasil STOP ditampilkan (bukan langsung layar kosong); gerak lagi = run baru
+        dragRtV31.finished=true;dragRtV31.totalMs=dragRtV31.checkpointMs[dragRtV31.reached-1];
+        dragAbortedV36=false;dragStopSavedV40=true;dragLastRunNoV37=dragSessionRunV38;
+        dragFinishDistV37=max(0.0f,dragRtV31.rawDistanceM-(dragRolloutEnabled?0.3048f:0));dragPostDistV37=0;
+        dragFinishGraphV36=false;dragFinishShownMsV36=millis()-600000UL;
+        dragFreezeStillV37=true;dragFreezeStillTowV37=tow;dragFreezeStillSpV37=sp;dragFreezeMovePendV40=false;dragFreezeSeqV37=gpsPvtSequenceV30;
+        dragPostPrevTowV37=tow;dragPostPrevSpV37=sp;dragPostStillMsV40=millis();
+        dragShowBackupV40();
+        uiTestScreen=UI_DRAG_FINISH;screenDirtyV31=true;return;
       }
     }else dragRunStopV37=false;
   }
@@ -10500,8 +10516,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.17"
-#define RS16_FW_VERSION_NUM "36.9.17"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.18"
+#define RS16_FW_VERSION_NUM "36.9.18"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.15: aplikasi "RS16 Race Speed" 1.3.1 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x92,0xDB,0x4A,0xB2,0x20,0xF8,0xAE,0xAF,0x40,0xA5,0xEA,0x54,0x92,0x25,0x92,0x02,0x40,0x90,0x49,
@@ -13014,6 +13030,7 @@ static void drawDragResultV40(){
   if(dragLastRunNoV37)snprintf(v,sizeof(v),"RUN %u",(unsigned)dragLastRunNoV37);else snprintf(v,sizeof(v),"RESULT");
   drawTextCenteredV31(160,34,v,C_V31_WHITE,2);
   if(dragAbortedV36)drawTextRightV31(310,36,"ABORTED",C_V31_RED,1);
+  else if(dragStopSavedV40)drawTextRightV31(310,36,"STOP",C_V31_RED,1);
   else drawTextRightV31(310,36,"FINISH",C_V31_GREEN,1);
   // waktu besar
   formatMsV31(dragRtV31.totalMs?dragRtV31.totalMs:0xFFFFFFFFUL,v,sizeof(v));
@@ -13021,7 +13038,7 @@ static void drawDragResultV40(){
   // VMAX | selisih vs BEST
   snprintf(v,sizeof(v),"VMAX %.1f %s",spdDispV36(dragRtV31.maxSpeedKmh),spdUnitV36());drawTextV31(10,112,v,C_V31_TEXT,1);
   {const uint8_t m=(uint8_t)selectedDragMode;const uint32_t b=dragBestV36[m].total;
-   if(!dragAbortedV36&&b&&dragRtV31.totalMs){
+   if(!dragAbortedV36&&!dragStopSavedV40&&b&&dragRtV31.totalMs){
      if(dragRtV31.totalMs<=b)drawTextRightV31(310,112,"BEST BARU",C_V31_GREEN,1);
      else{const uint32_t d=dragRtV31.totalMs-b;snprintf(v,sizeof(v),"VS BEST +%lu.%03lu",(unsigned long)(d/1000UL),(unsigned long)(d%1000UL));drawTextRightV31(310,112,v,C_V31_RED,1);}}}
   // jarak & target
@@ -14140,7 +14157,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.17");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());const char* rows[]={"MICROCONTROLLER",gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.18");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());const char* rows[]={"MICROCONTROLLER",gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
