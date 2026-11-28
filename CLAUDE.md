@@ -28,6 +28,13 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
   GNSS UPDATE RATE, isi `gnssPickRateV40()` yang sekarang menjadi acuan:
   `static void gnssPickRateV40(){ gnssMeasAutoV40 = gnssUpdateRateIdxV36 ? 40 : 60; gnssRateFellBackV40 = false; }`
   (fungsi terkunci lain tetap harus identik dengan f10f59a).
+- Perubahan resmi 28 Nov 2026 (perintah pemilik: "buat 2 pilihan 15 hz 0,06 dan 25hz 0,04 ... 0,04 sama dengan qstarz",
+  "hapus coding mode lama pada perhitungan jarak", rollout RaceBox & Qstarz selalu ON), V36.9.16, di `serviceDragV31()`:
+  - 15 HZ (0,06 s) = gaya RaceBox = V36.8: stopwatch mulai saat jarak 1 ft (diinterpolasi). Tidak berubah.
+  - 25 HZ (0,04 s) = gaya Qstarz: stopwatch mulai di sampel diam 0 km/h terakhir sebelum gerak (`dragQzStartTowV52`,
+    maks 1,5 s sebelum gerak terdeteksi); jarak & checkpoint tetap dihitung dari titik 1 ft -> waktu 1 ft pertama ikut terhitung.
+  - Penyimpanan posisi sebelumnya `prevLat/prevLon` (tidak dipakai menghitung jarak) dihapus dari mesin drag & `DragRuntimeV31`.
+  Isi `serviceDragV31()` V36.9.16 menjadi acuan baru (fungsi terkunci lain tetap identik dengan f10f59a).
 
 Riwayat pengecualian:
 - 24 Nov 2026 — mode cari satelit 1 Hz (`serviceGpsSearchModeV40()`) sempat diizinkan, lalu DICABUT pemilik di hari yang sama
