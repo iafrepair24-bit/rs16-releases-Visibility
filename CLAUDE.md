@@ -18,7 +18,8 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
   - start: rollout ON = saat jarak 0,3048 m (1 ft) diinterpolasi; rollout OFF = saat kecepatan melewati 1 km/h diinterpolasi;
   - sebelum timing mulai, kecepatan < 1 km/h membuang jarak pra-start seketika; start hanya dari kondisi diam;
   - checkpoint & finish (jarak atau kecepatan) diinterpolasi di antara dua sampel GPS;
-  - berhenti di tengah run: `DRAG_STOP_DISCARD_MS_V40` = 500 ms (dibuang), `DRAG_STOP_SAVE_MS_V40` = 2000 ms (disimpan STOP).
+  - berhenti di tengah run: `DRAG_STOP_DISCARD_MS_V40` = 500 ms (dibuang). Sejak V36.9.17 tidak ada lagi simpan STOP
+    (`DRAG_STOP_SAVE_MS_V40` & `dragSavePartialV37()` tetap ada karena dikunci, tapi tidak dipanggil).
 - `finishDragV31()` (perhitungan `totalMs`), `dragSavePartialV37()`.
 - Target: `dragFinishDistanceV31()` (1/4 mile 402,336 m, 1/8 mile 201,168 m), `dragTargetsV31()`, `dragFinishSpeedV31()`.
 - Run baru dari layar FINISH: logika gerak 2 sampel + putar ulang sampel diam di `serviceDragFinishFreezeV36()`.
@@ -35,6 +36,13 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
     maks 1,5 s sebelum gerak terdeteksi); jarak & checkpoint tetap dihitung dari titik 1 ft -> waktu 1 ft pertama ikut terhitung.
   - Penyimpanan posisi sebelumnya `prevLat/prevLon` (tidak dipakai menghitung jarak) dihapus dari mesin drag & `DragRuntimeV31`.
   Isi `serviceDragV31()` V36.9.16 menjadi acuan baru (fungsi terkunci lain tetap identik dengan f10f59a).
+- Perubahan resmi 28 Nov 2026 (perintah pemilik: "menyimpan jika melewati jarak yang ditentukan banya saja jika berhenti
+  auto 0 atau start ulang", "Intinya 15 hz 0,06 dan 25 0,04 fungsi lalu cek ulang jika aman baru kunci"), V36.9.17,
+  di `serviceDragV31()` bagian berhenti: gaya RaceBox -- run HANYA disimpan kalau melewati target (finish jarak/kecepatan);
+  berhenti sebelum finish (diam >= 500 ms) = dibatalkan, tidak disimpan, auto 0 / siap start ulang (berapa pun checkpoint
+  yang sudah lewat). 0-SPEED-0 setelah target speed tercapai tetap pakai aturan finish-nya sendiri.
+  Isi `serviceDragV31()` V36.9.17 menjadi acuan baru dan DIKUNCI bersama pilihan rate 15 HZ (0,06 s, gaya RaceBox) /
+  25 HZ (0,04 s, gaya Qstarz) di atas (fungsi terkunci lain tetap identik dengan f10f59a).
 
 Riwayat pengecualian:
 - 24 Nov 2026 — mode cari satelit 1 Hz (`serviceGpsSearchModeV40()`) sempat diizinkan, lalu DICABUT pemilik di hari yang sama
@@ -49,6 +57,7 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 ## Lain-lain
 
 - Bahasa komunikasi dengan pemilik: Indonesia. "Kerjakan" = perintah untuk melaksanakan.
+- Setiap mengubah kode, hapus kode yang digantikan agar tidak menumpuk, KECUALI kode yang dikunci (perintah pemilik 28 Nov 2026).
 - Jangan ubah logo dan bitmap menu utama.
   (25 Nov 2026, perintah pemilik: tulisan menu utama diperbesar lewat `drawMenuLabelsV45()` yang menimpa pita tulisan
   saat digambar; data bitmap `RS16_MENU_RLE`, ikon & logo tetap tidak diubah.)
