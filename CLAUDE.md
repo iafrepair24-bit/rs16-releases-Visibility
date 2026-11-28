@@ -63,7 +63,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   piksel hitam latar di framebuffer; bitmap/ikon/logo tetap. Batasi warna: framebuffer berpalet 256 warna.)
 - Hardware: PCB V2 100x55 (ESP32-WROOM-32). IMU U8 = LSM6 (footprint ICM-42688 LGA-14, pin kompatibel).
   Daya lewat IP5306 (tanpa latch, tanpa sinyal deteksi charger ke ESP32). Sejak V36.9.20 (perintah pemilik 28 Nov 2026):
-  colok charger saat alat mati = alat tidak hidup sendiri (`chargerBootV53()` -> `deepSleepNowV53()`); menyalakan lewat tombol.
+  colok charger saat alat mati = alat tidak hidup sendiri (`chargerBootV53()` -> `deepSleepNowV53()`). V36.9.22: boot karena
+  listrik masuk (POWERON/BROWNOUT) hanya lanjut kalau tombol DITAHAN saat boot (POWER ditahan sampai logo muncul);
+  bangun dari deep sleep (tombol apa saja) & restart software normal. SYSTEM INFO baris 1 = alasan boot (diagnosa).
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
