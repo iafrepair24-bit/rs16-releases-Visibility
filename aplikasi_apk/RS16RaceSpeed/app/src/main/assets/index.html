@@ -375,9 +375,8 @@ table.t .r{text-align:right}
       <div class="big3 num"><div><div class="k" style="font-size:11px;color:var(--dim)">SATELIT</div><b id="lkSat">--</b></div><div><div class="k" style="font-size:11px;color:var(--dim)">RATE</div><b id="lkHz">--</b></div><div><div class="k" style="font-size:11px;color:var(--dim)">SPEED</div><b id="lkSpd">--</b></div></div>
       <div class="note num" id="lkPos">Posisi: --</div></div>
     <h3>Hubungkan</h3>
-    <div class="btns"><button class="btn red" onclick="Conn.ble()">Bluetooth</button><button class="btn" onclick="Conn.ws($('#wsUrl').value)">WiFi</button><button class="btn" onclick="Conn.sim()">Simulasi</button></div>
-    <div class="field" style="margin-top:12px"><label>Alamat WiFi alat (WebSocket)</label><input id="wsUrl" value="ws://192.168.4.1:81/"></div>
-    <button class="btn ghost" style="width:100%" onclick="Conn.close()">Putuskan</button>
+    <div class="btns"><button class="btn red" onclick="Conn.ble()">Bluetooth</button><button class="btn" onclick="Conn.ws(devWsUrl())">WiFi</button><button class="btn" onclick="Conn.sim()">Simulasi</button></div>
+    <button class="btn ghost" style="width:100%;margin-top:12px" onclick="Conn.close()">Putuskan</button>
     <h3>Rate GPS</h3>
     <div class="btns"><button class="btn" onclick="sendHz(16)">16,7 Hz</button><button class="btn" onclick="sendHz(25)">25 Hz</button></div>
     <h3>Cara pakai</h3>
@@ -664,7 +663,7 @@ if (false) module.exports = { parseLine, Proc, DragRun, Sim, makeDemoTrack, fmtL
 // ================= APP =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // ---------- versi & jembatan APK ----------
-const APP_VER = '1.3.2';               // versi tampilan aplikasi (naikkan setiap update)
+const APP_VER = '1.3.3';               // versi tampilan aplikasi (naikkan setiap update)
 const NATIVE = window.RS16Native || null; // ada kalau dibuka dari APK RS16
 function nat(fn, ...a) { try { return NATIVE && typeof NATIVE[fn] === 'function' ? NATIVE[fn](...a) : undefined; } catch (e) { console.log('native', fn, e); } }
 function verCmp(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
@@ -1631,7 +1630,9 @@ onShow['s-update'] = () => {
   if (NATIVE && !S.fw) { try { const p = JSON.parse(nat('fwPending') || 'null'); if (p) S.fw = { src: p.src, ver: p.ver, notes: p.notes, name: p.name, size: p.size }; } catch (e) { } }
   renderUpdate();
 };
-function devHost() { try { const h = new URL(Conn.url || $('#wsUrl').value).hostname; return h && h !== 'app.rs16' ? h : '192.168.4.1'; } catch (e) { return '192.168.4.1'; } }
+function devHost() { try { const h = new URL(Conn.url || devWsUrl()).hostname; return h && h !== 'app.rs16' ? h : '192.168.4.1'; } catch (e) { return '192.168.4.1'; } }
+// 1.3.3: alamat WiFi alat otomatis (kolom alamat dihapus): dibuka dari alat = alamat halaman itu, selain itu 192.168.4.1
+function devWsUrl() { return 'ws://' + (onDevicePage() ? location.hostname : '192.168.4.1') + ':81/'; }
 function onDevicePage() { return !NATIVE && location.protocol === 'http:' && !!location.hostname && location.hostname !== 'app.rs16' && !/^(localhost|127\.)/.test(location.hostname); }
 function canFlash() { return !!NATIVE || onDevicePage(); }
 function kv(k, v) { return `<div class="kvrow"><span>${k}</span><b>${v}</b></div>`; }
@@ -1718,9 +1719,9 @@ function fwOffer() {
   $('#infoVer').textContent = 'RS16 Race Speed v' + (info.app || APP_VER) + (info.app && info.app !== APP_VER ? ' · tampilan v' + APP_VER : '');
   onShow['s-home']();
   if (onDevicePage()) {
-    const u = 'ws://' + location.hostname + ':81/'; $('#wsUrl').value = u; Conn.ws(u); // dibuka dari alat -> langsung sambung WiFi
+    Conn.ws(devWsUrl()); // dibuka dari alat -> langsung sambung WiFi
   } else if (NATIVE) {
-    Conn.ws($('#wsUrl').value, true); // APK: coba sambung ke alat diam-diam (3x)
+    Conn.ws(devWsUrl(), true); // APK: coba sambung ke alat diam-diam (3x)
   }
   requestAnimationFrame(loop);
 })();

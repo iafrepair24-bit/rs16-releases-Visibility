@@ -10,8 +10,8 @@ android {
         applicationId "id.rs16.racespeed"
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName "1.3.2"
+        versionCode 8
+        versionName "1.3.3"
 
         // Alamat server update ada di app/src/main/java/id/rs16/racespeed/Config.java
     }
