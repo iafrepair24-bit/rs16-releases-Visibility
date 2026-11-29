@@ -274,18 +274,16 @@ table.t .r{text-align:right}
 <div class="screen carbon" id="s-select">
   <div class="s3top"><button class="back" onclick="back()">‹</button><div class="logo sm">RS<span class="n">16</span></div><div class="ttl">Pilih mode</div></div>
   <div class="tabs3">
-    <button id="tabSpeed" class="on" onclick="selTab('speed')" aria-label="Speed"><svg viewBox="0 0 64 48"><path d="M22 38a20 20 0 1 1 36 0"/><path d="M40 38l10-13"/><circle cx="40" cy="38" r="3" fill="currentColor"/><path d="M4 22h10M2 30h12M6 14h9"/></svg><span>SPEED</span></button>
-    <button id="tabTrack" onclick="selTab('track')" aria-label="Track"><svg viewBox="0 0 64 48"><path d="M10 34c0-8 6-10 12-12s6-12 14-12 10 8 16 8 6 8 2 12-14 2-18 8-6 10-14 10-12-6-12-14z"/><path d="M46 8V2M46 2h10l-3 3 3 3H46" stroke-width="2.6"/></svg><span>TRACK</span></button>
+    <button id="tabSpeed" class="on" onclick="selTab('speed')" aria-label="Drag"><svg viewBox="0 0 64 48"><path d="M22 38a20 20 0 1 1 36 0"/><path d="M40 38l10-13"/><circle cx="40" cy="38" r="3" fill="currentColor"/><path d="M4 22h10M2 30h12M6 14h9"/></svg><span>DRAG</span></button>
+    <button id="tabTrack" onclick="selTab('track')" aria-label="Circuit"><svg viewBox="0 0 64 48"><path d="M10 34c0-8 6-10 12-12s6-12 14-12 10 8 16 8 6 8 2 12-14 2-18 8-6 10-14 10-12-6-12-14z"/><path d="M46 8V2M46 2h10l-3 3 3 3H46" stroke-width="2.6"/></svg><span>CIRCUIT</span></button>
     <button onclick="go('s-link')" aria-label="Koneksi alat"><svg viewBox="0 0 64 48"><path d="M44 15a16 16 0 0 0-26-4M20 33a16 16 0 0 0 26 4"/><path d="M15 4v8h8M49 44v-8h-8"/><circle cx="32" cy="24" r="4" fill="currentColor"/></svg><span>ALAT</span></button>
   </div>
   <div class="scroll" id="paneSpeed">
     <div class="tiles">
-      <button class="tile" onclick="dragRecent()"><svg viewBox="0 0 96 96"><path d="M22 38a30 30 0 1 1 4 30"/><path d="M12 30l9 9 10-7" /><path d="M50 30v20l12 8"/></svg><span>Terakhir</span></button>
-      <button class="tile" onclick="dragPick('speed')"><svg viewBox="0 0 96 96"><path d="M16 66a34 34 0 1 1 64 0"/><path d="M48 66l18-22"/><circle cx="48" cy="66" r="5" fill="currentColor"/><path d="M28 40l5 4M48 30v6M68 40l-5 4"/></svg><span>Kecepatan</span></button>
-      <button class="tile" onclick="dragPick('dist')"><svg viewBox="0 0 96 96"><path d="M20 76V22M76 76V22"/><path d="M20 22h14v10H20z" fill="currentColor"/><path d="M76 22h-6v4h6M70 26h6v4h-6" stroke-width="3"/><path d="M28 54h40M60 46l8 8-8 8"/><path d="M12 76h16M68 76h16"/></svg><span>Jarak</span></button>
-      <button class="tile" onclick="dragPick('s0s')"><svg viewBox="0 0 96 96"><path d="M10 72h18l20-44 20 44h18"/><path d="M40 40l8-12 8 12" /><circle cx="48" cy="80" r="4" fill="currentColor"/></svg><span>0-Speed-0</span></button>
-      <button class="tile" onclick="startDrag({mode:'quarter',target:402.34})"><svg viewBox="0 0 96 96"><path d="M48 16v66M30 16h36M34 84h28"/><circle cx="38" cy="30" r="5"/><circle cx="58" cy="30" r="5"/><circle cx="38" cy="46" r="5"/><circle cx="58" cy="46" r="5"/><circle cx="38" cy="62" r="5" fill="#2f7bff" stroke="#7cc0ff"/><circle cx="58" cy="62" r="5" fill="#2f7bff" stroke="#7cc0ff"/></svg><span>0-1/4 Mile</span></button>
-      <button class="tile" onclick="startDrag({mode:'dist',target:201.17})"><svg viewBox="0 0 96 96"><path d="M48 16v66M30 16h36M34 84h28"/><circle cx="38" cy="34" r="5"/><circle cx="58" cy="34" r="5"/><circle cx="38" cy="54" r="5" fill="#2f7bff" stroke="#7cc0ff"/><circle cx="58" cy="54" r="5" fill="#2f7bff" stroke="#7cc0ff"/></svg><span>0-1/8 Mile</span></button>
+      <button class="tile" onclick="dragPick('dist')"><svg viewBox="0 0 96 96"><path d="M20 76V22M76 76V22"/><path d="M20 22h14v10H20z" fill="currentColor"/><path d="M76 22h-6v4h6M70 26h6v4h-6" stroke-width="3"/><path d="M28 54h40M60 46l8 8-8 8"/><path d="M12 76h16M68 76h16"/></svg><span>DISTANCE</span></button>
+      <button class="tile" onclick="dragPick('speed')"><svg viewBox="0 0 96 96"><path d="M16 66a34 34 0 1 1 64 0"/><path d="M48 66l18-22"/><circle cx="48" cy="66" r="5" fill="currentColor"/><path d="M28 40l5 4M48 30v6M68 40l-5 4"/></svg><span>SPEED</span></button>
+      <button class="tile" onclick="startDrag({mode:'quarter',target:402.34})"><svg viewBox="0 0 96 96"><path d="M48 16v66M30 16h36M34 84h28"/><circle cx="38" cy="30" r="5"/><circle cx="58" cy="30" r="5"/><circle cx="38" cy="46" r="5"/><circle cx="58" cy="46" r="5"/><circle cx="38" cy="62" r="5" fill="#2f7bff" stroke="#7cc0ff"/><circle cx="58" cy="62" r="5" fill="#2f7bff" stroke="#7cc0ff"/></svg><span>1/4 MILE</span></button>
+      <button class="tile" onclick="startDrag({mode:'dist',target:201.17})"><svg viewBox="0 0 96 96"><path d="M48 16v66M30 16h36M34 84h28"/><circle cx="38" cy="34" r="5"/><circle cx="58" cy="34" r="5"/><circle cx="38" cy="54" r="5" fill="#2f7bff" stroke="#7cc0ff"/><circle cx="58" cy="54" r="5" fill="#2f7bff" stroke="#7cc0ff"/></svg><span>1/8 MILE</span></button>
     </div>
   </div>
   <div class="scroll" id="paneTrack" style="display:none;position:relative">
@@ -319,7 +317,7 @@ table.t .r{text-align:right}
 
 <!-- ================= TRACK RUN ================= -->
 <div class="screen" id="s-run" style="position:fixed">
-  <div class="topbar"><button class="back" onclick="stopRun()">‹</button><div class="ttl" id="runTitle">Track</div><button class="act" onclick="stopRun()">STOP</button></div>
+  <div class="topbar"><button class="back" onclick="stopRun()">‹</button><div class="ttl" id="runTitle">Circuit</div><button class="act" onclick="stopRun()">STOP</button></div>
   <div class="stat"><span><span class="d" id="runDot"></span><span id="runConn">--</span></span><span id="runSat">Sat --</span><span id="runHz">-- Hz</span><span id="runLapN" style="margin-left:auto">Lap --</span><button class="detbtn" id="detBtn" onclick="toggleDetail()">Detail</button></div>
   <div class="dash" id="dash">
     <div class="bigspd"><span class="v num" id="rSpd">0</span><span class="u">km/h</span></div>
@@ -351,7 +349,7 @@ table.t .r{text-align:right}
 <!-- ================= HISTORY ================= -->
 <div class="screen" id="s-history">
   <div class="topbar"><button class="back" onclick="back()">‹</button><div class="ttl">Riwayat</div><button class="act" onclick="$('#impFile').click()">IMPORT</button></div>
-  <div class="subtabs"><button data-h="all" class="on" onclick="histFilter('all')">Semua</button><button data-h="track" onclick="histFilter('track')">Track</button><button data-h="drag" onclick="histFilter('drag')">Speed</button></div>
+  <div class="subtabs"><button data-h="all" class="on" onclick="histFilter('all')">Semua</button><button data-h="drag" onclick="histFilter('drag')">Drag</button><button data-h="track" onclick="histFilter('track')">Circuit</button></div>
   <div class="scroll"><div class="pad" style="padding-bottom:4px"><button class="btn red" style="width:100%" onclick="importFromDevice()">⇣ Ambil semua data dari alat</button></div><div class="list" id="histList"></div></div>
   <input type="file" id="impFile" accept=".csv,.txt,.log,.json" style="display:none" onchange="importFile(this.files[0]);this.value=''">
 </div>
@@ -430,7 +428,7 @@ table.t .r{text-align:right}
     <p style="text-align:center;font-weight:700" id="infoVer">RS16 Race Speed</p>
     <div style="text-align:center;margin-top:12px"><button class="btn red" onclick="go('s-update')">Update aplikasi & alat</button></div>
     <h3>Mode</h3>
-    <p class="note"><b>Speed:</b> 0-kecepatan, 0-jarak, 0-speed-0, 0-1/4 mile (60 ft, 1/8, trap speed).<br><b>Track:</b> lap timer GPS dengan garis finish & sektor, delta live terhadap best lap, prediksi, peta, grafik kecepatan, delta, G-force.</p>
+    <p class="note"><b>Drag</b> (sama dengan menu DRAG alat): DISTANCE, SPEED, 1/4 MILE, 1/8 MILE (checkpoint, trap speed).<br><b>Circuit:</b> lap timer GPS dengan garis finish & sektor, delta live terhadap best lap, prediksi, peta, grafik kecepatan, delta, G-force.</p>
     <h3>Format data alat</h3>
     <p class="note num">RS,t_ms,lat,lon,kmh,heading,sat,gLat,gLong<br>Contoh: RS,123456,-6.5351234,106.8561234,123.4,271.3,14,0.85,-0.32</p>
     <p class="note" style="margin-top:8px">File log CSV dengan format yang sama dari microSD bisa dibuka lewat Riwayat → Import.</p>
@@ -592,11 +590,12 @@ class DragRun {
   finish(r) { this.state = 'done'; this.res = Object.assign({ mode: this.cfg.mode, target: this.cfg.target, label: dragLabel(this.cfg), vmax: this.vmax, ms: this.ms, trace: this.trace }, r); if (this.onDone) this.onDone(this.res); }
   fail(why) { this.state = 'fail'; this.why = why; if (this.onFail) this.onFail(why); }
 }
-function dragLabel(c) {
-  if (c.mode === 'speed') return '0-' + c.target + ' km/h';
-  if (c.mode === 's0s') return '0-' + c.target + '-0 km/h';
-  if (c.mode === 'quarter') return '0-1/4 mile';
-  return '0-' + c.target + ' m';
+function dragLabel(c) {   // 1.3.2: nama sama dengan layar alat
+  if (c.mode === 'speed') return '0-' + c.target + ' KPH';
+  if (c.mode === 's0s') return '0-SPEED-0 (' + c.target + ' KPH)';
+  if (c.mode === 'quarter' || Math.abs(c.target - 402.34) < 1) return '1/4 MILE';
+  if (Math.abs(c.target - 201.17) < 1) return '1/8 MILE';
+  return '0-' + c.target + ' M';
 }
 
 // ---------- Simulator (mode Sim / demo) ----------
@@ -665,7 +664,7 @@ if (false) module.exports = { parseLine, Proc, DragRun, Sim, makeDemoTrack, fmtL
 // ================= APP =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // ---------- versi & jembatan APK ----------
-const APP_VER = '1.3.1';               // versi tampilan aplikasi (naikkan setiap update)
+const APP_VER = '1.3.2';               // versi tampilan aplikasi (naikkan setiap update)
 const NATIVE = window.RS16Native || null; // ada kalau dibuka dari APK RS16
 function nat(fn, ...a) { try { return NATIVE && typeof NATIVE[fn] === 'function' ? NATIVE[fn](...a) : undefined; } catch (e) { console.log('native', fn, e); } }
 function verCmp(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
@@ -987,22 +986,16 @@ function saveTrackSession(r) {
 function summTrack(sess, pr) { return { id: sess.id, kind: 'track', date: sess.date, name: sess.trackName, trackId: sess.trackId, laps: pr.laps.length, best: pr.best ? pr.best.time : null, vmax: Math.max(0, ...pr.pts.map(p => p.spd)) }; }
 
 // ================= DRAG =================
-const DRAG_OPTS = { speed: [60, 80, 100, 120, 150, 200], dist: [100, 201.17, 402.34, 1000], s0s: [60, 100, 150, 200] };
+const DRAG_OPTS = { speed: [60, 80, 100, 120, 150, 200], dist: [60, 100, 200, 500, 1000] };   // 1.3.2: sama dengan menu DRAG alat (DISTANCE / SPEED / 1/4 MILE / 1/8 MILE)
 function dragPick(mode) {
-  const title = { speed: '0 sampai kecepatan', dist: '0 sampai jarak', s0s: '0 → kecepatan → 0' }[mode];
-  const unit = mode === 'dist' ? 'm' : 'km/h', lab = v => mode === 'dist' ? ({ 201.17: '201 m (1/8)', 402.34: '402 m (1/4)' }[v] || v + ' m') : v + ' km/h';
+  const title = { speed: 'SPEED — 0 sampai kecepatan', dist: 'DISTANCE — 0 sampai jarak' }[mode];
+  const unit = mode === 'dist' ? 'm' : 'km/h', lab = v => v + ' ' + unit;
   openSheet(`<h2>${title}</h2><div class="chips">${DRAG_OPTS[mode].map(v => `<button class="chip" onclick="closeSheet();startDrag({mode:'${mode}',target:${v}})">${lab(v)}</button>`).join('')}</div>
   <div class="field" style="margin-top:16px"><label>Target lain (${unit})</label><div style="display:flex;gap:8px"><input id="dragCustom" type="number" inputmode="decimal"><button class="btn red" onclick="const v=+$('#dragCustom').value;if(v>0){closeSheet();startDrag({mode:'${mode}',target:v})}">Mulai</button></div></div>`);
-}
-function dragRecent() {
-  const r = store.get('recentDrag', []);
-  if (!r.length) { toast('Belum ada mode yang dipakai'); return; }
-  openSheet('<h2>Terakhir dipakai</h2><div class="chips">' + r.map(c => `<button class="chip" onclick='closeSheet();startDrag(${JSON.stringify(c)})'>${dragLabel(c)}</button>`).join('') + '</div>');
 }
 async function startDrag(cfg) {
   if (Conn.status === 'off') { if (!await ask('Alat belum terhubung. Coba dengan Simulasi?', { yes: 'Simulasi', no: 'Hubungkan alat' })) { go('s-link'); return; } Conn.sim(); }
   if (Conn.type === 'sim') Conn.simObj.setMode('drag');
-  let r = store.get('recentDrag', []).filter(c => !(c.mode === cfg.mode && c.target === cfg.target)); r.unshift(cfg); store.set('recentDrag', r.slice(0, 8));
   const d = new DragRun(cfg); S.run = { kind: 'drag', cfg, drag: d, t0: Date.now() };
   d.onDone = res => { if (!devSyncOn()) saveDrag(res); vib([150, 80, 150]); renderDrag(); };   // 1.3.0: tersambung RS16 = hasil resmi diambil dari alat (tidak dobel)
   if (devSyncOn()) Conn.send('SET,DRAG,' + cfg.mode + ',' + cfg.target);
@@ -1425,7 +1418,7 @@ function openTrophy() {
   const byT = {}; h.filter(x => x.kind === 'track' && x.best).forEach(x => { const k = x.trackId || x.name; if (!byT[k] || x.best < byT[k].best) byT[k] = x; });
   const tl = Object.values(byT);
   html += tl.length ? '<div class="list">' + tl.map(x => `<div class="row" onclick="openDetail('${x.id}')"><div class="ic">🏆</div><div class="m"><div class="t">${esc(x.name)}</div><div class="s">${fmtDate(x.date)}</div></div><div class="r num" style="color:var(--best)">${fmtLap(x.best)}</div></div>`).join('') + '</div>' : '<div class="empty">Belum ada lap.</div>';
-  html += '<h3 style="padding:0 18px">Speed / drag</h3>';
+  html += '<h3 style="padding:0 18px">Drag</h3>';
   const byD = {}; h.filter(x => x.kind === 'drag').forEach(x => { if (!byD[x.name] || x.time < byD[x.name].time) byD[x.name] = x; });
   const dl = Object.values(byD);
   html += dl.length ? '<div class="list">' + dl.map(x => `<div class="row" onclick="openDetail('${x.id}')"><div class="ic">⚡</div><div class="m"><div class="t">${esc(x.name)}</div><div class="s">${fmtDate(x.date)}</div></div><div class="r num">${(x.time / 1000).toFixed(2)} s</div></div>`).join('') + '</div>' : '<div class="empty">Belum ada rekor speed.</div>';
@@ -1544,7 +1537,7 @@ function importDragRec(ymd, r) {
   const X = tr.map(v => v[0]), V = tr.map(v => v[1]), Dd = tr.map(v => v[2]);
   const ms = []; (r.target || []).forEach((x, k) => { const t = r.cp[k]; if (x > 0 && t > 0) ms.push(M.u === 'm' ? { label: (x === 402.34 ? '1/4 mile' : x === 201.17 ? '1/8 mile' : Math.round(x) + ' m'), t, v: interp(X, V, t) } : { label: (M.m === 's0s' && k === r.target.length - 1 ? 'kembali 0' : '0-' + Math.round(x) + ' km/h'), t, d: interp(X, Dd, t) }); });
   const time = r.total > 0 ? r.total : (ms.length ? ms[ms.length - 1].t : (X[X.length - 1] || 0));
-  const label = (['1/4 mile', '1/8 mile', '60 ft', '0-' + Math.round(target) + ' m', '0-' + Math.round(target) + ' km/h', '0-' + Math.round(target) + ' km/h', '0-speed-0'][r.mode] || 'Drag') + (r.done ? '' : ' (tidak selesai)');
+  const label = (['1/4 MILE', '1/8 MILE', '60 FT', '0-' + Math.round(target) + ' M', '0-' + Math.round(target) + ' KPH', '0-' + Math.round(target) + ' KPH', '0-SPEED-0'][r.mode] || 'DRAG') + (r.done ? '' : ' (tidak selesai)');
   const id = uid(), date = ymdDate(ymd, r);
   const sess = { id, kind: 'drag', date, mode: M.m, target, label, time, vmax: r.vmax || Math.max(0, ...V), ms, trace: tr, src: 'alat', run: r.run, gx: r.g, gy: r.gl, lean: r.lean };
   if (M.u === 'm') sess.trap = interp(X, V, time); else if (r.dist) sess.dist = r.dist;

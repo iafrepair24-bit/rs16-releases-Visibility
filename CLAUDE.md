@@ -82,3 +82,5 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   Jalur GPS (firmware V36.9.15+, aplikasi 1.3.1): /p/YYYYMMDD.bin (RunPathV51, per run DRAG), /q/YYYYMMDD_NNN.bin (titik 2 Hz
   per sesi CIRCUIT); /api/runs ikut kirim lat/lon run drag, GET /api/path?d=&i= jalur sesi circuit. APK mengambil ubin peta
   satelit lewat jaringan internet (openInternet) walau tersambung WiFi alat.
+  Menu balap aplikasi (1.3.2, perintah pemilik 29 Nov 2026) HARUS sama dengan alat: tab DRAG (DISTANCE / SPEED / 1/4 MILE /
+  1/8 MILE) dan CIRCUIT; nama mode memakai nama layar alat (1/4 MILE, 0-500 M, 0-100 KPH).
