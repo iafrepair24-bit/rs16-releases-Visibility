@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.48 (1 Des 2026, perintah pemilik "langsung samakan"): grafik run di alat (layar hasil & HISTORY) diganti
+    SPEED vs TIME seperti aplikasi & RaceBox (dulu SPEED vs DISTANCE).
   RS16 V36.9.47 (30 Nov 2026, pemilik "kok gak bisa smooth"): animasi pembuka lewat framebuffer (tanpa kedip, 24 langkah)
     dan tepi tulisan halus 16 tingkat dengan miring sub-piksel.
   RS16 V36.9.46 (30 Nov 2026, perintah pemilik "jangan pecah, font jangan blur"): tulisan pembuka pakai font Orbitron
@@ -10612,8 +10614,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.47"
-#define RS16_FW_VERSION_NUM "36.9.47"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.48"
+#define RS16_FW_VERSION_NUM "36.9.48"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.41: aplikasi "RS16 Race Speed" 1.3.12 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x6E,0x1B,0xCB,0xB6,0x20,0xF8,0xEE,0xAF,0xC8,0x23,0xDF,0x7D,0x44,0x1E,0x93,0x74,0x4E,0xA4,0x48,
@@ -13458,33 +13460,43 @@ static void drawDragFinishV31(){
     drawTextCenteredV31(cx+31,214,v,dragRtV31.checkpointMs[i]!=0xFFFFFFFFUL?C_V31_WHITE:C_V31_DARK,1);
   }
 }
-// 13 Nov 2026: GRAFIK "RUN n - SPEED vs DISTANCE" (desain user): jarak dihitung dari integrasi
-// kecepatan di titik grafik, diskalakan ke jarak terukur; garis putus-putus = target, titik = akhir run.
-static void drawSpeedDistGraphV37(const uint16_t* spd,const uint16_t* t10,uint16_t n,float maxKmh,float distM,float targetM,uint16_t runNo,const char* footer){
+// V36.9.48 (perintah pemilik "langsung samakan"): GRAFIK "RUN n - SPEED vs TIME" -- sama dengan aplikasi & RaceBox.
+// Sumbu bawah = waktu (detik), area di bawah kurva biru gelap, garis putus-putus = saat target jarak tercapai
+// (jarak dari integrasi kecepatan, diskalakan ke jarak terukur), titik = akhir run. (Dulu SPEED vs DISTANCE.)
+static void drawSpeedTimeGraphV63(const uint16_t* spd,const uint16_t* t10,uint16_t n,float maxKmh,float distM,float targetM,uint16_t runNo,const char* footer){
   fillScreen(C_V31_BG);drawTopBarV31();
   char v[32];
-  if(runNo)snprintf(v,sizeof(v),"RUN %u - SPEED vs DISTANCE",(unsigned)runNo);else snprintf(v,sizeof(v),"SPEED vs DISTANCE");
+  if(runNo)snprintf(v,sizeof(v),"RUN %u - SPEED vs TIME",(unsigned)runNo);else snprintf(v,sizeof(v),"SPEED vs TIME");
   drawTextCenteredV31(160,36,v,C_V31_BLUE,textWidthV31(v,2)<=310?2:1);
   const int16_t x0=44,x1=296,yT=64,yB=192,w=x1-x0,hgt=yB-yT;
   if(n<2){drawTextCenteredV31(160,120,"DATA GRAFIK BELUM ADA",C_V31_GRAY,1);if(footer)drawTextRightV31(312,229,footer,C_V31_GRAY,1);return;}
-  // jarak kumulatif dari kecepatan (trapesium)
-  static float dd[DTRACE_MAX_V36];
-  dd[0]=0;for(uint16_t i=1;i<n;i++){const float dt=(t10[i]>=t10[i-1]?(t10[i]-t10[i-1]):0)*0.01f;dd[i]=dd[i-1]+(spd[i-1]+spd[i])*0.05f/3.6f*dt;}
-  if(dd[n-1]>0.5f&&distM>0.5f){const float k=distM/dd[n-1];for(uint16_t i=0;i<n;i++)dd[i]*=k;}
-  float xmax=max(dd[n-1],targetM);if(xmax<10.0f)xmax=10.0f;
+  float tmax=t10[n-1]*0.01f;if(tmax<1.0f)tmax=1.0f;
   const float vmax=spdDispV36(maxKmh);
   const uint16_t vstep=vmax>200?80:(vmax>120?40:(vmax>60?20:10));
   uint16_t vtop=(uint16_t)(ceilf(vmax/vstep)*vstep);if(vtop<vstep)vtop=vstep;
   drawTextV31(4,yT-12,unitMphV31?"mph":"kph",C_V31_GRAY,1);
   for(uint16_t sv=0;sv<=vtop;sv+=vstep){const int16_t y=yB-(int16_t)((float)sv/vtop*hgt);drawHLineV31(x0,y,w,C_V31_EDGE);snprintf(v,sizeof(v),"%u",sv);drawTextRightV31(x0-4,y-3,v,C_V31_GRAY,1);}
   drawVLineV31(x0,yT,hgt+1,C_V31_GRAY);
-  // label sumbu jarak (5 titik)
-  for(uint8_t k=0;k<=4;k++){const float dv=xmax*k/4.0f;const int16_t x=x0+(int16_t)(w*k/4);snprintf(v,sizeof(v),"%.0f",dv);drawTextCenteredV31(x,yB+5,v,C_V31_GRAY,1);}
-  drawTextCenteredV31(x0+w/2,yB+18,"DISTANCE (m)",C_V31_GRAY,1);
-  // garis target putus-putus
-  if(targetM>0.0f){const int16_t xt=x0+(int16_t)(targetM/xmax*w);for(int16_t y=yT;y<yB;y+=6)drawVLineV31(xt,y,3,C_V31_BLUE);snprintf(v,sizeof(v),"%.0fm",targetM);drawTextRightV31(min((int16_t)312,(int16_t)(xt+16)),yT-12,v,C_V31_WHITE,1);}
-  auto px=[&](uint16_t i)->int16_t{return x0+(int16_t)(dd[i]/xmax*w);};
+  // label sumbu waktu: langkah 1 / 2 / 5 / 10 s
+  const float ts=tmax<=6.0f?1.0f:(tmax<=14.0f?2.0f:(tmax<=35.0f?5.0f:10.0f));
+  for(float tv=0;tv<=tmax+0.001f;tv+=ts){const int16_t x=x0+(int16_t)(tv/tmax*w);if(x>x0)drawVLineV31(x,yT,hgt,C_V31_EDGE);snprintf(v,sizeof(v),"%.0f",tv);drawTextCenteredV31(x,yB+5,v,C_V31_GRAY,1);}
+  drawTextCenteredV31(x0+w/2,yB+18,"TIME (s)",C_V31_GRAY,1);
+  auto px=[&](uint16_t i)->int16_t{return x0+(int16_t)(t10[i]*0.01f/tmax*w);};
   auto py=[&](uint16_t i)->int16_t{float s=spdDispV36(spd[i]*0.1f);if(s>vtop)s=vtop;return yB-(int16_t)(s/vtop*hgt);};
+  // garis target putus-putus: saat jarak (integrasi kecepatan) mencapai target
+  if(targetM>0.0f){
+    float d=0,dPrev=0;const float k=0.05f/3.6f;float tc=-1;
+    float tot=0;for(uint16_t i=1;i<n;i++){const float dt=(t10[i]>=t10[i-1]?(t10[i]-t10[i-1]):0)*0.01f;tot+=(spd[i-1]+spd[i])*k*dt;}
+    const float sc=(tot>0.5f&&distM>0.5f)?distM/tot:1.0f;
+    for(uint16_t i=1;i<n&&tc<0;i++){const float dt=(t10[i]>=t10[i-1]?(t10[i]-t10[i-1]):0)*0.01f;dPrev=d;d+=(spd[i-1]+spd[i])*k*dt*sc;
+      if(d>=targetM){const float r=(d-dPrev)>0.001f?(targetM-dPrev)/(d-dPrev):1.0f;tc=(t10[i-1]+(t10[i]-t10[i-1])*r)*0.01f;}}
+    if(tc<0&&d>=targetM-1.0f)tc=tmax;
+    if(tc>=0){const int16_t xt=x0+(int16_t)(tc/tmax*w);for(int16_t y=yT;y<yB;y+=6)drawVLineV31(xt,y,3,C_V31_WHITE);snprintf(v,sizeof(v),"%.0fm",targetM);drawTextRightV31(min((int16_t)312,(int16_t)(xt+16)),yT-12,v,C_V31_WHITE,1);}
+  }
+  for(uint16_t i=1;i<n;i++){   // area di bawah kurva (biru gelap) seperti aplikasi
+    const int16_t xa=px(i-1),xb=px(i),ya=py(i-1),yb=py(i);
+    for(int16_t x=xa;x<=xb;x++){const int16_t y=(xb>xa)?(int16_t)(ya+(int32_t)(yb-ya)*(x-xa)/(xb-xa)):yb;if(yB-y>2)drawVLineV31(x,y+2,yB-y-2,0x0109);}
+  }
   for(uint16_t i=1;i<n;i++){drawLineV31(px(i-1),py(i-1),px(i),py(i),C_V31_BLUE);drawLineV31(px(i-1),py(i-1)-1,px(i),py(i)-1,C_V31_BLUE);}
   drawRingV36(px(n-1),py(n-1),4,2,C_V31_BLUE);
   snprintf(v,sizeof(v),"MAX %.1f",vmax);drawTextV31(x0+6,yT+4,v,C_V31_WHITE,1);
@@ -13496,7 +13508,7 @@ static void drawDragGraphV36(){
   float tg[DRAG_CP_N];dragTargetsV31(tg);
   const float finD=dragFinishDistanceV31();
   float tgtM=finD;if(tgtM<=0.0f){for(uint8_t i=0;i<DRAG_CP_N;i++)if(tg[i]>0.0f&&dragRtV31.checkpointMs[i]!=0xFFFFFFFFUL)tgtM=0;}   // mode speed: tanpa garis target jarak
-  drawSpeedDistGraphV37(dTraceSpdV36,dTraceTV36,dTraceCountV36,dragRtV31.maxSpeedKmh,dragFinishDistV37,tgtM,dragLastRunNoV37,"LEFT / RIGHT = HASIL");
+  drawSpeedTimeGraphV63(dTraceSpdV36,dTraceTV36,dTraceCountV36,dragRtV31.maxSpeedKmh,dragFinishDistV37,tgtM,dragLastRunNoV37,"LEFT / RIGHT = HASIL");
 }
 // ---------- V36.2 helper gambar ----------
 // Cincin/lingkaran penuh tanpa celah: diisi per baris (ri=0 -> lingkaran penuh).
@@ -13797,11 +13809,11 @@ static void drawHistoryDetailV37(){
     drawTextRightV31(306,229,"RIGHT = DATA",C_V31_GRAY,1);
     return;
   }
-  // ---- halaman GRAFIK SPEED vs DISTANCE (sama dengan grafik setelah finish) ----
+  // ---- halaman GRAFIK SPEED vs TIME (sama dengan grafik setelah finish, V36.9.48) ----
   {
     const DragModeId keep2=selectedDragMode;selectedDragMode=(DragModeId)m;const float finD=dragFinishDistanceV31();selectedDragMode=keep2;
     if(!haveTrace){fillScreen(C_V31_BG);drawTopBarV31();drawTextCenteredV31(160,112,"GRAFIK TIDAK TERSIMPAN",C_V31_GRAY,1);drawTextCenteredV31(160,130,"(RUN SEBELUM FIRMWARE INI)",C_V31_DARK,1);drawTextRightV31(312,229,"RIGHT = G-FORCE",C_V31_GRAY,1);return;}
-    drawSpeedDistGraphV37(histTraceV37.spd,histTraceV37.t10,histTraceV37.n,histTraceV37.maxSpd10*0.1f,histTraceV37.distM,finD,histTraceV37.runNo,"RIGHT = G-FORCE");
+    drawSpeedTimeGraphV63(histTraceV37.spd,histTraceV37.t10,histTraceV37.n,histTraceV37.maxSpd10*0.1f,histTraceV37.distM,finD,histTraceV37.runNo,"RIGHT = G-FORCE");
   }
 }
 
@@ -14148,7 +14160,7 @@ static void drawHistRunV38(){
   if(histRunPageV38==2){
     float finD=0;if(!spdCp)for(uint8_t i=0;i<DRAG_CP_N;i++)if(r.target[i]>finD)finD=r.target[i];
     if(r.tr.n<2){fillScreen(C_V31_BG);drawTopBarV31();drawTextCenteredV31(160,112,"GRAFIK TIDAK TERSIMPAN",C_V31_GRAY,1);drawTextRightV31(312,229,"RIGHT = G-FORCE",C_V31_GRAY,1);return;}
-    drawSpeedDistGraphV37(r.tr.spd,r.tr.t10,r.tr.n,r.tr.maxSpd10*0.1f,r.tr.distM,finD,(uint16_t)(histRunSelV38+1),"RIGHT = G-FORCE");
+    drawSpeedTimeGraphV63(r.tr.spd,r.tr.t10,r.tr.n,r.tr.maxSpd10*0.1f,r.tr.distM,finD,(uint16_t)(histRunSelV38+1),"RIGHT = G-FORCE");
     {char tm[16];formatMsV31(r.total?r.total:0xFFFFFFFFUL,tm,sizeof(tm));snprintf(v,sizeof(v),"%s  %s",name,tm);drawTextV31(8,229,v,C_V31_WHITE,1);}
     return;
   }
@@ -14603,7 +14615,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.47");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.48");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
