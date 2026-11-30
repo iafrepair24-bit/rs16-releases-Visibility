@@ -671,7 +671,7 @@ if (false) module.exports = { parseLine, Proc, DragRun, Sim, makeDemoTrack, fmtL
 // ================= APP =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // ---------- versi & jembatan APK ----------
-const APP_VER = '1.3.10';               // versi tampilan aplikasi (naikkan setiap update)
+const APP_VER = '1.3.11';               // versi tampilan aplikasi (naikkan setiap update)
 const NATIVE = window.RS16Native || null; // ada kalau dibuka dari APK RS16
 function nat(fn, ...a) { try { return NATIVE && typeof NATIVE[fn] === 'function' ? NATIVE[fn](...a) : undefined; } catch (e) { console.log('native', fn, e); } }
 function verCmp(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
@@ -1260,10 +1260,11 @@ function ovDraw(c, W, H, tr, s) {   // 1.3.8 overlay: speedometer bulat + panel 
   c.fillStyle = '#fff'; c.font = F(800, 62); c.fillText(Math.round(spd), cx, cy + 4 * k);
   c.fillStyle = '#9fc6ff'; c.font = F(600, 17); c.fillText('km/h', cx, cy + 44 * k);
   c.fillStyle = 'rgba(207,230,255,.7)'; c.font = F(600, 13); c.fillText('MAX ' + Math.round(tr < 0 ? 0 : Math.max(...S2.v.filter((_, i) => S2.x[i] <= x), 0)), cx, cy + R - 4 * k);
-  // ---- indikator gigi: N saat diam / belum start, lalu 1, 2, 3 ... tiap operan (berkedip kuning sesaat) ----
+  // ---- indikator gigi: N / 1 / 2 / 3 ... (berkedip kuning sesaat saat ganti) ----
   if (!D.shifts) D.shifts = gearShifts(S2);
-  const moving = tr >= 0 && spd >= 1, ns = D.shifts.filter(t => t <= x).length, gear = moving ? String(1 + ns) : 'N';
-  const lastSh = ns ? D.shifts[ns - 1] : (moving ? 0 : -1e9), flash = moving && x - lastSh < 450;
+  // 1.3.11: N saat diam, ganti 1 sesaat sebelum start (1,5 s sebelum motor jalan = masuk gigi 1), lalu naik tiap operan
+  const ns = tr < 0 ? 0 : D.shifts.filter(t => t <= x).length, gear = (tr < -1500 || (tr > T && spd < 1)) ? 'N' : String(1 + ns);
+  const since = ns ? tr - D.shifts[ns - 1] : tr + 1500, flash = gear !== 'N' && since >= 0 && since < 450;
   const gxC = cx + R * 0.95, gyC = cy - R * 0.9, gr2 = 31 * k;
   c.fillStyle = flash ? 'rgba(255,210,63,.92)' : 'rgba(4,10,26,.78)'; c.beginPath(); c.arc(gxC, gyC, gr2, 0, Math.PI * 2); c.fill();
   c.strokeStyle = gear === 'N' ? '#2bd47f' : (flash ? '#fff' : 'rgba(124,192,255,.8)'); c.lineWidth = 3 * k; c.beginPath(); c.arc(gxC, gyC, gr2, 0, Math.PI * 2); c.stroke();
@@ -1288,20 +1289,22 @@ function ovDraw(c, W, H, tr, s) {   // 1.3.8 overlay: speedometer bulat + panel 
   (s.ms || []).forEach(m => { const X = gx + gw * m.t / D.xMax; c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1 * k; c.beginPath(); c.moveTo(X, gy); c.lineTo(X, gy + gh); c.stroke(); });
   const cxp = gx + gw * x / D.xMax; c.strokeStyle = '#fff'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(cxp, gy - 2 * k); c.lineTo(cxp, gy + gh); c.stroke();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(cxp, gy + gh - gh * spd / vTop, 5 * k, 0, Math.PI * 2); c.fill();
-  // ---- logo RS16 (kiri atas) -- 1.3.9: sama dengan logo aplikasi: "RS" chrome miring + kotak biru miring "16" ----
-  c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `italic ${F(900, 34)}`;
-  const lx = 22 * k, ly = 46 * k, w1 = c.measureText('RS').width;
-  c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 8 * k; c.shadowOffsetY = 2 * k;
-  const ch = c.createLinearGradient(0, ly - 17 * k, 0, ly + 17 * k); [[0, '#ffffff'], [.38, '#dfe9f7'], [.52, '#8fa6c6'], [.7, '#e9f1fb'], [1, '#b9c9df']].forEach(v => ch.addColorStop(v[0], v[1]));
+  // ---- logo RS16 (kiri atas) -- 1.3.11: font & ukuran persis logo aplikasi (.logo: font aplikasi, 900 miring, jarak huruf -0,5px,
+  //      "16" di kotak biru gloss miring -12 derajat, padding 3/8/3/6 px, sudut 5 px -- semua dibandingkan ke ukuran font 27 px) ----
+  c.save(); const L = 36 * k, u = L / 27, fam = getComputedStyle(document.body).fontFamily || 'system-ui,sans-serif';
+  c.font = `italic 900 ${L}px ${fam}`; c.textBaseline = 'middle'; c.textAlign = 'left'; if ('letterSpacing' in c) c.letterSpacing = (-0.5 * u) + 'px';
+  const lx = 22 * k, ly = 22 * k + L * 0.62, w1 = c.measureText('RS').width;
+  c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 8 * k; c.shadowOffsetY = 2 * k;
+  const ch = c.createLinearGradient(0, ly - L / 2, 0, ly + L / 2); [[0, '#ffffff'], [.38, '#dfe9f7'], [.52, '#8fa6c6'], [.7, '#e9f1fb'], [1, '#b9c9df']].forEach(v => ch.addColorStop(v[0], v[1]));
   c.fillStyle = ch; c.fillText('RS', lx, ly);
-  const bx = lx + w1 + 6 * k, bw = c.measureText('16').width + 20 * k, bh = 38 * k;
-  c.translate(bx, ly); c.transform(1, 0, -0.21, 1, 0, 0);   // miring seperti skewX(-12deg)
-  const gl = c.createLinearGradient(0, -bh / 2, bw, bh / 2); gl.addColorStop(0, '#3a8bff'); gl.addColorStop(.45, '#1450e6'); gl.addColorStop(1, '#0a2a8a');
-  c.shadowColor = 'rgba(47,123,255,.6)'; c.shadowBlur = 12 * k; c.shadowOffsetY = 0;
-  c.fillStyle = gl; roundRect(c, 0, -bh / 2, bw, bh, 6 * k); c.fill(); c.shadowBlur = 0;
-  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5 * k; roundRect(c, 0, -bh / 2, bw, bh, 6 * k); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(6 * k, -bh / 2 + 2 * k, bw - 12 * k, 1.5 * k);
-  c.fillStyle = '#fff'; c.fillText('16', 8 * k, 1 * k); c.restore();
+  const bw = c.measureText('16').width + 14 * u, bh = L + 6 * u, bx = lx + w1 + 5 * u, r5 = 5 * u;
+  c.translate(bx + bw / 2, ly); c.transform(1, 0, -Math.tan(12 * Math.PI / 180), 1, 0, 0);
+  const gl = c.createLinearGradient(-bw / 2, -bh / 2, bw / 2, bh / 2); gl.addColorStop(0, '#3a8bff'); gl.addColorStop(.45, '#1450e6'); gl.addColorStop(1, '#0a2a8a');
+  c.shadowColor = 'rgba(47,123,255,.45)'; c.shadowBlur = 14 * u; c.shadowOffsetY = 4 * u;
+  c.fillStyle = gl; roundRect(c, -bw / 2, -bh / 2, bw, bh, r5); c.fill(); c.shadowColor = 'transparent';
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1 * u; roundRect(c, -bw / 2, -bh / 2, bw, bh, r5); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.moveTo(-bw / 2 + r5, -bh / 2 + 1 * u); c.lineTo(bw / 2 - r5, -bh / 2 + 1 * u); c.stroke();
+  c.fillStyle = '#fff'; c.fillText('16', -bw / 2 + 6 * u, 0); c.restore();
   c.textBaseline = 'alphabetic'; c.lineCap = 'butt';
 }
 async function vidOverlay() {
