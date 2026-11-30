@@ -1,4 +1,5 @@
 /*
+  RS16 V36.9.42 (30 Nov 2026, permintaan pemilik): animasi grafik kecepatan di bawah logo pembuka.
   RS16 V36.9.41 (30 Nov 2026, pilihan pemilik): nama "RS16 RACING SPEED - DATA TIMER" di layar pembuka (tulisan bawah logo),
     SYSTEM INFO, aplikasi tertanam 1.3.12 (halaman depan, info, video overlay). Gambar logo tidak diubah.
   RS16 V36.9.40 (30 Nov 2026, perintah pemilik "jangan beri gaya qstarz"): tulisan "GAYA QSTARZ" / "QSTARZ" dihapus dari
@@ -4044,6 +4045,43 @@ static void drawOpeningTagV59(){
     const uint16_t col=x<OPEN_TAG_SPLIT_V59?0x02BE:0xFFDF;   // biru (0,84,240) / putih (248,248,248) seperti tulisan asli
     fillRect(ox+x,oy+y,1,1,v==3?col:blend565V37(col,C_BLACK,v));
   }
+}
+// V36.9.42 (permintaan pemilik "animasinya grafik"): animasi grafik kecepatan di bawah logo pembuka -- garis bantu tipis,
+// lalu kurva akselerasi biru bercahaya tergambar dari kiri ke kanan (+-0,6 s) dengan titik putih di ujungnya.
+// Logo & tulisan tidak disentuh (area grafik y 166..224, di bawah tulisan).
+static const int16_t OG_X0_V60=18,OG_X1_V60=302,OG_Y0_V60=166,OG_Y1_V60=224;
+static int16_t ogCurveYV60(int16_t x){   // kurva akselerasi: naik cepat lalu melandai
+  const float t=(float)(x-OG_X0_V60)/(float)(OG_X1_V60-OG_X0_V60);
+  const float v=(1.0f-expf(-t*3.2f))/(1.0f-expf(-3.2f));
+  return (int16_t)lroundf(220.0f-v*48.0f);
+}
+static bool ogGridV60(int16_t x,int16_t y){   // titik garis bantu
+  if((y==178||y==192||y==206||y==220)&&(x&3)==0)return true;
+  if(((x-OG_X0_V60)%71)==0&&(y&3)==0)return true;
+  return false;
+}
+static void ogColumnV60(int16_t x){   // gambar ulang satu kolom grafik
+  const int16_t yc=ogCurveYV60(x);
+  for(int16_t y=OG_Y0_V60;y<OG_Y1_V60;y++){
+    uint16_t c=0x0000;
+    if(y>yc+2){const int16_t k=(y-yc)*16/(OG_Y1_V60-yc);c=k<6?0x0127:(k<11?0x00C4:0x0062);}   // isi bawah kurva: biru gelap memudar
+    if(ogGridV60(x,y))c=(y>yc+2)?0x0209:0x10C6;
+    if(y==yc-2)c=0x2B5F;                 // pinggir cahaya atas
+    else if(y>=yc-1&&y<=yc+1)c=0x02BE;   // garis kurva biru (0,84,240) tebal 3 px
+    else if(y==yc+2)c=0x0197;            // pinggir cahaya bawah
+    fillRect(x,y,1,1,c);
+  }
+}
+static void animOpeningGraphV60(){
+  for(int16_t x=OG_X0_V60;x<=OG_X1_V60;x++)for(int16_t y=OG_Y0_V60;y<OG_Y1_V60;y++)if(ogGridV60(x,y))fillRect(x,y,1,1,0x10C6);
+  const uint8_t N=28;int16_t xp=OG_X0_V60;
+  for(uint8_t i=1;i<=N;i++){
+    const int16_t xn=OG_X0_V60+(int16_t)((int32_t)(OG_X1_V60-OG_X0_V60)*i/N);
+    for(int16_t x=(xp-2<OG_X0_V60?OG_X0_V60:xp-2);x<=xn;x++)ogColumnV60(x);   // termasuk bekas titik putih langkah sebelumnya
+    if(xn+3<=OG_X1_V60+3){const int16_t yd=ogCurveYV60(xn);fillRect(xn-1,yd-2,4,5,0xFFFF);}   // titik putih di ujung
+    xp=xn;delay(20);
+  }
+  {const int16_t yd=ogCurveYV60(OG_X1_V60);fillRect(OG_X1_V60-1,yd-2,4,5,0xFFFF);for(int16_t r=4;r<=6;r++){fillRect(OG_X1_V60-r,yd,1,1,0x2B5F);fillRect(OG_X1_V60+r,yd,1,1,0x2B5F);fillRect(OG_X1_V60,yd-r,1,1,0x2B5F);fillRect(OG_X1_V60,yd+r,1,1,0x2B5F);}}
 }
 void drawRs16OpeningBitmap() {
   // Gunakan driver RAW SPI yang SUDAH ADA pada firmware lama.
@@ -10547,8 +10585,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.41"
-#define RS16_FW_VERSION_NUM "36.9.41"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.42"
+#define RS16_FW_VERSION_NUM "36.9.42"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.41: aplikasi "RS16 Race Speed" 1.3.12 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x6E,0x1B,0xCB,0xB6,0x20,0xF8,0xEE,0xAF,0xC8,0x23,0xDF,0x7D,0x44,0x1E,0x93,0x74,0x4E,0xA4,0x48,
@@ -14538,7 +14576,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.41");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.42");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -15409,6 +15447,7 @@ void setup(){
   // Sengaja SETELAH deteksi IMU: sebelum dikonfigurasi, IMU bisa membaca trafik LCD di SCK/MOSI sebagai I2C.
   lcdInit();fillScreen(C_BLACK);drawRs16OpeningBitmap();drawOpeningTagV59();setBacklightV36(true);
   const uint32_t openingShownMsV40=millis();
+  animOpeningGraphV60();   // V36.9.42 animasi grafik pembuka (+-0,6 s, termasuk dalam 1 s tampil logo)
   BOOTMARK_V36("13 LCD di-init + logo opening tampil");
   updateBatteryV31(true);Serial.printf("BOOT> 12 baterai = %.2f V\n",batteryVoltageV31);Serial.flush();
   // V36.8: cek cepat 115200 saja (modul yang sudah dikonfigurasi langsung terbaca); kalau belum ada,

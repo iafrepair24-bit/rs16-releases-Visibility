@@ -64,6 +64,7 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 - Jangan ubah logo dan bitmap menu utama.
   (30 Nov 2026, pilihan pemilik: nama produk "RS16 RACING SPEED - DATA TIMER". Tulisan kecil di bawah logo pembuka
   ditimpa saat tampil oleh `drawOpeningTagV59()`; data `RS16_OPENING_RLE` tetap. Juga di SYSTEM INFO, aplikasi, video overlay.)
+  (30 Nov 2026, permintaan pemilik: animasi grafik kecepatan di bawah logo pembuka, `animOpeningGraphV60()`, +-0,6 s.)
   (25 Nov 2026, perintah pemilik: tulisan menu utama diperbesar lewat `drawMenuLabelsV45()` yang menimpa pita tulisan
   saat digambar; data bitmap `RS16_MENU_RLE`, ikon & logo tetap tidak diubah.)
   (25 Nov 2026, V36.9.11, pilihan pemilik: menu utama premium "Carbon & Chrome", `drawMenuLuxV47()` mengganti
