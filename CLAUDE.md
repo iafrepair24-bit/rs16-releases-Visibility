@@ -47,6 +47,9 @@ Riwayat pengecualian:
   ("kembalikan mode pencarian GPS satelit ke versi 36.8"). Sejak V36.9.7 pencarian satelit = V36.8 acuan: tidak ada mode 1 Hz
   dan tidak ada kirim-balik data satelit (MGA-DBD, commit 91b725a). Fungsi GPS/GNSS harus sama dengan f10f59a,
   kecuali penyadap `gpsUbxTapV40()` di `parseUbxByteV30()` (hanya mengirim baris "RS,..." ke aplikasi, V36.9).
+- 30 Nov 2026 — perintah pemilik "kalau sudah dapat racebox gak pernah melepas lagi" (V36.9.36): `serviceGpsReadyLatchV35()`
+  langsung READY begitu 3D fix nyata (>= 4 sat, tanpa tunggu 0,6 s) dan READY tidak dilepas lagi sampai alat mati / cold start.
+  Fungsi GPS/GNSS lain tetap sama dengan f10f59a.
 
 Kalau ada perubahan lain yang terpaksa menyentuh fungsi di atas, BERHENTI dan tanya pemilik dulu.
 Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan commit `f10f59a`
