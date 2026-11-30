@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.38 (30 Nov 2026, perintah pemilik): menu GNSS dibuat mewah -- kartu berikon (satelit, cold start, bola dunia,
+    speedometer) seperti layar APPLICATION; status & rate dalam pil, keterangan di baris kedua.
   RS16 V36.9.37 (30 Nov 2026, perintah pemilik): warna bar satelit cukup BIRU (dipakai) dan PUTIH (terlacak).
   RS16 V36.9.36 (30 Nov 2026, perintah pemilik "kalau sudah dapat racebox gak pernah melepas lagi"): GPS READY seperti
     RaceBox -- langsung READY begitu 3D fix (tanpa tunggu 0,6 s) dan tidak dilepas lagi sampai alat mati / cold start.
@@ -10523,8 +10525,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.37"
-#define RS16_FW_VERSION_NUM "36.9.37"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.38"
+#define RS16_FW_VERSION_NUM "36.9.38"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.34: aplikasi "RS16 Race Speed" 1.3.11 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x72,0x1B,0x5B,0xB6,0x20,0xF6,0xAE,0xAF,0xC8,0xA2,0xEE,0x29,0x02,0x25,0x00,0xCA,0x09,0x20,0x40,
@@ -13489,17 +13491,47 @@ static void drawGpsSatelliteV31(){
   snprintf(v,sizeof(v),"%.1f/%.1f HZ",gpsActualRateHzV30,gnssRateHzV36());
   drawTextRightV31(306,226,v,gpsActualRateHzV30>=gnssRateHzV36()*0.8f?C_V31_BLUE:C_V31_GRAY,1);
 }
-// ---------- V36.2 menu GNSS ala Qstarz ----------
+// ---------- V36.9.38 menu GNSS mewah: kartu berikon seperti layar APPLICATION (perintah pemilik) ----------
+static void fillRoundV55(int16_t x,int16_t y,int16_t w,int16_t h,int16_t r,uint16_t c);
+static void dotsV57(int16_t cx,int16_t cy,float rx,float ry,int16_t a0,int16_t a1,uint16_t c){   // garis lengkung tebal 2 (derajat, 0 = kanan)
+  for(int16_t a=a0;a<=a1;a+=5){const float t=a*0.0174533f;fillRect(cx-1+(int16_t)lroundf(cosf(t)*rx),cy-1+(int16_t)lroundf(sinf(t)*ry),2,2,c);}
+}
+static void gnssIconV57(uint8_t k,int16_t x,int16_t y,bool sel){   // lencana 28x28
+  fillRoundV55(x,y,28,28,8,sel?C_V31_BLUE:RGB_LUX(24,44,78));const uint16_t w=C_V31_WHITE;const int16_t cx=x+14,cy=y+14;
+  if(k==0){   // satelit: badan + 2 panel surya + sinyal
+    fillRect(cx-3,cy-1,6,6,w);drawRectV31(cx-12,cy,8,4,w);drawRectV31(cx+4,cy,8,4,w);fillRect(cx-4,cy+1,1,2,w);fillRect(cx+3,cy+1,1,2,w);
+    dotsV57(cx+2,cy-1,5,5,-90,-10,w);dotsV57(cx+2,cy-1,9,9,-85,-15,w);
+  }else if(k==1){   // cold start: panah melingkar
+    dotsV57(cx,cy,9,9,-60,230,w);const int16_t ax=cx+5,ay=cy-8;fillRect(ax-1,ay-3,2,7,w);fillRect(ax-1,ay+2,7,2,w);
+  }else if(k==2){   // sistem: bola dunia
+    dotsV57(cx,cy,10,10,0,360,w);dotsV57(cx,cy,4,10,0,360,w);fillRect(cx-10,cy-1,21,2,w);fillRect(cx-1,cy-10,2,21,w);
+  }else{   // update rate: speedometer
+    dotsV57(cx,cy+4,10,10,180,360,w);const float t=-0.75f;fillRect(cx-1,cy+3,3,3,w);
+    for(int16_t i=0;i<9;i++)fillRect(cx+(int16_t)lroundf(cosf(t)*i),cy+4+(int16_t)lroundf(sinf(t)*i),2,2,w);
+  }
+}
 static void drawGnssMenuV36(){
-  char st[16],rt[12];
-  if(gpsReadyLatchedV35)snprintf(st,sizeof(st),"%u SATELIT",(unsigned)gpsSatUsedV31);   // V36.9.35 (V36.6: tanpa "3D FIX")
+  fillScreen(C_V31_BG);drawTopBarV31();
+  drawTextV31(14,36,"GNSS",C_V31_GRAY,1);
+  char st[16],rt[12],rs[40];
+  if(gpsReadyLatchedV35)snprintf(st,sizeof(st),"%u SAT",(unsigned)gpsSatUsedV31);   // V36.6: tanpa "3D FIX"
   else snprintf(st,sizeof(st),"%s",gpsFixTypeV30>=2?"2D FIX":"SEARCH");
   if(gnssRateFellBackV40)snprintf(rt,sizeof(rt),"AUTO 15");   // pilih 25 Hz tapi modul tidak sanggup -> turun ke 15 Hz
   else snprintf(rt,sizeof(rt),"%s",gnssSlowV40()?"15 HZ":"25 HZ");
-  const char* lab[]={"GNSS STATUS","GNSS COLD START","GNSS SYSTEM","GNSS UPDATE RATE"};
-  static const char* const SYS_SHORT[5]={"GPS+GLO","GPS+GLO+QZSS","GPS+GAL+QZSS","GPS+BDS","ALL"};
-  const char* val[]={st,"",SYS_SHORT[gnssSystemIdxV36<5?gnssSystemIdxV36:4],rt};   // V36.9.35: sistem terpilih ikut tampil (nama singkat)
-  drawListV36(lab,val,4,gnssMenuSelection,-1,nullptr);
+  snprintf(rs,sizeof(rs),"%s  -  %s",rt,gnssSlowV40()?"0.06 S GAYA RACEBOX":"0.04 S GAYA QSTARZ");   // rate di baris kedua (judul panjang)
+  const char* lab[4]={"GNSS STATUS","GNSS COLD START","GNSS SYSTEM","GNSS UPDATE RATE"};
+  const char* sub[4]={"SINYAL & SATELIT","CARI ULANG SATELIT",GNSS_SYSTEM_NAME_V36[gnssSystemIdxV36<5?gnssSystemIdxV36:4],rs};
+  for(uint8_t i=0;i<4;i++){
+    const int16_t y=48+i*46;const bool sel=i==gnssMenuSelection;
+    fillRoundV55(8,y,304,42,9,sel?RGB_LUX(10,28,58):C_V31_PANEL);
+    drawRoundSelectV36(8,y,304,42,9,sel?C_V31_BLUE:C_V31_EDGE);
+    gnssIconV57(i,18,y+7,sel);
+    drawTextV31(56,y+6,lab[i],sel?C_V31_WHITE:C_V31_TEXT,2);
+    drawTextV31(56,y+27,sub[i],sel?C_V31_BLUE:C_V31_GRAY,1);
+    if(i==0){const char* pv=st;const bool on=gpsReadyLatchedV35;const int16_t pw=textWidthV31(pv,1)+18;
+      fillRoundV55(300-pw,y+11,pw,20,10,on?C_V31_BLUE:C_V31_EDGE);drawTextV31(300-pw+9,y+16,pv,on?C_V31_WHITE:C_V31_GRAY,1);}
+    else drawTextRightV31(298,y+13,">",sel?C_V31_WHITE:C_V31_GRAY,2);
+  }
 }
 static void drawGnssSystemV36(){
   drawListV36(GNSS_SYSTEM_NAME_V36,nullptr,5,gnssOptionSelection,(int8_t)gnssSystemIdxV36,"RIGHT = TERAPKAN   LEFT = BATAL");
@@ -14452,7 +14484,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.37");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.38");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
