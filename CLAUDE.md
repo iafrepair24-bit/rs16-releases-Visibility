@@ -73,7 +73,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
 - Aplikasi Android pemilik: "RS16 Race Speed" (proyek APK terpisah, id.rs16.racespeed). Protokol ke alat:
   WebSocket ws://192.168.4.1:81 (alat kirim `HELLO,RS16,<versi>` lalu `RS,iTOW,lat,lon,kmh,hdg,sat,gLat,gLong` per sampel),
-  update firmware POST /update (multipart, Basic auth). Perintah `HZ,..` dari aplikasi sengaja diabaikan (rate dikunci).
+  update firmware POST /update (multipart, Basic auth). Perintah `HZ,..` dari aplikasi lama sengaja diabaikan (rate dikunci);
+  sejak aplikasi 1.3.4 tombol Rate GPS & kolom alamat WiFi dihapus (alamat otomatis, rate dipilih di menu alat).
   Ambil data (aplikasi 1.2.0, firmware V36.9.6+): GET /api/files, /api/file?name=/LOG_..CSV (microSD), /api/runs?t=h|c&d=YYYYMMDD
   (riwayat dari IC flash). Sumber APK ada di `aplikasi_apk/RS16RaceSpeed`; aplikasi yang sama tertanam di firmware (gzip).
   Sinkron (aplikasi 1.3.0, firmware V36.9.14+): aplikasi -> alat `SET,DRAG,<quarter|dist|speed|s0s>,<target>` / `SET,CIRCUIT`
