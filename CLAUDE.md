@@ -62,6 +62,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 - Kerjakan HANYA yang diperintahkan pemilik; jangan mengubah bagian lain yang tidak diperintahkan (perintah pemilik 30 Nov 2026:
   "kalo saya perintahkan apapun itu jangan otak atik yang tidak saya perintahkan"). Usulan tambahan cukup ditawarkan, tidak dikerjakan.
 - Jangan ubah logo dan bitmap menu utama.
+  (30 Nov 2026, pilihan pemilik: nama produk "RS16 RACING SPEED - DATA TIMER". Tulisan kecil di bawah logo pembuka
+  ditimpa saat tampil oleh `drawOpeningTagV59()`; data `RS16_OPENING_RLE` tetap. Juga di SYSTEM INFO, aplikasi, video overlay.)
   (25 Nov 2026, perintah pemilik: tulisan menu utama diperbesar lewat `drawMenuLabelsV45()` yang menimpa pita tulisan
   saat digambar; data bitmap `RS16_MENU_RLE`, ikon & logo tetap tidak diubah.)
   (25 Nov 2026, V36.9.11, pilihan pemilik: menu utama premium "Carbon & Chrome", `drawMenuLuxV47()` mengganti
