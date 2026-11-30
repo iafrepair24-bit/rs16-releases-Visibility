@@ -95,19 +95,19 @@ public class MainActivity extends Activity {
                 String host = u.getHost();
                 // 1.3.1: ubin peta satelit diambil lewat jaringan yang punya internet (data seluler),
                 // karena saat tersambung WiFi alat RS16 seluruh aplikasi diarahkan ke WiFi alat (tanpa internet).
+                // 1.3.5: ubin disimpan di HP (cache) -> peta yang pernah dibuka saat ada internet tetap tampil tanpa internet.
                 if (host != null && host.endsWith("arcgisonline.com")) {
+                    File tf = tileFile(u);
                     try {
+                        if (tf != null && tf.length() > 0) return tileResponse(new FileInputStream(tf));
                         HttpURLConnection h = openInternet(u.toString());
                         h.setReadTimeout(10000);
                         if (h.getResponseCode() == 200) {
-                            String ct = h.getContentType();
-                            ct = ct == null ? "image/jpeg" : ct.split(";")[0].trim();
-                            WebResourceResponse res = new WebResourceResponse(ct, null, h.getInputStream());
-                            java.util.Map<String, String> hh = new java.util.HashMap<>();
-                            hh.put("Access-Control-Allow-Origin", "*");
-                            hh.put("Cache-Control", "max-age=604800");
-                            res.setResponseHeaders(hh);
-                            return res;
+                            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                            try (InputStream in = h.getInputStream()) { byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) bo.write(b, 0, n); }
+                            byte[] data = bo.toByteArray();
+                            if (tf != null && data.length > 0) { try (FileOutputStream fo = new FileOutputStream(tf)) { fo.write(data); } catch (IOException e) { tf.delete(); } }
+                            return tileResponse(new ByteArrayInputStream(data));
                         }
                     } catch (Exception e) { Log.w(TAG, "ubin peta", e); }
                     return null;
@@ -206,6 +206,23 @@ public class MainActivity extends Activity {
             }
         };
         try { cm.registerNetworkCallback(req, wifiCb); } catch (Exception e) { Log.e(TAG, "wifi cb", e); }
+    }
+
+    /** 1.3.5: file cache ubin peta satelit: .../tile/z/y/x -> cache/tiles/z_y_x.jpg */
+    private File tileFile(Uri u) {
+        java.util.List<String> p = u.getPathSegments();
+        if (p == null || p.size() < 3) return null;
+        int n = p.size();
+        File d = new File(getCacheDir(), "tiles"); d.mkdirs();
+        return new File(d, p.get(n - 3) + "_" + p.get(n - 2) + "_" + p.get(n - 1) + ".jpg");
+    }
+    private static WebResourceResponse tileResponse(InputStream in) {
+        WebResourceResponse res = new WebResourceResponse("image/jpeg", null, in);
+        java.util.Map<String, String> hh = new java.util.HashMap<>();
+        hh.put("Access-Control-Allow-Origin", "*");
+        hh.put("Cache-Control", "max-age=604800");
+        res.setResponseHeaders(hh);
+        return res;
     }
 
     /** Koneksi ke internet (server update) memakai jaringan yang punya internet, bukan WiFi alat. */
