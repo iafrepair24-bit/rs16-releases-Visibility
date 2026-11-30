@@ -176,6 +176,13 @@ table.t .r{text-align:right}
 .mapzoom button{width:42px;height:42px;border-radius:12px;background:rgba(6,14,34,.88);color:#fff;font-size:24px;font-weight:600;line-height:1;border:1px solid rgba(124,192,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.5);padding:0}
 .mapzoom button:active{background:#2f7bff}
 .scrubvals{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin-top:12px}
+.dhead{text-align:center;margin:4px 0 2px}.dhead .big{font-size:40px;font-weight:800;letter-spacing:1px}.dhead .note{margin-top:2px}
+.vidbox{margin-top:12px;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.vidbox video{width:100%;max-height:44vh;display:block;background:#000}
+.vidempty{display:block;width:100%;padding:30px 14px;text-align:center;color:#e6eefc;font-weight:600;background:#000}
+.vidempty small{display:block;margin-top:6px;color:var(--dim);font-weight:400}
+.vidbar{display:flex;gap:8px;padding:8px;background:#060d1d}.vidbar .btn{flex:1;padding:10px 6px;font-size:13px}
+.vidsync{padding:0 10px 10px;background:#060d1d;font-size:12px;color:var(--dim)}.vidsync b{color:var(--good)}
 .sv{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center}
 .sv span{display:block;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--dim);font-weight:600}
 .sv b{display:block;font-size:17px;font-weight:800;margin-top:2px;white-space:nowrap}
@@ -664,7 +671,7 @@ if (false) module.exports = { parseLine, Proc, DragRun, Sim, makeDemoTrack, fmtL
 // ================= APP =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // ---------- versi & jembatan APK ----------
-const APP_VER = '1.3.6';               // versi tampilan aplikasi (naikkan setiap update)
+const APP_VER = '1.3.7';               // versi tampilan aplikasi (naikkan setiap update)
 const NATIVE = window.RS16Native || null; // ada kalau dibuka dari APK RS16
 function nat(fn, ...a) { try { return NATIVE && typeof NATIVE[fn] === 'function' ? NATIVE[fn](...a) : undefined; } catch (e) { console.log('native', fn, e); } }
 function verCmp(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
@@ -1062,17 +1069,20 @@ const SCRUB_HTML = `<div class="scrubvals num" id="scVals"></div><input type="ra
 function detTab(t) {
   D.tab = t; $$('#detSeg button').forEach(b => b.classList.toggle('on', b.dataset.d === t));
   const b = $('#detBody'), s = D.s, pr = D.proc;
-  if (t === 'drag') {
+  if (t === 'drag') {   // 1.3.7: susunan seperti RaceBox -- waktu, peta, video, grafik, Summary / Video overlay
     const hasMap = s.trace.length && s.trace[0].length >= 5;
-    b.innerHTML = `<div class="pad"><p class="note">${fmtDate(s.date)}</p>${dragResultHtml(s)}
-    ${hasMap ? `<div class="mapwrap"><canvas id="detMap" class="satmap" style="height:38vh"></canvas></div>` : ''}
-    ${SCRUB_HTML}
-    <h3>Kecepatan terhadap waktu</h3><canvas class="cv gr" id="grDrag" style="height:250px;touch-action:none"></canvas>
-    <h3>Titik waktu</h3><table class="t num">${s.ms.length ? '<tr><th>Titik</th><th class="r">Waktu</th><th class="r">Speed/Jarak</th></tr>' : ''}${s.ms.map(m => `<tr><td>${m.label}</td><td class="r">${(m.t / 1000).toFixed(2)} s</td><td class="r">${m.v != null ? m.v.toFixed(1) + ' km/h' : Math.round(m.d) + ' m'}</td></tr>`).join('')}</table></div>`;
+    b.innerHTML = `<div class="pad"><div class="dhead"><div class="big num">${(s.time / 1000).toFixed(2)}</div><div class="note">${esc(s.label || '')} · ${fmtDate(s.date)}</div></div>
+    ${hasMap ? `<div class="mapwrap"><canvas id="detMap" class="satmap" style="height:32vh"></canvas></div>` : ''}
+    <div class="vidbox" id="vidBox"></div>
+    <div class="scrubvals num" id="scVals"></div>
+    <canvas class="cv gr" id="grDrag" style="height:220px;touch-action:none;margin-top:10px"></canvas>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="btnSum" onclick="dragSummary()">Summary</button><button class="btn" onclick="vidOverlay()">Video overlay</button></div>
+    <div id="dragSum" style="display:none">${dragResultHtml(s)}
+    <h3>Titik waktu</h3><table class="t num">${s.ms.length ? '<tr><th>Titik</th><th class="r">Waktu</th><th class="r">Speed/Jarak</th></tr>' : ''}${s.ms.map(m => `<tr><td>${m.label}</td><td class="r">${(m.t / 1000).toFixed(2)} s</td><td class="r">${m.v != null ? m.v.toFixed(1) + ' km/h' : Math.round(m.d) + ' m'}</td></tr>`).join('')}</table></div></div>`;
     const tr = s.trace; D.ser = { x: tr.map(v => v[0]), v: tr.map(v => v[1]), d: tr.map(v => v[2]) };
     D.xMax = D.ser.x[D.ser.x.length - 1] || 1; if (D.cursorD == null) D.cursorD = D.xMax;
     if (hasMap) { D.mapPts = tr.map(v => ({ lat: v[3], lon: v[4], spd: v[1], t: v[0], d: v[2] })); D.map = mapFor($('#detMap')); D.map.draw = drawDetMap; D.map.onTap = i => setCursor(D.mapPts[i].t); }
-    bindScrub(); bindChartScrub(); requestAnimationFrame(redrawDetail); return;
+    vidInit(); bindChartScrub(); requestAnimationFrame(redrawDetail); return;
   }
   if (t === 'lap') {
     const tb = pr.theoBest(), nS = pr.gates.length > 1 ? pr.gates.length : 0;
@@ -1134,7 +1144,7 @@ function bindScrub() {
 function bindChartScrub() {
   $$('.gr').forEach(cv => { const f = e => { const r = cv.getBoundingClientRect(); setCursor(Math.max(0, Math.min(1, (e.clientX - r.left - CH.L) / (r.width - CH.L - CH.R))) * D.xMax); }; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); f(e); }); cv.addEventListener('pointermove', e => e.buttons && f(e)); });
 }
-function setCursor(x, fromSlider) { D.cursorD = Math.max(0, Math.min(D.xMax, x)); if (!fromSlider && $('#scrub')) $('#scrub').value = Math.round(D.cursorD); redrawDetail(); }
+function setCursor(x, fromSlider) { D.cursorD = Math.max(0, Math.min(D.xMax, x)); if (!fromSlider && $('#scrub')) $('#scrub').value = Math.round(D.cursorD); if (!fromSlider) vidFollow(); redrawDetail(); }
 function redrawDetail() {
   if (!D || !$('#scVals')) return;
   if (D.map && $('#detMap')) D.map.draw();
@@ -1153,6 +1163,114 @@ function redrawDetail() {
     drawChart($('#grDel'), [{ x: S2.x, y: S2.dl || S2.x.map(() => 0), c: '#4da3ff', name: 'Δ', signFill: 1 }], { xMax: D.xMax, cursor: x, unit: 'detik', zero: 1, marks: D.marks, fmt: v => (v >= 0 ? '+' : '') + v.toFixed(2) + ' s' });
     drawChart($('#grG'), [{ x: S2.x, y: S2.gx, c: '#06b6d4', name: 'Samping' }, { x: S2.x, y: S2.gy, c: '#f59e0b', name: 'Rem/Gas' }], { xMax: D.xMax, cursor: x, unit: 'g', zero: 1, marks: D.marks, fmt: v => v.toFixed(2) + ' g' });
   }
+}
+// ================= 1.3.7 VIDEO RUN (seperti RaceBox): video dari galeri, sinkron grafik & peta, video overlay =================
+function vidDb(op, key, val) {   // video disimpan di IndexedDB HP (bukan di localStorage)
+  return new Promise(res => {
+    let rq; try { rq = indexedDB.open('rs16video', 1); } catch (e) { res(null); return; }
+    rq.onupgradeneeded = () => rq.result.createObjectStore('v');
+    rq.onerror = () => res(null);
+    rq.onsuccess = () => {
+      try { const tx = rq.result.transaction('v', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('v');
+        const r = op === 'get' ? st.get(key) : op === 'put' ? st.put(val, key) : st.delete(key);
+        r.onsuccess = () => res(op === 'get' ? r.result || null : true); r.onerror = () => res(null);
+      } catch (e) { res(null); }
+    };
+  });
+}
+function dragSummary() { const el = $('#dragSum'), on = el.style.display === 'none'; el.style.display = on ? '' : 'none'; $('#btnSum').textContent = on ? 'Tutup summary' : 'Summary'; if (on) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+async function vidInit() {
+  if (D.vidUrl) { URL.revokeObjectURL(D.vidUrl); D.vidUrl = null; }
+  D.vid = null; const box = $('#vidBox'); if (!box) return;
+  const blob = await vidDb('get', D.s.id);
+  if (!blob) {
+    box.innerHTML = `<label class="vidempty">Belum ada video<small>Ketuk untuk ambil video dari galeri</small><input type="file" accept="video/*" style="display:none" onchange="vidPick(this)"></label>`; return;
+  }
+  D.vidUrl = URL.createObjectURL(blob);
+  box.innerHTML = `<video id="vidEl" src="${D.vidUrl}" controls playsinline preload="metadata"></video>
+    <div class="vidbar"><button class="btn" onclick="vidSetStart()">Set start di sini</button><button class="btn" onclick="vidOverlay()">Overlay</button><button class="btn" onclick="vidRemove()">Hapus video</button></div>
+    <div class="vidsync" id="vidSync"></div>`;
+  const v = $('#vidEl'); D.vid = v; vidSyncText();
+  const tick = () => { if (!D || D.vid !== v) return; if (S.stack[S.stack.length - 1] !== 's-detail') { if (!v.paused) v.pause(); requestAnimationFrame(tick); return; } if (!v.paused && D.s.vOff != null) { D.vidDrive = 1; setCursor((v.currentTime - D.s.vOff) * 1000, true); D.vidDrive = 0; } requestAnimationFrame(tick); };
+  v.addEventListener('play', () => requestAnimationFrame(tick));
+  v.addEventListener('seeked', () => { if (v.paused && D.s.vOff != null && !D.vidSeeking) setCursor((v.currentTime - D.s.vOff) * 1000, true); D.vidSeeking = 0; });
+}
+function vidSyncText() {
+  const e = $('#vidSync'); if (!e) return;
+  e.innerHTML = D.s.vOff != null ? `<b>Tersinkron</b> dengan grafik & peta (start run di menit video ${fmtVidT(D.s.vOff)}). Geser grafik = video ikut.`
+    : 'Belum disinkron: putar / geser video ke saat motor <b style="color:#fff">mulai jalan</b>, jeda, lalu tekan <b style="color:#fff">Set start di sini</b>.';
+}
+function fmtVidT(t) { const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); }
+async function vidPick(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  toast('Menyimpan video…');
+  if (!await vidDb('put', D.s.id, f)) { toast('Gagal menyimpan video (memori HP penuh?)'); return; }
+  D.s.vOff = null; store.set('h_' + D.s.id, D.s); vidInit();
+}
+function vidSetStart() { const v = D.vid; if (!v) return; D.s.vOff = v.currentTime; store.set('h_' + D.s.id, D.s); vidSyncText(); setCursor(0, true); toast('Start run = menit video ' + fmtVidT(v.currentTime)); }
+async function vidRemove() { if (!await ask('Hapus video dari run ini? (video asli di galeri tidak terhapus)', { yes: 'Hapus', danger: 1 })) return; await vidDb('delete', D.s.id); D.s.vOff = null; store.set('h_' + D.s.id, D.s); vidInit(); }
+function vidFollow() {   // grafik / peta digeser -> video ikut (kalau sudah tersinkron & sedang jeda)
+  const v = D && D.vid; if (!v || D.vidDrive || D.s.vOff == null || !v.paused) return;
+  const t = D.s.vOff + D.cursorD / 1000; if (isFinite(t) && v.duration) { D.vidSeeking = 1; v.currentTime = Math.max(0, Math.min(v.duration - 0.05, t)); }
+}
+// ---------- video overlay: video + angka speed / waktu / jarak, disimpan sebagai video baru ----------
+function ovDraw(c, W, H, tr, s) {   // tr = waktu run (ms), <0 sebelum start
+  const S2 = D.ser, done = tr >= D.xMax, x = Math.max(0, Math.min(D.xMax, tr));
+  const spd = tr < 0 ? 0 : interp(S2.x, S2.v, x), dist = tr < 0 ? 0 : interp(S2.x, S2.d, x), tm = tr < 0 ? 0 : x;
+  const k = Math.min(W, H) / 720, ph = 150 * k, y0 = H - ph;
+  const g = c.createLinearGradient(0, y0 - 30 * k, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.35, 'rgba(2,8,22,.72)'); g.addColorStop(1, 'rgba(2,8,22,.9)');
+  c.fillStyle = g; c.fillRect(0, y0 - 30 * k, W, ph + 30 * k);
+  c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.textAlign = 'left';
+  c.font = `800 ${86 * k}px system-ui,sans-serif`; const sp = Math.round(spd) + ''; c.fillText(sp, 24 * k, H - 40 * k);
+  const sw = c.measureText(sp).width; c.font = `600 ${26 * k}px system-ui,sans-serif`; c.fillStyle = '#9fc6ff'; c.fillText('km/h', 32 * k + sw, H - 44 * k);
+  c.textAlign = 'right'; c.fillStyle = done ? '#2bd47f' : '#fff'; c.font = `800 ${64 * k}px system-ui,sans-serif`; c.fillText((tm / 1000).toFixed(2) + ' s', W - 24 * k, H - 66 * k);
+  c.fillStyle = '#cfe6ff'; c.font = `600 ${26 * k}px system-ui,sans-serif`; c.fillText(Math.round(dist) + ' m' + (done ? '  ·  FINISH' : ''), W - 24 * k, H - 30 * k);
+  const pw = W - 48 * k, pr = Math.max(0, Math.min(1, x / D.xMax)); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(24 * k, H - 16 * k, pw, 5 * k); c.fillStyle = '#2f7bff'; c.fillRect(24 * k, H - 16 * k, pw * pr, 5 * k);
+  c.textAlign = 'left'; c.fillStyle = 'rgba(2,8,22,.7)'; const lb = 'RS16  ·  ' + (s.label || 'DRAG'); c.font = `700 ${24 * k}px system-ui,sans-serif`;
+  const lw = c.measureText(lb).width; c.fillRect(16 * k, 16 * k, lw + 28 * k, 42 * k); c.fillStyle = '#fff'; c.fillText(lb, 30 * k, 45 * k);
+}
+async function vidOverlay() {
+  if (!D || !D.vid) { toast('Ambil video dari galeri dulu (kotak video di atas)'); const b = $('#vidBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (D.s.vOff == null) { toast('Sinkronkan dulu: geser video ke saat motor mulai jalan lalu tekan Set start di sini'); return; }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { toast('HP ini tidak mendukung pembuatan video overlay'); return; }
+  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime) { toast('HP ini tidak mendukung pembuatan video overlay'); return; }
+  const s = D.s, src = document.createElement('video'); src.src = D.vidUrl; src.playsInline = true; src.preload = 'auto';
+  await new Promise(r => { src.onloadedmetadata = r; src.onerror = r; });
+  if (!src.videoWidth) { toast('Video tidak bisa dibaca'); return; }
+  const sc = Math.min(1, 1280 / Math.max(src.videoWidth, src.videoHeight)), W = Math.round(src.videoWidth * sc / 2) * 2, H = Math.round(src.videoHeight * sc / 2) * 2;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const st = cv.captureStream(30); let ac = null;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); const as = ac.createMediaElementSource(src), dst = ac.createMediaStreamDestination(); as.connect(dst); dst.stream.getAudioTracks().forEach(t => st.addTrack(t)); } catch (e) { ac = null; }
+  const rec = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: 6e6 }), parts = []; rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  let stop = false;
+  openSheet(`<h2>Membuat video overlay</h2><div class="fwprog"><div class="bar"><i id="ovBar"></i></div><div class="note num" id="ovMsg">Memutar video… biarkan layar tetap menyala.</div></div><div class="btns" style="margin-top:14px"><button class="btn" onclick="S.ovStop()">Batal</button></div>`);
+  S.ovStop = () => { stop = true; try { src.pause(); } catch (e) { } };
+  const frame = () => { c.drawImage(src, 0, 0, W, H); ovDraw(c, W, H, (src.currentTime - s.vOff) * 1000, s); const b = $('#ovBar'); if (b) b.style.width = Math.round(src.currentTime / (src.duration || 1) * 100) + '%'; };
+  const loop = () => { if (stop || src.ended) return; frame(); src.requestVideoFrameCallback ? src.requestVideoFrameCallback(loop) : requestAnimationFrame(loop); };
+  wake(true); src.currentTime = 0; await new Promise(r => { src.onseeked = r; setTimeout(r, 800); });
+  frame(); rec.start(1000);
+  try { if (ac && ac.state === 'suspended') await ac.resume(); await src.play(); } catch (e) { stop = true; }
+  loop();
+  await new Promise(r => { src.onended = r; const w = setInterval(() => { if (stop) { clearInterval(w); r(); } }, 300); src.addEventListener('ended', () => clearInterval(w)); });
+  frame(); await new Promise(r => { rec.onstop = r; rec.stop(); }); try { if (ac) ac.close(); } catch (e) { } wake(false);
+  if (stop && !src.ended) { closeSheet(); toast('Dibatalkan'); return; }
+  const out = new Blob(parts, { type: mime.split(';')[0] }), ext = mime.includes('mp4') ? 'mp4' : 'webm', name = 'RS16_' + (s.label || 'DRAG').replace(/[^\w]+/g, '_') + '_' + (s.time / 1000).toFixed(2).replace('.', '_') + '.' + ext;
+  const m = $('#ovMsg'); if (m) m.textContent = 'Menyimpan video…';
+  await vidSave(out, name); closeSheet();
+}
+async function vidSave(blob, name) {
+  if (NATIVE && typeof NATIVE.vidBegin === 'function') {   // APK: simpan ke galeri (Movies/RS16) per potongan
+    if (!nat('vidBegin', name, blob.type)) { toast('Gagal menyimpan video'); return; }
+    const CH = 384 * 1024;
+    for (let o = 0; o < blob.size; o += CH) {
+      const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob.slice(o, o + CH)); });
+      if (!nat('vidChunk', b64)) { toast('Gagal menyimpan video'); return; }
+      const m = $('#ovMsg'); if (m) m.textContent = 'Menyimpan video… ' + Math.round((o + CH) / blob.size * 100) + '%';
+    }
+    nat('vidEnd'); return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('Video overlay diunduh: ' + name);
 }
 function valBox(k, v, cls) { return `<div class="sv ${cls || ''}"><span>${k}</span><b>${v}</b></div>`; }
 function fmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m'; }
@@ -1363,7 +1481,7 @@ async function renameSess() {
   const h = store.get('hist', []), x = h.find(x => x.id === s.id); if (x) x.name = n; store.set('hist', h);
   $('#detTitle').textContent = n; closeSheet();
 }
-async function delSess() { if (!await ask('Hapus sesi ini?', { yes: 'Hapus', danger: 1 })) return; store.del('h_' + D.s.id); store.set('hist', store.get('hist', []).filter(x => x.id !== D.s.id)); closeSheet(); back(); renderHistory(); }
+async function delSess() { if (!await ask('Hapus sesi ini?', { yes: 'Hapus', danger: 1 })) return; vidDb('delete', D.s.id); store.del('h_' + D.s.id); store.set('hist', store.get('hist', []).filter(x => x.id !== D.s.id)); closeSheet(); back(); renderHistory(); }
 async function download(name, text, type) {
   if (NATIVE) { nat('saveFile', name, text); return; }
   if (window.claude && window.claude.use) { try { const dl = await window.claude.use('downloads'); if (dl) { await dl.save({ filename: name, data: text }); return; } } catch (e) { toast('Download dibatalkan'); return; } }

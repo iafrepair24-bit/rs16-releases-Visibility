@@ -141,7 +141,9 @@ public class MainActivity extends Activity {
                 fileCb = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                boolean vid = false;   // 1.3.7: input video -> buka galeri video
+                if (p != null && p.getAcceptTypes() != null) for (String t : p.getAcceptTypes()) if (t != null && t.startsWith("video")) vid = true;
+                i.setType(vid ? "video/*" : "*/*");
                 try { startActivityForResult(Intent.createChooser(i, "Pilih file"), REQ_FILE); }
                 catch (Exception e) { fileCb = null; return false; }
                 return true;
@@ -403,6 +405,40 @@ public class MainActivity extends Activity {
                     toast("Tersimpan: " + f.getAbsolutePath());
                 }
             } catch (Exception e) { toast("Gagal menyimpan file"); Log.e(TAG, "save", e); }
+        }
+
+        // 1.3.7: simpan video overlay ke galeri (Movies/RS16), dikirim dari aplikasi per potongan base64
+        private OutputStream vidOut; private Uri vidUri; private File vidFile; private String vidName;
+        @JavascriptInterface
+        public boolean vidBegin(String name, String mime) {
+            vidName = name.replaceAll("[^\\w.\\-]+", "_"); vidUri = null; vidFile = null;
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Video.Media.DISPLAY_NAME, vidName);
+                    v.put(MediaStore.Video.Media.MIME_TYPE, mime == null || mime.isEmpty() ? "video/mp4" : mime);
+                    v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/RS16");
+                    v.put(MediaStore.Video.Media.IS_PENDING, 1);
+                    vidUri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                    vidOut = getContentResolver().openOutputStream(vidUri);
+                } else {
+                    vidFile = new File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), vidName);
+                    vidOut = new FileOutputStream(vidFile);
+                }
+                return vidOut != null;
+            } catch (Exception e) { Log.e(TAG, "video", e); vidOut = null; return false; }
+        }
+        @JavascriptInterface
+        public boolean vidChunk(String b64) {
+            try { vidOut.write(Base64.decode(b64, Base64.DEFAULT)); return true; } catch (Exception e) { Log.e(TAG, "video", e); return false; }
+        }
+        @JavascriptInterface
+        public void vidEnd() {
+            try {
+                vidOut.close(); vidOut = null;
+                if (vidUri != null) { ContentValues v = new ContentValues(); v.put(MediaStore.Video.Media.IS_PENDING, 0); getContentResolver().update(vidUri, v, null, null); toast("Video tersimpan di galeri: Movies/RS16/" + vidName); }
+                else toast("Video tersimpan: " + vidFile.getAbsolutePath());
+            } catch (Exception e) { toast("Gagal menyimpan video"); Log.e(TAG, "video", e); }
         }
 
         @JavascriptInterface

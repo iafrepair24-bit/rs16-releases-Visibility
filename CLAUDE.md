@@ -90,3 +90,6 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   dan ubin yang gagal dicoba lagi otomatis.
   Menu balap aplikasi (1.3.2, perintah pemilik 29 Nov 2026) HARUS sama dengan alat: tab DRAG (DISTANCE / SPEED / 1/4 MILE /
   1/8 MILE) dan CIRCUIT; nama mode memakai nama layar alat (1/4 MILE, 0-500 M, 0-100 KPH).
+  Detail run DRAG (1.3.7, pilihan pemilik 30 Nov 2026, seperti RaceBox): waktu besar, peta, kotak video, grafik, Summary.
+  Video dari galeri disimpan di IndexedDB HP ('rs16video', kunci = id run), sinkron lewat `vOff` (detik video = start run);
+  video overlay dibuat MediaRecorder dan disimpan ke galeri Movies/RS16 (bridge vidBegin/vidChunk/vidEnd). Compare belum dibuat.
