@@ -67,6 +67,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   NYALA hanya dengan menahan POWER (`sleepAgainV53()`: boot POWERON/BROWNOUT/DEEPSLEEP tanpa POWER ditahan -> `deepSleepNowV53()`),
   MATI hanya dengan POWER (tahan 2 s -> YES). Layar yang dimatikan POWER singkat hanya dinyalakan lagi oleh POWER.
   Restart software / OTA normal. SYSTEM INFO baris 1 = alasan boot (diagnosa).
+  WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
+  (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.

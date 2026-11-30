@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.27 (30 Nov 2026, perintah pemilik): layar APPLICATION baru (kartu berikon, judul & keterangan tidak saling
+    tabrak) dan status WiFi diingat: WiFi ON tetap ON setelah alat dimatikan lalu dinyalakan lagi.
   RS16 V36.9.26 (30 Nov 2026): aplikasi tertanam 1.3.4 -- tombol Rate GPS (16,7 / 25 Hz) dihapus dari aplikasi; rate dipilih
     di menu alat GNSS UPDATE RATE (15 HZ / 25 HZ). Perintah "HZ,.." dari aplikasi lama tetap diabaikan.
   RS16 V36.9.25 (29 Nov 2026): aplikasi tertanam 1.3.3 -- kolom "Alamat WiFi alat" dihapus (alamat otomatis).
@@ -10534,8 +10536,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.26"
-#define RS16_FW_VERSION_NUM "36.9.26"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.27"
+#define RS16_FW_VERSION_NUM "36.9.27"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.26: aplikasi "RS16 Race Speed" 1.3.4 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x92,0xDB,0x5A,0xB6,0x20,0xF6,0xAE,0xAF,0x40,0xA5,0xEA,0x54,0x92,0x25,0x92,0x02,0x40,0x90,0x49,
@@ -12502,8 +12504,10 @@ static void serviceWsV41(){
 }
 static void wsStartV41(){if(wsRunningV41)return;wsServerV41.begin();wsServerV41.setNoDelay(true);wsRunningV41=true;}
 static void wsStopV41(){if(!wsRunningV41)return;for(uint8_t i=0;i<WS_MAX_CLI_V41;i++)wsDropV41(wsCliV41[i]);wsServerV41.end();wsRunningV41=false;wsOpenCountV41=0;wsQHeadV41=wsQTailV41=0;}
-static void startWifiV31(){if(wifiUserEnabledV31&&WiFi.getMode()==WIFI_AP)return;wifiUserEnabledV31=true;WiFi.mode(WIFI_AP);WiFi.softAP("RS16_0016","RS160016");configureOtaRoutesV31();rs16ServerV31.begin();wsStartV41();screenDirtyV31=true;}
-static void stopWifiV31(){if(otaInProgressV31)return;wifiUserEnabledV31=false;wsStopV41();rs16ServerV31.stop();WiFi.softAPdisconnect(true);WiFi.mode(WIFI_OFF);screenDirtyV31=true;}
+// V36.9.27 (perintah pemilik): status WiFi terakhir diingat (NVS "wifi"); WiFi ON tetap ON setelah alat mati-hidup.
+static void wifiRememberV55(bool on){if(prefsV31.getBool("wifi",false)!=on)prefsV31.putBool("wifi",on);}
+static void startWifiV31(){wifiRememberV55(true);if(wifiUserEnabledV31&&WiFi.getMode()==WIFI_AP)return;wifiUserEnabledV31=true;WiFi.mode(WIFI_AP);WiFi.softAP("RS16_0016","RS160016");configureOtaRoutesV31();rs16ServerV31.begin();wsStartV41();screenDirtyV31=true;}
+static void stopWifiV31(bool remember=true){if(otaInProgressV31)return;if(remember)wifiRememberV55(false);wifiUserEnabledV31=false;wsStopV41();rs16ServerV31.stop();WiFi.softAPdisconnect(true);WiFi.mode(WIFI_OFF);screenDirtyV31=true;}
 static void serviceWifiV31(){
   if(wifiUserEnabledV31){rs16ServerV31.handleClient();serviceWsV41();}
   if(otaRestartAtV40&&(int32_t)(millis()-otaRestartAtV40)>=0){Serial.flush();ESP.restart();}   // V36.8 restart setelah update sukses
@@ -12565,7 +12569,7 @@ static void powerOffV36(const char* reason){
   if(uiTestScreen==UI_CIRCUIT_RUNNING&&circuitRtV31.active&&circuitRtV31.lapCount>0){   // V36.9.13: sesi circuit belum di-STOP
     circuitRtV31.active=false;circLogSaveV38(circuitRtV31.lapCount,circuitRtV31.bestLapMs,circuitRtV31.maxSpeed);circPathFlushV51();}
   loggerStopV31();
-  stopWifiV31();
+  stopWifiV31(false);   // V36.9.27: power off tidak mengubah status WiFi yang diingat
   fillScreen(C_V31_BG);
   drawTextCenteredV31(160,100,"POWER OFF",C_V31_WHITE,3);
   drawTextCenteredV31(160,140,reason,C_V31_GRAY,1);
@@ -14126,7 +14130,41 @@ static void drawGmeterV31(){
 static void drawImuCalRunningV31(){drawBaseV31("IMU CALIBRATION",imuConnectedV31?"SAMPLING":"NO IMU");uint16_t rawPct=(uint16_t)(imuCalCountV31/4);uint8_t pct=(uint8_t)((rawPct>100)?100:rawPct);char p[16];snprintf(p,sizeof(p),"%u%%",pct);drawTextCenteredV31(160,89,"KEEP VEHICLE STILL",C_V31_WHITE,2);drawPanelV31(42,130,236,20);fillRect(45,133,(int)(230*pct/100),14,C_V31_BLUE);drawTextCenteredV31(160,169,p,C_V31_WHITE,2);drawTextCenteredV31(160,202,imuCalActiveV31?"REAL SENSOR SAMPLING":"CALIBRATION COMPLETE",imuCalActiveV31?C_V31_GRAY:C_V31_GREEN,1);}
 static void drawImuInfoV31(){drawBaseV31("SENSOR INFO",imuConnectedV31?"IMU OK":"NOT FOUND");if(!imuConnectedV31){drawImuDiagV44();return;}char row[40];float vals[]={imuAxV31,imuAyV31,imuAzV31,imuGxV31,imuGyV31,imuGzV31};const char* lab[]={"ACC X","ACC Y","ACC Z","GYRO X","GYRO Y","GYRO Z"};for(uint8_t i=0;i<6;i++){snprintf(row,sizeof(row),i<3?"%+.4f G":"%+.3f D/S",vals[i]);drawTextV31(32,76+i*25,lab[i],C_V31_GRAY,1);drawTextRightV31(288,76+i*25,row,C_V31_WHITE,1);}char who[30];snprintf(who,sizeof(who),"%s  WHO 0X%02X",imuChipNameV36(),imuWhoV31);drawTextV31(32,224,who,C_V31_BLUE,1);}
 
-static void drawApplicationMenuV31(){char w[8];boolTextV31(wifiUserEnabledV31,w,sizeof(w));const char* lab[]={"WI-FI","PHONE LINK","FIRMWARE UPDATE","CONNECTION INFO"};const char* val[]={w,"APLIKASI DI HP","UPLOAD .BIN DARI HP","IP / STATUS"};drawMenuRowsV31("APPLICATION",lab,val,4,applicationSelection);}
+// V36.9.27 layar APPLICATION baru: kartu berikon, judul & keterangan di baris terpisah (tidak bisa saling tabrak).
+static void fillRoundV55(int16_t x,int16_t y,int16_t w,int16_t h,int16_t r,uint16_t c){
+  for(int16_t j=0;j<h;j++){const float d=(j<r)?(float)(r-j)-0.5f:((j>=h-r)?(float)(j-(h-r))+0.5f:0.0f);
+    const int16_t in=d>0?(int16_t)lroundf((float)r-sqrtf(fmaxf(0.0f,(float)(r*r)-d*d))):0;fillRect(x+in,y+j,w-2*in,1,c);}
+}
+static void arcV55(int16_t cx,int16_t cy,float rad,uint16_t c){   // busur atas 225..315 derajat, tebal 2
+  for(int16_t a=-45;a<=45;a+=3){const float t=a*0.0174533f;const int16_t px=cx+(int16_t)lroundf(sinf(t)*rad),py=cy-(int16_t)lroundf(cosf(t)*rad);fillRect(px,py,2,2,c);}
+}
+static void appIconV55(uint8_t k,int16_t x,int16_t y,bool sel){   // lencana 28x28
+  fillRoundV55(x,y,28,28,8,sel?C_V31_BLUE:RGB_LUX(24,44,78));const uint16_t w=C_V31_WHITE;const int16_t cx=x+14;
+  if(k==0){arcV55(cx-1,y+21,4,w);arcV55(cx-1,y+21,8,w);arcV55(cx-1,y+21,12,w);fillRect(cx-2,y+20,3,3,w);}
+  else if(k==1){drawRectV31(cx-6,y+4,12,20,w);drawRectV31(cx-5,y+5,10,18,w);fillRect(cx-2,y+20,4,2,w);}
+  else if(k==2){fillRect(cx-1,y+8,3,12,w);for(int16_t i=0;i<6;i++){fillRect(cx-1-i,y+7+i,2,2,w);fillRect(cx+1+i,y+7+i,2,2,w);}fillRect(cx-8,y+22,17,2,w);}
+  else{for(int16_t a=0;a<360;a+=6){const float t=a*0.0174533f;fillRect(cx-1+(int16_t)lroundf(cosf(t)*10),y+13+(int16_t)lroundf(sinf(t)*10),2,2,w);}fillRect(cx-1,y+7,3,3,w);fillRect(cx-1,y+12,3,9,w);}
+}
+static void drawApplicationMenuV31(){
+  fillScreen(C_V31_BG);drawTopBarV31();
+  drawTextV31(14,36,"APPLICATION",C_V31_GRAY,1);
+  char sub0[32],sub1[32];
+  if(wifiUserEnabledV31)snprintf(sub0,sizeof(sub0),"RS16_0016  -  192.168.4.1");else snprintf(sub0,sizeof(sub0),"OK = NYALAKAN");
+  if(wifiUserEnabledV31&&wsOpenCountV41)snprintf(sub1,sizeof(sub1),"APLIKASI TERHUBUNG: %u",(unsigned)wsOpenCountV41);else snprintf(sub1,sizeof(sub1),"APLIKASI RS16 DI HP");
+  const char* lab[4]={"WI-FI","PHONE LINK","FIRMWARE UPDATE","CONNECTION INFO"};
+  const char* sub[4]={sub0,sub1,"UPLOAD FILE .BIN DARI HP","IP  -  STATUS"};
+  for(uint8_t i=0;i<4;i++){
+    const int16_t y=48+i*46;const bool sel=i==applicationSelection;
+    fillRoundV55(8,y,304,42,9,sel?RGB_LUX(10,28,58):C_V31_PANEL);
+    drawRoundSelectV36(8,y,304,42,9,sel?C_V31_BLUE:C_V31_EDGE);
+    appIconV55(i,18,y+7,sel);
+    drawTextV31(56,y+6,lab[i],sel?C_V31_WHITE:C_V31_TEXT,2);
+    drawTextV31(56,y+27,sub[i],sel?C_V31_BLUE:C_V31_GRAY,1);
+    if(i==0){const bool on=wifiUserEnabledV31;fillRoundV55(254,y+11,46,20,10,on?C_V31_GREEN:C_V31_EDGE);
+      const char* t=on?"ON":"OFF";drawTextV31(277-textWidthV31(t,1)/2,y+16,t,on?C_V31_BG:C_V31_GRAY,1);}
+    else drawTextRightV31(298,y+13,">",sel?C_V31_WHITE:C_V31_GRAY,2);
+  }
+}
 static void drawWifiV31(){drawBaseV31("WI-FI",wifiUserEnabledV31?"ON":"OFF");if(wifiUserEnabledV31){drawTextCenteredV31(160,81,"RS16_0016",C_V31_WHITE,2);drawTextCenteredV31(160,111,"IP 192.168.4.1",C_V31_BLUE,1);char c[24];snprintf(c,sizeof(c),"CLIENT %u",WiFi.softAPgetStationNum());drawTextCenteredV31(160,139,c,C_V31_TEXT,1);drawTextCenteredV31(160,169,"PASSWORD RS160016",C_V31_GRAY,1);}else{drawTextCenteredV31(160,102,"WI-FI OFF",C_V31_GRAY,2);drawTextCenteredV31(160,139,"WI-FI AVAILABLE",C_V31_BLUE,1);}drawTextCenteredV31(160,220,"DISPLAY STATUS",C_V31_GRAY,1);}
 static void drawPhoneV31(){drawBaseV31("PHONE LINK",wifiUserEnabledV31?"READY":"WIFI OFF");
   drawTextCenteredV31(160,70,"APLIKASI RS16 DI HP",C_V31_WHITE,2);
@@ -14188,7 +14226,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.26");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.27");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<9;i++)drawTextV31(30,70+i*18,rows[i],i==0?C_V31_GRAY:(i==8?C_V31_BLUE:C_V31_WHITE),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -15071,6 +15109,7 @@ void setup(){
   initSdV31();runLogInitV38();BOOTMARK_V36("16 storage dicek");
   while(millis()-openingShownMsV40<1000UL)delay(10);   // V36.8: logo tampil minimal 1 s
   drawSelectedMenu(selectedMenu);lastActivityMsV31=millis();BOOTMARK_V36("17 menu utama digambar");
+  if(prefsV31.getBool("wifi",false)){startWifiV31();BOOTMARK_V36("18 WiFi ON (status terakhir)");}
   Serial.println("RS16 V36 READY - ALL MENU ACTIONS / LIVE DATA / STABLE GNSS");Serial.printf("GNSS MG-902 UBX 25Hz, IMU %s 200Hz, RAW SPI ILI9341\n",imuChipNameV36());Serial.println(RS16_SD_ENABLED?"MICROSD COMPILE ENABLED":"MICROSD SLOT EXISTS; SET SD GPIO MAP TO ENABLE WRITES");
 }
 
