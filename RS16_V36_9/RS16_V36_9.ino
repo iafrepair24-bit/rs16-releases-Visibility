@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.51 (1 Des 2026, perintah pemilik): grafik SPEED VS TIME -- judul font mini, bagian bawah bersih (tanpa
+    TIME (S) / info / petunjuk tombol), isi bawah kurva transparan gradasi warna laut, garis kurva biru laut.
   RS16 V36.9.50 (1 Des 2026, perintah pemilik "full layar saja"): grafik SPEED VS TIME penuh satu layar (tanpa bilah atas).
   RS16 V36.9.49 (1 Des 2026, perintah pemilik): grafik SPEED VS TIME dirapikan -- tulisan KPH & target tidak bertumpuk
     dengan angka sumbu.
@@ -10617,8 +10619,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.50"
-#define RS16_FW_VERSION_NUM "36.9.50"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.51"
+#define RS16_FW_VERSION_NUM "36.9.51"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.41: aplikasi "RS16 Race Speed" 1.3.12 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x6E,0x1B,0xCB,0xB6,0x20,0xF8,0xEE,0xAF,0xC8,0x23,0xDF,0x7D,0x44,0x1E,0x93,0x74,0x4E,0xA4,0x48,
@@ -13463,30 +13465,95 @@ static void drawDragFinishV31(){
     drawTextCenteredV31(cx+31,214,v,dragRtV31.checkpointMs[i]!=0xFFFFFFFFUL?C_V31_WHITE:C_V31_DARK,1);
   }
 }
+// V36.9.51 font MINI (Liberation Sans Bold, kapital 6 px, 2 bit) untuk judul kecil (perintah pemilik "perkecil tulisan").
+static const char TINY_CH_V64[] PROGMEM = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-";
+#define TINY_H_V64 6
+struct TinyGV64{uint16_t off;uint8_t w;int8_t xo;uint8_t adv;};
+static const TinyGV64 TINY_G_V64[] PROGMEM = {
+  {0,0,0,2},
+  {0,4,0,4},
+  {24,5,0,4},
+  {54,4,0,4},
+  {78,4,0,4},
+  {102,5,0,4},
+  {132,5,0,4},
+  {162,4,0,4},
+  {186,4,0,4},
+  {210,5,0,4},
+  {240,4,0,4},
+  {264,6,0,6},
+  {300,6,0,6},
+  {336,6,0,6},
+  {372,6,0,6},
+  {408,5,0,5},
+  {438,5,0,5},
+  {468,6,0,6},
+  {504,6,0,6},
+  {540,2,0,2},
+  {552,4,0,4},
+  {576,6,0,6},
+  {612,5,0,5},
+  {642,7,0,7},
+  {684,6,0,6},
+  {720,6,0,6},
+  {756,5,0,5},
+  {786,6,0,6},
+  {822,6,0,6},
+  {858,5,0,5},
+  {888,5,0,5},
+  {918,6,0,6},
+  {954,5,0,5},
+  {984,8,0,8},
+  {1032,5,0,5},
+  {1062,5,0,5},
+  {1092,5,0,5},
+  {1122,2,0,2},
+  {1134,3,0,3},
+};
+static const uint8_t TINY_BITS_V64[] PROGMEM = {0x3D,0xA3,0xA3,0xA3,0xA7,0x3D,0x2C,0x17,0x00,0xC0,0x30,0x0C,0x1F,0xD3,0xEA,0x70,0xB1,0xD7,0x0B,0xF3,0xEA,0x71,0xE0,0x3A,0x37,0xE0,0xE0,0x78,0x36,0x25,0x8B,0xF4,0x18,0xBE,0x28,0x0B,0xE0,0x4D,0xA3,0x1F,0x82,0xEA,0x0B,0xEA,0x3A,0x33,0xEB,0xF0,0x60,0xD1,0xC2,0x83,0x47,0xE2,0x9C,0x7E,0x28,0xCA,0x31,0xF8,0x7D,0xA7,0xA3,0x7B,0x03,0x7D,0x0E,0x01,0xF0,0x2A,0x43,0x68,0x7F,0xCA,0x0D,0xBF,0x8A,0x1C,0xBF,0x8A,0x0D,0xA0,0xDB,0xF8,0x2F,0x87,0x0D,0xA0,0x0A,0x00,0x70,0x92,0xF8,0xBF,0x4A,0x1C,0xA0,0xDA,0x0D,0xA1,0xCB,0xF4,0xBF,0xE8,0x0B,0xFA,0x80,0xA0,0x2F,0xFB,0xFA,0x80,0xA0,0x2F,0xEA,0x02,0x80,0x2F,0x87,0x09,0xA0,0x0A,0x2E,0x70,0xA2,0xF9,0xA0,0xDA,0x0D,0xBF,0xDA,0x0D,0xA0,0xDA,0x0D,0xAA,0xAA,0xAA,0x1F,0x07,0x07,0x07,0x97,0x7D,0xA1,0xCA,0x74,0xBD,0x0B,0xB0,0xA2,0x8A,0x0D,0xA0,0x28,0x0A,0x02,0x80,0xA0,0x2F,0xEB,0x4B,0x2E,0x3C,0xAC,0xF2,0xBA,0xCA,0xB7,0x29,0xCC,0xB0,0xDB,0x8D,0xAD,0xDA,0x6D,0xA3,0xDA,0x1D,0x2F,0x87,0x0A,0xA0,0x7A,0x07,0x70,0xA2,0xF8,0xBF,0x68,0x7A,0x1E,0xFD,0xA0,0x28,0x02,0xF8,0x70,0xAA,0x07,0xA0,0x77,0x0A,0x2F,0x8B,0xF8,0xA0,0xDA,0x0D,0xBF,0x8A,0x28,0xA0,0xD3,0xF6,0x86,0x79,0x01,0xFA,0x1C,0xFD,0xFF,0x83,0x00,0xC0,0x30,0x0C,0x03,0x0A,0x0D,0xA0,0xDA,0x0D,0xA0,0xD7,0x0C,0x2F,0x4D,0x0E,0x87,0x32,0x8D,0xC1,0xB0,0x38,0xD3,0x89,0xA7,0xCD,0x66,0xCC,0x79,0xE8,0x3C,0xB8,0x2C,0x74,0xA1,0xCD,0xD1,0xE0,0x7C,0x37,0x68,0x7A,0x1C,0xCA,0x2B,0x07,0x80,0xD0,0x34,0x7F,0x81,0xC0,0xD0,0xA0,0x70,0x3F,0xE0,0x00,0x00,0xA0,0x00,0x02,0xD0,0x00};
+static void drawTinyTextV64(int16_t x,int16_t y,const char* s,uint16_t fg){
+  for(;*s;s++){
+    char c=*s;if(c>='a'&&c<='z')c-=32;
+    int16_t gi=-1;for(uint8_t i=0;i<sizeof(TINY_CH_V64)-1;i++)if(pgm_read_byte(&TINY_CH_V64[i])==c){gi=i;break;}
+    if(gi<0)gi=0;
+    TinyGV64 g;memcpy_P(&g,&TINY_G_V64[gi],sizeof(g));
+    for(int16_t r=0;r<TINY_H_V64;r++)for(int16_t q=0;q<g.w;q++){
+      const uint32_t p=(uint32_t)g.off+(uint32_t)r*g.w+q;const uint8_t v=(pgm_read_byte(&TINY_BITS_V64[p>>2])>>(6-2*(p&3)))&3;if(!v)continue;
+      const int16_t px=x+g.xo+q,py=y+r;fillRect(px,py,1,1,v==3?fg:blend565V37(fg,pixelUnderV37(px,py,C_V31_BG),v));
+    }
+    x+=g.adv;
+  }
+}
 // V36.9.48 (perintah pemilik "langsung samakan"): GRAFIK "RUN n - SPEED vs TIME" -- sama dengan aplikasi & RaceBox.
 // Sumbu bawah = waktu (detik), area di bawah kurva biru gelap, garis putus-putus = saat target jarak tercapai
 // (jarak dari integrasi kecepatan, diskalakan ke jarak terukur), titik = akhir run. (Dulu SPEED vs DISTANCE.)
-static void drawSpeedTimeGraphV63(const uint16_t* spd,const uint16_t* t10,uint16_t n,float maxKmh,float distM,float targetM,uint16_t runNo,const char* footer){
-  fillScreen(C_V31_BG);   // V36.9.50: layar penuh (tanpa bilah atas); baris 1 judul + MAX, baris 2 KPH + target
+static void drawSpeedTimeGraphV63(const uint16_t* spd,const uint16_t* t10,uint16_t n,float maxKmh,float distM,float targetM,uint16_t runNo){
+  fillScreen(C_V31_BG);   // layar penuh (tanpa bilah atas). V36.9.51: judul font mini, bawah bersih, isi transparan warna laut
   char v[32];
   if(runNo)snprintf(v,sizeof(v),"RUN %u  SPEED VS TIME",(unsigned)runNo);else snprintf(v,sizeof(v),"SPEED VS TIME");
-  drawTextV31(4,3,v,C_V31_BLUE,1);
+  drawTinyTextV64(4,5,v,C_V31_BLUE);
   snprintf(v,sizeof(v),"MAX %.1f",spdDispV36(maxKmh));drawTextRightV31(314,3,v,C_V31_WHITE,1);
-  const int16_t x0=30,x1=312,yT=32,yB=200,w=x1-x0,hgt=yB-yT;
-  if(n<2){drawTextCenteredV31(160,120,"DATA GRAFIK BELUM ADA",C_V31_GRAY,1);if(footer)drawTextRightV31(312,229,footer,C_V31_GRAY,1);return;}
+  const int16_t x0=30,x1=312,yT=32,yB=220,w=x1-x0,hgt=yB-yT;
+  if(n<2){drawTextCenteredV31(160,120,"DATA GRAFIK BELUM ADA",C_V31_GRAY,1);return;}
   float tmax=t10[n-1]*0.01f;if(tmax<1.0f)tmax=1.0f;
   const float vmax=spdDispV36(maxKmh);
   const uint16_t vstep=vmax>200?80:(vmax>120?40:(vmax>60?20:10));
   uint16_t vtop=(uint16_t)(ceilf(vmax/vstep)*vstep);if(vtop<vstep)vtop=vstep;
   drawTextV31(4,17,unitMphV31?"MPH":"KPH",C_V31_BLUE,1);   // satuan di baris sendiri, terpisah dari angka sumbu
-  for(uint16_t sv=0;sv<=vtop;sv+=vstep){const int16_t y=yB-(int16_t)((float)sv/vtop*hgt);drawHLineV31(x0,y,w,C_V31_EDGE);snprintf(v,sizeof(v),"%u",sv);drawTextRightV31(x0-4,y-3,v,C_V31_GRAY,1);}
-  drawVLineV31(x0,yT,hgt+1,C_V31_GRAY);
-  // label sumbu waktu: langkah 1 / 2 / 5 / 10 s
-  const float ts=tmax<=6.0f?1.0f:(tmax<=14.0f?2.0f:(tmax<=35.0f?5.0f:10.0f));
-  for(float tv=0;tv<=tmax+0.001f;tv+=ts){const int16_t x=x0+(int16_t)(tv/tmax*w);if(x>x0)drawVLineV31(x,yT,hgt,C_V31_EDGE);snprintf(v,sizeof(v),"%.0f",tv);drawTextCenteredV31(x,yB+5,v,C_V31_GRAY,1);}
-  drawTextCenteredV31(x0+w/2,yB+16,"TIME (s)",C_V31_GRAY,1);
   auto px=[&](uint16_t i)->int16_t{return x0+(int16_t)(t10[i]*0.01f/tmax*w);};
   auto py=[&](uint16_t i)->int16_t{float s=spdDispV36(spd[i]*0.1f);if(s>vtop)s=vtop;return yB-(int16_t)(s/vtop*hgt);};
+  // isi di bawah kurva: gradasi warna laut (biru kehijauan -> gelap), garis bantu tetap tembus terlihat
+  for(uint16_t i=1;i<n;i++){
+    const int16_t xa=px(i-1),xb=px(i),ya=py(i-1),yb=py(i);
+    for(int16_t x=xa;x<=xb;x++){const int16_t yc=(xb>xa)?(int16_t)(ya+(int32_t)(yb-ya)*(x-xa)/(xb-xa)):yb;
+      for(int16_t y=yc+2;y<yB;y++){const uint8_t k=(uint8_t)(22-(int32_t)(y-yT)*22/hgt);   // 0 (dasar) .. 22 (atas), gradasi halus
+        const uint8_t r=(uint8_t)(k*14/22),g=(uint8_t)(30+k*72/22),b=(uint8_t)(42+k*82/22);   // dasar (0,30,42) .. atas (14,102,124)
+        fillRect(x,y,1,1,(uint16_t)(((r>>3)<<11)|((g>>2)<<5)|(b>>3)));}}
+  }
+  for(uint16_t sv=0;sv<=vtop;sv+=vstep){const int16_t y=yB-(int16_t)((float)sv/vtop*hgt);for(int16_t x=x0;x<x1;x+=4)fillRect(x,y,2,1,C_V31_EDGE);snprintf(v,sizeof(v),"%u",sv);drawTextRightV31(x0-4,y-3,v,C_V31_GRAY,1);}
+  drawVLineV31(x0,yT,hgt+1,C_V31_GRAY);
+  const float ts=tmax<=6.0f?1.0f:(tmax<=14.0f?2.0f:(tmax<=35.0f?5.0f:10.0f));   // label waktu (detik): 1 / 2 / 5 / 10
+  for(float tv=0;tv<=tmax+0.001f;tv+=ts){const int16_t x=x0+(int16_t)(tv/tmax*w);if(x>x0)for(int16_t y=yT;y<yB;y+=4)fillRect(x,y,1,2,C_V31_EDGE);if(x>x0){snprintf(v,sizeof(v),"%.0fs",tv);drawTextCenteredV31(x,yB+5,v,C_V31_GRAY,1);}}   // 0 s tidak ditulis (tidak menempel angka 0 sumbu kiri)
   // garis target putus-putus: saat jarak (integrasi kecepatan) mencapai target
   if(targetM>0.0f){
     float d=0,dPrev=0;const float k=0.05f/3.6f;float tc=-1;
@@ -13497,21 +13564,18 @@ static void drawSpeedTimeGraphV63(const uint16_t* spd,const uint16_t* t10,uint16
     if(tc<0&&d>=targetM-1.0f)tc=tmax;
     if(tc>=0){const int16_t xt=x0+(int16_t)(tc/tmax*w);for(int16_t y=yT;y<yB;y+=6)drawVLineV31(xt,y,3,C_V31_WHITE);snprintf(v,sizeof(v),"%.0fm",targetM);drawTextRightV31(min((int16_t)314,(int16_t)(xt+16)),17,v,C_V31_WHITE,1);}
   }
-  for(uint16_t i=1;i<n;i++){   // area di bawah kurva (biru gelap) seperti aplikasi
-    const int16_t xa=px(i-1),xb=px(i),ya=py(i-1),yb=py(i);
-    for(int16_t x=xa;x<=xb;x++){const int16_t y=(xb>xa)?(int16_t)(ya+(int32_t)(yb-ya)*(x-xa)/(xb-xa)):yb;if(yB-y>2)drawVLineV31(x,y+2,yB-y-2,0x0109);}
-  }
-  for(uint16_t i=1;i<n;i++){drawLineV31(px(i-1),py(i-1),px(i),py(i),C_V31_BLUE);drawLineV31(px(i-1),py(i-1)-1,px(i),py(i)-1,C_V31_BLUE);}
-  drawRingV36(px(n-1),py(n-1),4,2,C_V31_BLUE);
-  if(footer)drawTextRightV31(312,229,footer,C_V31_GRAY,1);
+  const uint16_t sea=0x3E5C;   // garis kurva biru laut (60,200,230)
+  for(uint16_t i=1;i<n;i++){drawLineV31(px(i-1),py(i-1),px(i),py(i),sea);drawLineV31(px(i-1),py(i-1)-1,px(i),py(i)-1,sea);}
+  drawRingV36(px(n-1),py(n-1),4,2,sea);
 }
+
 // GRAFIK RUN: atas = kecepatan vs waktu (biru), bawah = G longitudinal (hijau = aksel, merah = rem).
 // Garis vertikal tipis = waktu checkpoint. RIGHT = kembali ke RESULT.
 static void drawDragGraphV36(){
   float tg[DRAG_CP_N];dragTargetsV31(tg);
   const float finD=dragFinishDistanceV31();
   float tgtM=finD;if(tgtM<=0.0f){for(uint8_t i=0;i<DRAG_CP_N;i++)if(tg[i]>0.0f&&dragRtV31.checkpointMs[i]!=0xFFFFFFFFUL)tgtM=0;}   // mode speed: tanpa garis target jarak
-  drawSpeedTimeGraphV63(dTraceSpdV36,dTraceTV36,dTraceCountV36,dragRtV31.maxSpeedKmh,dragFinishDistV37,tgtM,dragLastRunNoV37,"LEFT / RIGHT = HASIL");
+  drawSpeedTimeGraphV63(dTraceSpdV36,dTraceTV36,dTraceCountV36,dragRtV31.maxSpeedKmh,dragFinishDistV37,tgtM,dragLastRunNoV37);
 }
 // ---------- V36.2 helper gambar ----------
 // Cincin/lingkaran penuh tanpa celah: diisi per baris (ri=0 -> lingkaran penuh).
@@ -13816,7 +13880,7 @@ static void drawHistoryDetailV37(){
   {
     const DragModeId keep2=selectedDragMode;selectedDragMode=(DragModeId)m;const float finD=dragFinishDistanceV31();selectedDragMode=keep2;
     if(!haveTrace){fillScreen(C_V31_BG);drawTopBarV31();drawTextCenteredV31(160,112,"GRAFIK TIDAK TERSIMPAN",C_V31_GRAY,1);drawTextCenteredV31(160,130,"(RUN SEBELUM FIRMWARE INI)",C_V31_DARK,1);drawTextRightV31(312,229,"RIGHT = G-FORCE",C_V31_GRAY,1);return;}
-    drawSpeedTimeGraphV63(histTraceV37.spd,histTraceV37.t10,histTraceV37.n,histTraceV37.maxSpd10*0.1f,histTraceV37.distM,finD,histTraceV37.runNo,"RIGHT = G-FORCE");
+    drawSpeedTimeGraphV63(histTraceV37.spd,histTraceV37.t10,histTraceV37.n,histTraceV37.maxSpd10*0.1f,histTraceV37.distM,finD,histTraceV37.runNo);
   }
 }
 
@@ -14163,8 +14227,7 @@ static void drawHistRunV38(){
   if(histRunPageV38==2){
     float finD=0;if(!spdCp)for(uint8_t i=0;i<DRAG_CP_N;i++)if(r.target[i]>finD)finD=r.target[i];
     if(r.tr.n<2){fillScreen(C_V31_BG);drawTopBarV31();drawTextCenteredV31(160,112,"GRAFIK TIDAK TERSIMPAN",C_V31_GRAY,1);drawTextRightV31(312,229,"RIGHT = G-FORCE",C_V31_GRAY,1);return;}
-    drawSpeedTimeGraphV63(r.tr.spd,r.tr.t10,r.tr.n,r.tr.maxSpd10*0.1f,r.tr.distM,finD,(uint16_t)(histRunSelV38+1),"RIGHT = G-FORCE");
-    {char tm[16];formatMsV31(r.total?r.total:0xFFFFFFFFUL,tm,sizeof(tm));snprintf(v,sizeof(v),"%s  %s",name,tm);drawTextV31(8,229,v,C_V31_WHITE,1);}
+    drawSpeedTimeGraphV63(r.tr.spd,r.tr.t10,r.tr.n,r.tr.maxSpd10*0.1f,r.tr.distM,finD,(uint16_t)(histRunSelV38+1));   // V36.9.51: bawah bersih
     return;
   }
   if(histRunPageV38==3){
@@ -14618,7 +14681,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.50");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.51");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
