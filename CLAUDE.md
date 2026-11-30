@@ -56,6 +56,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 
 - Bahasa komunikasi dengan pemilik: Indonesia. "Kerjakan" = perintah untuk melaksanakan.
 - Setiap mengubah kode, hapus kode yang digantikan agar tidak menumpuk, KECUALI kode yang dikunci (perintah pemilik 28 Nov 2026).
+- Kerjakan HANYA yang diperintahkan pemilik; jangan mengubah bagian lain yang tidak diperintahkan (perintah pemilik 30 Nov 2026:
+  "kalo saya perintahkan apapun itu jangan otak atik yang tidak saya perintahkan"). Usulan tambahan cukup ditawarkan, tidak dikerjakan.
 - Jangan ubah logo dan bitmap menu utama.
   (25 Nov 2026, perintah pemilik: tulisan menu utama diperbesar lewat `drawMenuLabelsV45()` yang menimpa pita tulisan
   saat digambar; data bitmap `RS16_MENU_RLE`, ikon & logo tetap tidak diubah.)
