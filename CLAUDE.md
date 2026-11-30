@@ -64,7 +64,7 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 - Jangan ubah logo dan bitmap menu utama.
   (30 Nov 2026, pilihan pemilik: nama produk "RS16 RACING SPEED - DATA TIMER" -- juga di SYSTEM INFO, aplikasi, video overlay.
   Pembuka alat V36.9.45 `animOpeningV62()`: tulisan lama di gambar logo dibuang saat tampil (data `RS16_OPENING_RLE` tetap),
-  diganti tulisan FONT AWAL (huruf diambil dari tulisan asli logo) di atas pita miring biru/putih, garis neon,
+  diganti tulisan font Orbitron Black 9 px tajam (V36.9.46; huruf 6 px dari logo = pecah/blur) di atas pita miring biru/putih, garis neon,
   bendera balap kotak-kotak, beranimasi +-0,6 s. Animasi grafik (V36.9.42) tidak disukai pemilik.)
   (25 Nov 2026, perintah pemilik: tulisan menu utama diperbesar lewat `drawMenuLabelsV45()` yang menimpa pita tulisan
   saat digambar; data bitmap `RS16_MENU_RLE`, ikon & logo tetap tidak diubah.)
