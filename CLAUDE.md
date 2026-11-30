@@ -62,10 +62,10 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 - Kerjakan HANYA yang diperintahkan pemilik; jangan mengubah bagian lain yang tidak diperintahkan (perintah pemilik 30 Nov 2026:
   "kalo saya perintahkan apapun itu jangan otak atik yang tidak saya perintahkan"). Usulan tambahan cukup ditawarkan, tidak dikerjakan.
 - Jangan ubah logo dan bitmap menu utama.
-  (30 Nov 2026, pilihan pemilik: nama produk "RS16 RACING SPEED - DATA TIMER". Tulisan kecil di bawah logo pembuka
-  ditimpa saat tampil oleh `drawOpeningTagV59()`; data `RS16_OPENING_RLE` tetap. Juga di SYSTEM INFO, aplikasi, video overlay.)
-  (30 Nov 2026, pilihan pemilik: motif pembuka garis neon + bendera balap kotak-kotak, `drawOpeningRaceV61()`;
-  animasi grafik V36.9.42 tidak disukai pemilik dan dihapus.)
+  (30 Nov 2026, pilihan pemilik: nama produk "RS16 RACING SPEED - DATA TIMER" -- juga di SYSTEM INFO, aplikasi, video overlay.
+  Pembuka alat V36.9.45 `animOpeningV62()`: tulisan lama di gambar logo dibuang saat tampil (data `RS16_OPENING_RLE` tetap),
+  diganti tulisan FONT AWAL (huruf diambil dari tulisan asli logo) di atas pita miring biru/putih, garis neon,
+  bendera balap kotak-kotak, beranimasi +-0,6 s. Animasi grafik (V36.9.42) tidak disukai pemilik.)
   (25 Nov 2026, perintah pemilik: tulisan menu utama diperbesar lewat `drawMenuLabelsV45()` yang menimpa pita tulisan
   saat digambar; data bitmap `RS16_MENU_RLE`, ikon & logo tetap tidak diubah.)
   (25 Nov 2026, V36.9.11, pilihan pemilik: menu utama premium "Carbon & Chrome", `drawMenuLuxV47()` mengganti

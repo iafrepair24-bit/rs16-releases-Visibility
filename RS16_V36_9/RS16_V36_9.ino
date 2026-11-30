@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.45 (30 Nov 2026, perintah pemilik): tulisan pembuka memakai font awal (huruf dari tulisan asli logo) dengan
+    latar pita miring, dan pembuka beranimasi: garis neon melebar, pita masuk dari kiri/kanan, tulisan, bendera terbuka.
   RS16 V36.9.44 (30 Nov 2026, perintah pemilik): tulisan RACING SPEED / DATA TIMER di layar pembuka diberi latar pita
     miring ala racing dua warna (biru + putih) mengikuti logo.
   RS16 V36.9.43 (30 Nov 2026, pilihan pemilik): layar pembuka pakai garis neon + bendera balap kotak-kotak; animasi grafik
@@ -4034,46 +4036,60 @@ static const OpeningRleRun RS16_OPENING_RLE[] PROGMEM = {
 static const uint32_t RS16_OPENING_RLE_COUNT =
   sizeof(RS16_OPENING_RLE) / sizeof(RS16_OPENING_RLE[0]);
 
-// V36.9.41 (pilihan pemilik): nama "RS16 RACING SPEED - DATA TIMER". Tulisan kecil di bawah logo pembuka ditimpa saat
-// tampil (data gambar logo RS16_OPENING_RLE TIDAK diubah): "RACING SPEED" biru + "DATA TIMER" putih, miring & renggang
-// seperti tulisan asli (Inter SemiBold Italic, 2 bit anti-alias).
-#define OPEN_TAG_W_V59 171
-#define OPEN_TAG_H_V59 6
-#define OPEN_TAG_SPLIT_V59 96
-static const uint8_t OPEN_TAG_BITS_V59[] PROGMEM = {0x3F,0x80,0x07,0x40,0x0B,0xE0,0x0C,0x07,0x46,0x00,0xBE,0x00,0x00,0x1E,0xD0,0x2F,0x80,0x3F,0x80,0x7F,0x40,0xFE,0x00,0x00,0x1F,0xD0,0x01,0xD0,0x0B,0xFC,0x00,0xE0,0x00,0x00,0xBF,0x80,0x90,0x38,0x1D,0x03,0xF8,0x07,0xF4,0xC3,0x40,0x39,0x00,0xA0,0xD0,0x30,0x1E,0x18,0x0A,0x09,0x00,0x00,0x91,0x40,0xD2,0x40,0xC0,0x02,0x40,0x03,0x09,0x00,0x00,0x60,0xD0,0x0E,0x80,0x03,0x00,0x06,0xC0,0x00,0x00,0x70,0x03,0x40,0xF0,0xF4,0x0C,0x00,0x24,0xA7,0x1C,0x01,0x98,0x03,0x00,0x01,0x80,0xAD,0x90,0x30,0x00,0x00,0x02,0xD0,0x03,0x0D,0x07,0xA0,0x0A,0x90,0x18,0x18,0x00,0x02,0x82,0x40,0x66,0x00,0x0C,0x00,0x33,0x00,0x00,0x01,0x80,0x0C,0x06,0xD6,0xC0,0x7A,0x00,0x96,0x5E,0xD0,0x0E,0xA0,0x0C,0x00,0x06,0x02,0x5A,0x40,0xC6,0xC0,0x00,0x01,0xB0,0x1F,0xD0,0x19,0x40,0x35,0x40,0x60,0x90,0x00,0x09,0x0C,0x03,0x9C,0x00,0x60,0x02,0xDD,0x00,0x00,0x0A,0x00,0x70,0x1A,0x77,0x01,0x94,0x03,0xB8,0xA3,0x40,0xAA,0xC0,0x34,0x60,0x24,0x0D,0x3C,0x03,0x47,0x00,0x00,0x60,0xD0,0x60,0x00,0x90,0x00,0xC0,0x02,0x47,0x00,0x00,0x34,0xA0,0x1A,0xB0,0x01,0x80,0x0E,0xA8,0x00,0x00,0x24,0x01,0x80,0x97,0x98,0x09,0x00,0x0C,0xA2,0x4A,0x03,0x43,0x40,0x7E,0x00,0x90,0x30,0xB0,0x07,0xF4,0x00,0x00,0xBE,0x02,0x80,0x02,0xFC,0x07,0xF8,0x0B,0xE4,0x00,0x00,0xFE,0x00,0xD0,0x90,0x09,0x00,0xA0,0x60,0x00,0x00,0xD0,0x0A,0x02,0x5C,0x60,0x2F,0xC0,0x61,0xC0};
-// V36.9.44 (perintah pemilik): tulisan diberi latar pita MIRING ala racing (bukan kotak), dua warna mengikuti logo:
-// "RACING SPEED" = pita biru + tulisan putih, "DATA TIMER" = pita putih + tulisan biru tua.
-static void drawOpeningTagV59(){
-  fillRect(56,138,212,20,C_BLACK);   // tulisan lama "RACE SPEED DATA LOGGER" dibuang (jadi latar hitam)
-  const int16_t ox=157-OPEN_TAG_W_V59/2,oy=148-OPEN_TAG_H_V59/2,sp=ox+OPEN_TAG_SPLIT_V59;   // pita di tengah layar
-  const int16_t by0=140,by1=155;   // tinggi pita 16 px, miring 6 px ke kanan di atas
-  for(int16_t y=by0;y<=by1;y++){
-    const int16_t off=(int16_t)((by1-y)*6/(by1-by0));
-    const uint16_t cb=(y==by0)?0x555F:((y==by1)?0x01D8:0x02BE);   // biru: kilau atas / biru (0,84,240) / gelap bawah
-    const uint16_t cw=(y==by0)?0xFFFF:((y>=by1-1)?0xB5F9:0xEF7D);  // putih: kilau atas / putih / bayangan bawah
-    fillRect(ox-12+off,y,(sp-1)-(ox-12),1,cb);
-    fillRect(sp+3+off,y,(ox+OPEN_TAG_W_V59+16)-(sp+3),1,cw);
-  }
-  uint32_t p=0;
-  for(int16_t y=0;y<OPEN_TAG_H_V59;y++)for(int16_t x=0;x<OPEN_TAG_W_V59;x++,p++){
-    const uint8_t v=(pgm_read_byte(&OPEN_TAG_BITS_V59[p>>2])>>(6-2*(p&3)))&3;if(!v)continue;
-    const bool left=x<OPEN_TAG_SPLIT_V59;const uint16_t col=left?0xFFFF:0x0909,bg=left?0x02BE:0xEF7D;   // putih di biru / biru tua di putih
-    fillRect(ox+x+(left?-1:7),oy+y,1,1,v==3?col:blend565V37(col,bg,v));   // kiri/kanan digeser supaya masing-masing pas di pitanya
-  }
-}
-// V36.9.43 (pilihan pemilik "garis dan bendera balap", animasi grafik V36.9.42 dihapus): motif pembuka = garis neon biru
-// tipis di bawah tulisan (memudar ke pinggir) + bendera balap kotak-kotak memudar di bagian bawah layar.
-// Logo & tulisan tidak disentuh.
+// V36.9.45 (perintah pemilik): tulisan "RACING SPEED  DATA TIMER" memakai FONT AWAL -- huruf diambil langsung dari tulisan
+// asli "RACE SPEED DATA LOGGER" di gambar logo (R A C E S P D T G); I, N, M dibuat dengan gaya yang sama. Latar pita
+// miring dua warna (biru + tulisan putih / putih + tulisan biru tua). Data gambar logo RS16_OPENING_RLE tidak diubah.
+// Pembuka beranimasi (+-0,6 s): garis neon melebar dari tengah, pita biru masuk dari kiri & pita putih dari kanan,
+// tulisan muncul, lalu bendera balap kotak-kotak terbuka dari kiri. (V36.9.41-44: font Inter & tanpa animasi -- diganti.)
+#define OPEN_TL_W_V62 105
+#define OPEN_TR_W_V62 86
+static const uint8_t OPEN_TL_BITS_V62[] PROGMEM = {0x0F,0xFE,0x00,0x0B,0x00,0x3F,0xF0,0x0B,0x00,0xE0,0xB0,0x0F,0xF8,0x00,0x00,0x03,0xFF,0x00,0xFF,0xC0,0x3F,0xF0,0x0F,0xFC,0x03,0xFF,0x03,0x03,0xC0,0x0B,0xE0,0x3C,0x00,0x03,0x80,0x3E,0x38,0x0E,0x00,0x00,0x00,0x03,0xC0,0x00,0xF0,0xB0,0x2C,0x00,0x0B,0x00,0x00,0xC0,0xE3,0xC0,0xC0,0x0B,0x38,0x2C,0x00,0x02,0xC0,0x2E,0xEC,0x0A,0x2A,0x00,0x00,0x00,0xFF,0xC0,0x38,0x3C,0x0F,0xFC,0x03,0xFF,0x00,0xF0,0x30,0xFF,0xE0,0x0B,0xEF,0x0E,0x00,0x00,0xE0,0x0E,0x2F,0x03,0x02,0xC0,0x00,0x00,0x00,0xB8,0x2F,0xFC,0x03,0x80,0x00,0xE0,0x00,0x30,0x3C,0xB0,0xF0,0x0B,0xAB,0xC3,0xFF,0x00,0xB0,0x0B,0x02,0xC0,0xEA,0xE0,0x00,0x00,0x2F,0xBC,0x0E,0x00,0x03,0xFB,0x80,0xFE,0xE0,0x2F,0xFC,0x20,0x08,0x02,0x00,0x20,0xAA,0x80,0x28,0x02,0x80,0x80,0x2A,0xA0,0x00,0x00,0x0A,0xA8,0x02,0x00,0x00,0xAA,0x80,0x2A,0xA0,0x0A,0xA8,0x00};
+static const uint8_t OPEN_TR_BITS_V62[] PROGMEM = {0x0F,0xFC,0x00,0x0B,0x02,0xEF,0x80,0x02,0xC0,0x00,0x00,0xBB,0xE0,0x0B,0x00,0xE0,0x2C,0x03,0xFF,0x00,0xFF,0xE0,0xC0,0xE0,0x02,0xF8,0x03,0x80,0x00,0xBE,0x00,0x00,0x00,0xE0,0x00,0xE0,0x0F,0x8B,0xC0,0xB0,0x00,0x0C,0x0F,0x3C,0x0C,0x00,0xB3,0x80,0x30,0x00,0x2C,0xE0,0x00,0x00,0x0C,0x00,0x2C,0x02,0xEE,0xEC,0x0F,0xFC,0x03,0xC0,0xC3,0x03,0xC0,0x2F,0xBC,0x0A,0x00,0x0B,0xEF,0x00,0x00,0x02,0x80,0x03,0x80,0x38,0xBB,0x80,0xE0,0x00,0x3F,0xF8,0xBF,0xF0,0x0B,0xAB,0xC0,0xC0,0x02,0xEA,0xF0,0x00,0x00,0x30,0x00,0xB0,0x0B,0x02,0x38,0x3F,0xB8,0x0B,0x0F,0x0A,0xA8,0x00,0x80,0x08,0x08,0x00,0x20,0x02,0x00,0x00,0x02,0x00,0x0A,0x00,0xA0,0x02,0x02,0xAA,0x00,0x80,0x20};
+static const int16_t OT_Y0_V62=140,OT_Y1_V62=155,OT_TY_V62=145;   // pita 16 px, tulisan 6 px
+static int16_t otTlxV62(){return 158-(OPEN_TL_W_V62+14+OPEN_TR_W_V62+22)/2+10;}
 static uint16_t ogShadeV61(uint8_t r,uint8_t g,uint8_t b,uint8_t k16){   // warna x k16/16 (0..16) -> RGB565
   r=(uint8_t)((uint16_t)r*k16/16);g=(uint8_t)((uint16_t)g*k16/16);b=(uint8_t)((uint16_t)b*k16/16);
   return (uint16_t)(((r&0xF8)<<8)|((g&0xFC)<<3)|(b>>3));
 }
-static void drawOpeningRaceV61(){
-  for(int16_t x=0;x<320;x++){const int16_t e=x<160?x:319-x;const uint8_t k=(uint8_t)(e>=90?16:e*16/90);   // garis neon
+static void otRibbonsV62(int16_t dl,int16_t dr){   // pita miring; dl/dr = geser (animasi masuk)
+  fillRect(0,OT_Y0_V62-2,320,OT_Y1_V62-OT_Y0_V62+5,C_BLACK);
+  const int16_t tlx=otTlxV62(),sp=tlx+OPEN_TL_W_V62,trx=sp+14;
+  for(int16_t y=OT_Y0_V62;y<=OT_Y1_V62;y++){
+    const int16_t off=(int16_t)((OT_Y1_V62-y)*6/(OT_Y1_V62-OT_Y0_V62));
+    const uint16_t cb=(y==OT_Y0_V62)?0x555F:((y==OT_Y1_V62)?0x01D8:0x02BE);   // biru: kilau atas / (0,84,240) / gelap bawah
+    const uint16_t cw=(y==OT_Y0_V62)?0xFFFF:((y>=OT_Y1_V62-1)?0xB5F9:0xEF7D);  // putih: kilau atas / putih / bayangan bawah
+    fillRect(tlx-10+off+dl,y,(sp+5)-(tlx-10),1,cb);
+    fillRect(sp+9+off+dr,y,(trx+OPEN_TR_W_V62+12)-(sp+9),1,cw);
+  }
+}
+static void otTextV62(const uint8_t* bits,int16_t w,int16_t x0,uint16_t col,uint16_t bg){
+  uint32_t p=0;
+  for(int16_t y=0;y<6;y++)for(int16_t x=0;x<w;x++,p++){
+    const uint8_t v=(pgm_read_byte(&bits[p>>2])>>(6-2*(p&3)))&3;if(!v)continue;
+    fillRect(x0+x,OT_TY_V62+y,1,1,v==3?col:blend565V37(col,bg,v));
+  }
+}
+static void otNeonV62(int16_t half){   // garis neon di bawah pita, melebar dari tengah
+  for(int16_t x=160-half;x<160+half;x++){if(x<0||x>319)continue;const int16_t e=x<160?x:319-x;const uint8_t k=(uint8_t)(e>=90?16:e*16/90);
     fillRect(x,160,1,1,ogShadeV61(80,170,255,k));fillRect(x,161,1,1,ogShadeV61(0,84,240,k/2));}
-  const int16_t sq=8,y0=240-5*sq;   // bendera balap: 5 baris kotak 8 px, terang di kiri memudar ke kanan
-  for(int16_t gy=0;gy<5;gy++)for(int16_t gx=0;gx<40;gx++)if(((gx+gy)&1)==0){
+}
+static void otFlagColsV62(int16_t c0,int16_t c1){   // bendera balap: 5 baris kotak 8 px, terang di kiri memudar ke kanan
+  const int16_t sq=8,y0=240-5*sq;
+  for(int16_t gy=0;gy<5;gy++)for(int16_t gx=c0;gx<c1&&gx<40;gx++)if(((gx+gy)&1)==0){
     const uint8_t k=(uint8_t)((40-gx)*9/40);if(k)fillRect(gx*sq,y0+gy*sq,sq,sq,ogShadeV61(235,240,248,k));}
+}
+static void animOpeningV62(){
+  const uint8_t N=12;
+  for(uint8_t f=1;f<=N;f++){
+    const float t=(float)f/N,e=t*t*(3.0f-2.0f*t);   // gerak halus (smoothstep)
+    otNeonV62((int16_t)(160*e));
+    otRibbonsV62((int16_t)(-(1.0f-e)*320),(int16_t)((1.0f-e)*320));
+    delay(28);
+  }
+  const int16_t tlx=otTlxV62();
+  otTextV62(OPEN_TL_BITS_V62,OPEN_TL_W_V62,tlx,0xFFFF,0x02BE);                       // RACING SPEED putih di pita biru
+  otTextV62(OPEN_TR_BITS_V62,OPEN_TR_W_V62,tlx+OPEN_TL_W_V62+14,0x0909,0xEF7D);      // DATA TIMER biru tua di pita putih
+  for(int16_t c=0;c<40;c+=5){otFlagColsV62(c,c+5);delay(22);}
 }
 void drawRs16OpeningBitmap() {
   // Gunakan driver RAW SPI yang SUDAH ADA pada firmware lama.
@@ -10577,8 +10593,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.44"
-#define RS16_FW_VERSION_NUM "36.9.44"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.45"
+#define RS16_FW_VERSION_NUM "36.9.45"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.41: aplikasi "RS16 Race Speed" 1.3.12 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x6E,0x1B,0xCB,0xB6,0x20,0xF8,0xEE,0xAF,0xC8,0x23,0xDF,0x7D,0x44,0x1E,0x93,0x74,0x4E,0xA4,0x48,
@@ -14568,7 +14584,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.44");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.45");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -15437,8 +15453,9 @@ void setup(){
   initImuV31();Serial.printf("BOOT> 11 IMU = %s (%s)  SPI WHO mode3: ICM=0x%02X LSM=0x%02X  mode0: ICM=0x%02X LSM=0x%02X\n",imuChipNameV36(),imuConnectedV31?"TERDETEKSI":"TIDAK TERDETEKSI",imuDiagIcmV37[0],imuDiagLsmV37[0],imuDiagIcmV37[1],imuDiagLsmV37[1]);Serial.flush();
   // V36.8: LCD di-init & logo opening digambar SEBELUM backlight dinyalakan -> tidak ada layar putih.
   // Sengaja SETELAH deteksi IMU: sebelum dikonfigurasi, IMU bisa membaca trafik LCD di SCK/MOSI sebagai I2C.
-  lcdInit();fillScreen(C_BLACK);drawRs16OpeningBitmap();drawOpeningTagV59();drawOpeningRaceV61();setBacklightV36(true);
+  lcdInit();fillScreen(C_BLACK);drawRs16OpeningBitmap();fillRect(56,138,212,20,C_BLACK);setBacklightV36(true);   // tulisan lama di gambar logo dibuang
   const uint32_t openingShownMsV40=millis();
+  animOpeningV62();   // V36.9.45 animasi pembuka (pita, tulisan font awal, garis neon, bendera balap)
   BOOTMARK_V36("13 LCD di-init + logo opening tampil");
   updateBatteryV31(true);Serial.printf("BOOT> 12 baterai = %.2f V\n",batteryVoltageV31);Serial.flush();
   // V36.8: cek cepat 115200 saja (modul yang sudah dikonfigurasi langsung terbaca); kalau belum ada,
