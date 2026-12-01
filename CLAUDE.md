@@ -112,6 +112,11 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   kecepatan naik dari diam (< 1 km/h) melewati 3 km/h (`circSpdTrackV70()` tiap loop, waktu & posisi diinterpolasi 2 sampel;
   `circAutoLineV70()` memasang garis sebelum serviceCircuitV31 [DIKUNCI, tetap 5 km/h] sempat); arah garis dari jalan >= 5 km/h;
   berhenti (< 1 km/h) sebelum 5 km/h = start diulang di 0 -> 3 km/h berikutnya. Auto start CIRCUIT (STANDBY & FINISH -> sesi baru) 3 km/h.
+  V36.9.64 (road race Indonesia 2 lajur pergi-U-turn-pulang, pilihan pemilik "zoom ikut motor"): hitungan lap sudah aman (garis hanya
+  terhitung searah; lajur seberang tidak memicu lap -- dites). Tampilan: `trackSepUnitsV71()` = jarak terdekat ke "lajur lain"
+  (jarak sepanjang jalur > 2,5 x jarak lurus + 20 m); kalau di peta penuh < 10 px -> peta zoom ikut motor (lajur ~20 px, maks 3 px/m),
+  panah arah balap, peta kecil seluruh sirkuit + kotak area di pojok kanan bawah; bendera S/F selebar lajur start (trackStartSepUV71),
+  label S/F menghindari lintasan. Sirkuit biasa tetap peta penuh seperti sebelumnya.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
