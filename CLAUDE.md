@@ -100,6 +100,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   (magic RM17; file lama RM16 tetap terbaca = garis putih).
   V36.9.60 (perintah pemilik "pakai auto langsung masuk laps", latihan tidak sempat putaran gambar): TRACK AUTO TRACK (mode 0) =
   lap 1 DIHITUNG & dicatat sambil menggambar; peta dikunci + disimpan saat lap itu selesai. MANUAL START / LAST / NEW tetap aturan V36.9.56.
+  V36.9.61 (video tes pemilik: AUTO memakai garis lama di tempat lain -> "MENUJU GARIS START", tidak ada lap): di STANDBY, AUTO TRACK
+  memakai garis tersimpan hanya kalau peta tersimpan ada & motor <= 50 m dari lintasannya; selain itu garis baru di titik mulai jalan.
+  LAST TRACK tetap selalu garis lama. Lap hanya terhitung kalau lewat garis searah (rute bolak-balik di jalan lurus = tidak ada lap).
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".

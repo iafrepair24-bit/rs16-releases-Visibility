@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.61 (1 Des 2026, perintah pemilik): AUTO TRACK memakai garis tersimpan hanya kalau motor berada di sirkuit tersimpan
+    (<= 50 m dari petanya); di tempat lain garis start baru di titik mulai jalan dan langsung masuk lap.
   RS16 V36.9.60 (1 Des 2026, perintah pemilik): AUTO TRACK langsung masuk lap -- lap 1 dihitung sambil menggambar sirkuit
     (peta disimpan saat lap 1 selesai). MANUAL START tetap: putaran gambar tidak dihitung.
   RS16 V36.9.59 (1 Des 2026, perintah pemilik): warna lintasan sirkuit menurut kecepatan seperti aplikasi (biru->hijau->kuning->merah).
@@ -10769,8 +10771,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.60"
-#define RS16_FW_VERSION_NUM "36.9.60"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.61"
+#define RS16_FW_VERSION_NUM "36.9.61"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.53: aplikasi "RS16 Race Speed" 1.3.13 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x6E,0x1B,0xCB,0xB6,0x20,0xF8,0xEE,0xAF,0xC8,0x23,0xDF,0x7D,0x44,0x1E,0x93,0x74,0x4E,0xA4,0x48,
@@ -14573,7 +14575,10 @@ static void drawCircuitStandbyV31(){
     drawTextV31(14,185,prefsV31.getBool("trk",false)?"ATAU JALAN = PAKAI GARIS TERAKHIR":"LALU JALAN KELILING SIRKUIT",C_V31_GRAY,1);
   }else{
     drawTextV31(14,149,"AUTO START LINE",C_V31_BLUE,1);
-    drawTextV31(14,167,prefsV31.getBool("trk",false)?"SAVED START LINE READY":"Start point set when vehicle moves",C_V31_WHITE,1);
+    if(circuitTrackModeV31==0){   // V36.9.61: AUTO = garis lama hanya dipakai kalau di sirkuit tersimpan
+      drawTextV31(14,167,"GARIS START = TITIK MULAI JALAN",C_V31_WHITE,1);
+      if(prefsV31.getBool("trk",false))drawTextV31(14,185,"DI SIRKUIT TERSIMPAN = PAKAI GARISNYA",C_V31_GRAY,1);
+    }else drawTextV31(14,167,prefsV31.getBool("trk",false)?"SAVED START LINE READY":"Start point set when vehicle moves",C_V31_WHITE,1);
   }
   if(circuitTargetLapsV65){char t[20];snprintf(t,sizeof(t),"TARGET %u LAPS",(unsigned)circuitTargetLapsV65);drawTextV31(14,228,t,C_V31_BLUE,1);}
   drawTextRightV31(302,228,gpsTimingReadyV31()?"WAITING MOVEMENT":"WAITING GPS",C_V31_GRAY,1);
@@ -14902,7 +14907,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.60");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.61");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -15367,6 +15372,12 @@ if(uiTestScreen==UI_CIRCUIT_STANDBY){
         if(manual&&press)circManualLineHereV65();   // V36.9.54 OK = garis start di sini
         else if(useLast&&loadTrackV31()){circuitFirstCrossV40=true;circuitSavedCheckV40=true;}
         trackMapForLineV66();circPrevFirstV66=circuitFirstCrossV40;circDrawFromLineV67=false;   // V36.9.55 peta: pakai lagi kalau garis sama
+        // V36.9.61 (perintah pemilik, video tes): AUTO TRACK memakai garis tersimpan HANYA kalau motor ada di sirkuit tersimpan itu
+        // (peta ada & <= 50 m dari lintasannya). Selain itu garis start baru di titik mulai jalan -> langsung masuk lap.
+        if(circuitTrackModeV31==0&&circuitRtV31.lineSet&&!(trackPathDoneV66&&trackDistToMapMV67()<=50.0f)){
+          circuitResetV31(true);circSessionStartV65();trackMapClearV66();circPrevFirstV66=false;
+          Serial.println("CIRCUIT AUTO: bukan di sirkuit tersimpan -> garis start baru di titik mulai");
+        }
         uiTestScreen=UI_CIRCUIT_RUNNING;
         screenDirtyV31=true;
       }
