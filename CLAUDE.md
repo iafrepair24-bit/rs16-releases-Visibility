@@ -108,6 +108,10 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   dikunci, waktu = sampel GPS saat OK); kotak CIRCUIT READY: LAP & LAST = sesi terakhir, BEST = "cbest"; bug standby menghapus
   circDrawFromLineV67 setelah OK MANUAL START (butuh 2 putaran) diperbaiki. Catatan: SAVED TRACK 1 = LAST TRACK (1 slot);
   SECTOR 33%/66% hanya info (batas sektor ada di serviceCircuitV31 [DIKUNCI]).
+  V36.9.63 (perintah pemilik "jika auto awal 0 speed bergerak ke angka 3 itu start"): AUTO TRACK tanpa garis = titik & waktu start saat
+  kecepatan naik dari diam (< 1 km/h) melewati 3 km/h (`circSpdTrackV70()` tiap loop, waktu & posisi diinterpolasi 2 sampel;
+  `circAutoLineV70()` memasang garis sebelum serviceCircuitV31 [DIKUNCI, tetap 5 km/h] sempat); arah garis dari jalan >= 5 km/h;
+  berhenti (< 1 km/h) sebelum 5 km/h = start diulang di 0 -> 3 km/h berikutnya. Auto start CIRCUIT (STANDBY & FINISH -> sesi baru) 3 km/h.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
