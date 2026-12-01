@@ -79,6 +79,11 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
+- ROAD RACE / CIRCUIT (V36.9.54, perintah pemilik 1 Des 2026), semua di LUAR `serviceCircuitV31()` [DIKUNCI, tidak diubah;
+  finish = garis start yang sama, pilihan pemilik]: TRACK "MANUAL START" (OK di standby = garis start di posisi itu, arah dari
+  jalan pertama >= 5 km/h, lap 1 dari mulai bergerak), SETUP "TARGET LAPS" (OFF/1..30, NVS "clap", final lap = selesai otomatis
+  + simpan), berhenti 0 km/h >= 3 s setelah bergerak = sesi ditutup (>= 1 lap disimpan, 0 lap dibuang), auto start tetap ON
+  (FINISH -> diam -> jalan = sesi baru), selisih lap vs lap sebelumnya di layar RUNNING. Kode: `serviceRoadRaceV65()`.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
