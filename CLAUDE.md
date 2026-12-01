@@ -84,6 +84,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   jalan pertama >= 5 km/h, lap 1 dari mulai bergerak), SETUP "TARGET LAPS" (OFF/1..30, NVS "clap", final lap = selesai otomatis
   + simpan), berhenti 0 km/h >= 3 s setelah bergerak = sesi ditutup (>= 1 lap disimpan, 0 lap dibuang), auto start tetap ON
   (FINISH -> diam -> jalan = sesi baru), selisih lap vs lap sebelumnya di layar RUNNING. Kode: `serviceRoadRaceV65()`.
+  V36.9.55 (perintah pemilik): layar RUNNING = peta sirkuit besar hampir layar penuh (utara atas, skala X/Y sama) + waktu di bawah
+  (LAP, waktu lap, LAST, BEST, speed, selisih, sektor). Jalur lap 1 disimpan tiap 2,5 m (satuan 0,25 m, maks 500 titik), dikunci
+  setelah lap 1 dan dipakai lagi selama garis start sama (< 5 m); garis S/F kotak-kotak tegak lurus arah balap, titik posisi live.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
