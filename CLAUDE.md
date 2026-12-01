@@ -93,6 +93,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   TERSIMPAN - READY LAPS"; setelah alat mati peta dimuat lagi kalau garis start sama (< 5 m). Keluar jauh dari sirkuit (> 50 m dari
   peta selama >= 1 s) = lap yang berjalan TIDAK dicatat ("DI LUAR SIRKUIT"); masuk lagi (< 25 m) = READY LAPS, lap dihitung & dicatat
   mulai lewat garis start (lewat circuitFirstCrossV40, serviceCircuitV31 tetap).
+  V36.9.58 (perintah pemilik "tebal kayak yg diaplikasi"): lintasan peta digambar tebal `thickSegV68()` (bayangan 9 px + garis putih 5 px,
+  sambungan bulat), bendera S/F 33x9 px, titik posisi r 8.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
