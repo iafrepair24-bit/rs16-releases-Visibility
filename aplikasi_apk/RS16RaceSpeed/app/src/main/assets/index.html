@@ -672,7 +672,7 @@ if (false) module.exports = { parseLine, Proc, DragRun, Sim, makeDemoTrack, fmtL
 // ================= APP =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // ---------- versi & jembatan APK ----------
-const APP_VER = '1.3.13';               // versi tampilan aplikasi (naikkan setiap update)
+const APP_VER = '1.3.14';               // versi tampilan aplikasi (naikkan setiap update)
 const NATIVE = window.RS16Native || null; // ada kalau dibuka dari APK RS16
 function nat(fn, ...a) { try { return NATIVE && typeof NATIVE[fn] === 'function' ? NATIVE[fn](...a) : undefined; } catch (e) { console.log('native', fn, e); } }
 function verCmp(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
@@ -1783,21 +1783,75 @@ function circPathPts(path) {   // [[ms,lat_e7,lon_e7],...] -> [[ms,lat,lon,kmh],
 }
 function importCirc(ymd, r, path) {
   const id = uid(), date = ymdDate(ymd, r), lap = (r.lap || []).map(x => x > 0 ? x : null);
-  const sess = { id, kind: 'circ', date, name: 'Circuit (alat)', label: 'Circuit (alat)', laps: r.laps, best: r.best > 0 ? r.best : null, vmax: r.vmax, lap, s1: (r.s1 || []).map(x => x > 0 ? x : null), s2: (r.s2 || []).map(x => x > 0 ? x : null), path: circPathPts(path) };
+  const sess = { id, kind: 'circ', date, name: 'Circuit (alat)', label: 'Circuit (alat)', l1: r.l1 != null && r.l1 >= 0 ? r.l1 : null, laps: r.laps, best: r.best > 0 ? r.best : null, vmax: r.vmax, lap, s1: (r.s1 || []).map(x => x > 0 ? x : null), s2: (r.s2 || []).map(x => x > 0 ? x : null), path: circPathPts(path) };
   if (!store.set('h_' + id, sess)) return null;
   pushHist({ id, kind: 'circ', date, name: sess.name, laps: r.laps, best: sess.best, vmax: r.vmax }); return id;
 }
-function initCircMap(s) {   // 1.3.0 jalur sesi circuit dari alat di peta satelit
+// 1.3.14: batas tiap lap = mulai lap 1 dari alat (firmware V36.9.65+, "l1") atau dicari dari jalur GPS (sesi lama: posisi di tiap
+// batas lap harus sama, kalau cocok bergeser 1 putaran diambil yang paling akhir). Lap berikutnya mulai di akhir lap sebelumnya;
+// kalau di sana lap tidak kembali ke garis (ada lap dibatalkan), dicari lintasan garis berikutnya. Sama dengan HISTORY di alat.
+function circSplit(s) {
+  if (!s.path || s.path.length < 6) return null;
+  const P = s.path, lap = s.lap.map(x => x || 0), L = lap.length; if (!L || lap.some(x => !x)) return null;
+  const t0 = P[0][0], t1 = P[P.length - 1][0] + 1500;
+  const pos = t => { let lo = 0, hi = P.length - 1; if (t <= P[0][0]) return P[0]; if (t >= P[hi][0]) return P[hi];
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] <= t) lo = m; else hi = m; } const a = P[lo], b = P[hi], r = (t - a[0]) / ((b[0] - a[0]) || 1); return [t, a[1] + (b[1] - a[1]) * r, a[2] + (b[2] - a[2]) * r]; };
+  const dd = (a, b) => dist({ lat: a[1], lon: a[2] }, { lat: b[1], lon: b[2] });
+  let a1;
+  if (s.l1 != null && s.l1 >= 0) a1 = s.l1;
+  else {
+    const sum = lap.reduce((x, y) => x + y, 0); if (sum > t1 - t0) return null;
+    const fit = o => { const a = pos(o); let c = 0, acc = o; for (const x of lap) { acc += x; const d = dd(a, pos(acc)); c += d * d; } return c; };
+    let best = 1e18; for (let o = t0; o + sum <= t1; o += 250) best = Math.min(best, fit(o));
+    if (Math.sqrt(best / L) > 25) return null;
+    a1 = t0; for (let o = t1 - sum; o >= t0; o -= 250) if (fit(o) <= best * 1.5 + 25 * L) { a1 = o; break; }
+  }
+  const S = pos(a1), atLine = t => dd(pos(t), S) < 25, W = []; let a = a1;
+  for (let k = 0; k < L; k++) {
+    if (k && !atLine(a + lap[k])) {
+      let found = false;
+      for (let t = a + 1000; t + lap[k] <= t1; t += 100) if (atLine(t) && atLine(t + lap[k])) { let bd = 1e9, bt = t; for (let u = t; u < t + 3000 && u + lap[k] <= t1; u += 50) { const d = dd(pos(u), S); if (d < bd) { bd = d; bt = u; } } a = bt; found = true; break; }
+      if (!found) break;
+    }
+    if (a + lap[k] > t1) break;
+    W.push({ n: k + 1, a, b: a + lap[k], ms: lap[k] }); a += lap[k];
+  }
+  return W.length ? W : null;
+}
+function circLapPts(s, w) {   // titik satu lap: waktu sejak awal lap (ms) + kecepatan (rata-rata 3 titik)
+  const P = s.path.filter(p => p[0] >= w.a - 600 && p[0] <= w.b + 600), o = [];
+  P.forEach((p, k) => { const q = P[Math.max(0, k - 1)], r = P[Math.min(P.length - 1, k + 1)], dt = (r[0] - q[0]) / 1000;
+    const v = dt > 0 ? dist({ lat: q[1], lon: q[2] }, { lat: r[1], lon: r[2] }) / dt * 3.6 : p[3]; o.push({ t: p[0] - w.a, lat: p[1], lon: p[2], spd: v, d: 0 }); });
+  return o.filter(p => p.t >= 0 && p.t <= w.ms);
+}
+function initCircMap(s) {   // 1.3.0 jalur sesi circuit dari alat di peta satelit; 1.3.14 + grafik kecepatan per lap
   const cv = $('#circMap'); if (!cv || !s.path) return;
-  const pts = s.path.map(p => ({ t: p[0], lat: p[1], lon: p[2], spd: p[3], d: 0 }));
-  const m = mapFor(cv); m.fitNext = true; m.draw = () => m.render(pts, [], { start: true }); m.onTap = null;
-  requestAnimationFrame(() => m.draw());
+  const W = circSplit(s), all = s.path.map(p => ({ t: p[0], lat: p[1], lon: p[2], spd: p[3], d: 0 }));
+  const m = mapFor(cv); m.onTap = null;
+  const bestN = W ? W.reduce((a, w) => w.ms < a.ms ? w : a, W[0]).n : 0;
+  const show = n => {
+    document.querySelectorAll('#cLapSel .chip').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+    const w = W && W.find(x => x.n === n), pts = w ? circLapPts(s, w) : all;
+    m.fitNext = true; m.draw = () => m.render(pts, [], { start: true }); requestAnimationFrame(() => m.draw());
+    const gc = $('#grCirc'); if (!gc) return;
+    const ser = [], bw = W && W.find(x => x.n === bestN);
+    if (bw && n !== bestN) { const b = circLapPts(s, bw); ser.push({ x: b.map(p => p.t), y: b.map(p => p.spd), c: '#2bd47f', name: 'Best L' + bestN, w: 1.6 }); }
+    const src = w ? pts : all.map(p => ({ ...p, t: p.t - all[0].t }));
+    ser.push({ x: src.map(p => p.t), y: src.map(p => p.spd), c: '#4da3ff', name: w ? 'Lap ' + n : 'Sesi', fill: 1 });
+    const xMax = Math.max(...ser.map(q => q.x[q.x.length - 1] || 1));
+    requestAnimationFrame(() => drawChart(gc, ser, { xMax, xUnit: 's', unit: 'km/h', yMin0: 1 }));
+    const lg = $('#grCircLeg'); if (lg) lg.innerHTML = w ? `<span style="color:#4da3ff">━ Lap ${n} (${fmtLap(w.ms)})</span>` + (bw && n !== bestN ? ` &nbsp; <span style="color:#2bd47f">━ Best lap ${bestN} (${fmtLap(bw.ms)})</span>` : ' &nbsp; ★ best lap') : 'Seluruh sesi';
+  };
+  const sel = $('#cLapSel');
+  if (sel) { sel.innerHTML = W ? W.map(w => `<button class="chip" data-n="${w.n}">L${w.n}${w.n === bestN ? ' ★' : ''}</button>`).join('') : '<p class="note">Batas lap tidak bisa ditentukan dari jalur GPS sesi ini — grafik = seluruh sesi.</p>';
+    sel.querySelectorAll('.chip').forEach(b => b.onclick = () => show(+b.dataset.n)); }
+  show(bestN);
 }
 function circDetailHtml(s) {
   const L = s.lap.map((t, i) => ({ n: i + 1, t, a: s.s1[i], b: s.s2[i] })).filter(x => x.t), mx = Math.max(...L.map(x => x.t)), mn = Math.min(...L.map(x => x.t));
   const hasS = L.some(x => x.a != null);
   return `<div class="pad"><p class="note">${fmtDate(s.date)} · data dari alat</p>
-  <div class="big3"><div class="box best"><div class="k">Best</div><div class="v num">${s.best ? fmtLap(s.best) : '--'}</div></div><div class="box"><div class="k">Lap</div><div class="v num">${s.laps}</div></div><div class="box"><div class="k">Top</div><div class="v num">${Math.round(s.vmax || 0)}</div></div></div>${s.path ? '<h3>Jalur (peta satelit)</h3><div class="mapwrap"><canvas id="circMap" class="satmap" style="height:42vh"></canvas></div>' : ''}
+  <div class="big3"><div class="box best"><div class="k">Best</div><div class="v num">${s.best ? fmtLap(s.best) : '--'}</div></div><div class="box"><div class="k">Lap</div><div class="v num">${s.laps}</div></div><div class="box"><div class="k">Top</div><div class="v num">${Math.round(s.vmax || 0)}</div></div></div>${s.path ? '<h3>Jalur (peta satelit)</h3><div class="chips" id="cLapSel" style="margin:6px 0 10px"></div><div class="mapwrap"><canvas id="circMap" class="satmap" style="height:42vh"></canvas></div><h3>Grafik kecepatan</h3><canvas class="cv gr" id="grCirc" style="height:220px;margin-top:6px"></canvas><p class="note" id="grCircLeg" style="margin-top:6px"></p>' : ''}
   
   <h3>Waktu per lap</h3><div class="lapbars">${L.map(x => `<div class="lb"><span class="num">${x.n}</span><i style="width:${Math.max(8, 100 - (x.t - mn) / Math.max(1, mx - mn) * 60)}%;${x.t === mn ? 'background:var(--best)' : ''}"></i><b class="num">${fmtLap(x.t)}</b></div>`).join('')}</div>
   <table class="t num" style="margin-top:12px"><tr><th>#</th><th>Waktu</th>${hasS ? '<th class="r">S1</th><th class="r">S2</th>' : ''}</tr>${L.map(x => `<tr><td>${x.n}</td><td class="${x.t === mn ? 'best' : ''}">${fmtLap(x.t)}</td>${hasS ? `<td class="r">${fmtSec(x.a)}</td><td class="r">${fmtSec(x.b)}</td>` : ''}</tr>`).join('')}</table>

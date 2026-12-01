@@ -117,6 +117,13 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   (jarak sepanjang jalur > 2,5 x jarak lurus + 20 m); kalau di peta penuh < 10 px -> peta zoom ikut motor (lajur ~20 px, maks 3 px/m),
   panah arah balap, peta kecil seluruh sirkuit + kotak area di pojok kanan bawah; bendera S/F selebar lajur start (trackStartSepUV71),
   label S/F menghindari lintasan. Sirkuit biasa tetap peta penuh seperti sebelumnya.
+  V36.9.65 + aplikasi 1.3.14 (perintah pemilik "data di history tidak menunjukkan grafik dan sirkuit", pilihan: alat & aplikasi):
+  HISTORY CIRCUIT alat: tabel lap -> RIGHT = PETA SIRKUIT lap (warna kecepatan, bendera S/F, UP/DOWN = lap, mulai di BEST) -> RIGHT =
+  GRAFIK SPEED VS TIME lap (drawSpeedTimeGraphV63, tag "LAP"). Sumber jalur /q (2 Hz, maks 1200 titik di RAM, malloc saat dibuka).
+  Rekaman CircLogV38: pad2 -> l1Ds (mulai lap 1, 0,1 s sejak sesi, +1; `circL1MarkV72()` sebelum simpan), /api/runs kirim "l1" (ms/-1).
+  Batas lap (alat `hcSplitV72()` = aplikasi `circSplit()`): l1 atau (sesi lama) dicari dari jalur -- kecocokan paling akhir; lap yang
+  tidak kembali ke garis (lap dibatalkan) -> cari lintasan garis berikutnya. Kecepatan dari selisih posisi. Aplikasi: pilihan lap
+  (L1..Ln, best), peta lap terpilih, grafik kecepatan lap + best lap (hijau).
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
