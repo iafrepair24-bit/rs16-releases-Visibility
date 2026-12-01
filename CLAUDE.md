@@ -141,6 +141,10 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   peta, START 2x = hapus. Sirkuit baru masuk daftar saat peta jadi kalau SIMPAN ON (lalu setup TRACK = sirkuit itu); kalau OFF,
   garis disimpan di RAM untuk sesi berikutnya race yang sama (dilupakan saat START di setup). /tm.bin lama dipindah ke slot pertama.
   NVS: ctm (0/4 start line), ctk (slot, -1 baru), csv (simpan), csec (sektor). Peta zoom/off-track/READY LAPS tetap.
+  V36.9.68 + aplikasi 1.3.16 (perintah pemilik "tampilkan laps 1 berapa detik ... beri tanda bendera laps 1 2 dst" pada grafik):
+  grafik HISTORY circuit alat: waktu tiap lap di bawah kurva ("L1 44.12" / "44.12", bersusun s.d. 4 baris kalau rapat; best hijau,
+  terpilih biru) + bendera finish kotak-kotak bernomor 1, 2, ... di tiap akhir lap. Aplikasi: tanda START + "🏁n waktu" di tiap
+  akhir lap pada grafik Semua, daftar waktu L1..Ln di bawah grafik.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".

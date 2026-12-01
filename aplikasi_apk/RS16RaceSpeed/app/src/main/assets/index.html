@@ -672,7 +672,7 @@ if (false) module.exports = { parseLine, Proc, DragRun, Sim, makeDemoTrack, fmtL
 // ================= APP =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // ---------- versi & jembatan APK ----------
-const APP_VER = '1.3.15';               // versi tampilan aplikasi (naikkan setiap update)
+const APP_VER = '1.3.16';               // versi tampilan aplikasi (naikkan setiap update)
 const NATIVE = window.RS16Native || null; // ada kalau dibuka dari APK RS16
 function nat(fn, ...a) { try { return NATIVE && typeof NATIVE[fn] === 'function' ? NATIVE[fn](...a) : undefined; } catch (e) { console.log('native', fn, e); } }
 function verCmp(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
@@ -1835,9 +1835,11 @@ function initCircMap(s) {   // 1.3.0 jalur sesi circuit dari alat di peta sateli
       const A0 = W[0].a, Z = W[W.length - 1].b, ses = circLapPts(s, { a: A0, b: Z, ms: Z - A0 });
       m.fitNext = true; m.draw = () => m.render(ses, [], { start: true }); requestAnimationFrame(() => m.draw());
       const gc = $('#grCirc'); if (!gc) return;
-      const marks = W.map(w => ({ x: w.a - A0, label: 'L' + w.n })).concat([{ x: Z - A0, label: 'FINISH' }]);
+      // 1.3.16 (perintah pemilik): tiap batas lap = bendera 🏁 bernomor + waktu lap (L1 44.12 s, L2 ...)
+      const lt = ms => ms < 60000 ? (ms / 1000).toFixed(2) + ' s' : Math.floor(ms / 60000) + ':' + ((ms % 60000) / 1000).toFixed(1).padStart(4, '0');
+      const marks = [{ x: 0, label: 'START' }].concat(W.map(w => ({ x: w.b - A0, label: '🏁' + w.n + ' ' + lt(w.ms) })));
       requestAnimationFrame(() => drawChart(gc, [{ x: ses.map(p => p.t), y: ses.map(p => p.spd), c: '#4da3ff', name: 'Speed', fill: 1 }], { xMax: Z - A0, xUnit: 's', unit: 'km/h', yMin0: 1, marks }));
-      const lg = $('#grCircLeg'); if (lg) lg.innerHTML = `Semua lap: L1 – L${W.length} (garis putus-putus = awal tiap lap) · ★ best lap ${bestN}`;
+      const lg = $('#grCircLeg'); if (lg) lg.innerHTML = `Semua lap: 🏁 = garis finish tiap lap + waktunya · ★ best lap ${bestN}<br>` + W.map(w => `<span style="color:${w.n === bestN ? '#2bd47f' : '#cfe0ff'}">L${w.n} ${fmtLap(w.ms)}</span>`).join(' · ');
       return;
     }
     const w = W && W.find(x => x.n === n), pts = w ? circLapPts(s, w) : all;
