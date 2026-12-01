@@ -89,7 +89,10 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   setelah putaran gambar dan dipakai lagi selama garis start sama (< 5 m); garis S/F kotak-kotak tegak lurus arah balap, titik posisi live.
   V36.9.56 (perintah pemilik "saat gambar sirkuit jangan masuk laps"): putaran MENGGAMBAR (dari garis start sampai kembali ke garis)
   TIDAK dihitung lap; lap 1 mulai saat lewat garis setelah peta jadi (dijaga lewat circuitFirstCrossV40 di serviceRoadRaceV65).
-  Peta hanya di RAM: setelah alat mati, sesi pertama menggambar lagi.
+  V36.9.57 (perintah pemilik): peta yang selesai digambar DISIMPAN di IC flash (/tm.bin, `trackMapSaveV67/LoadV67`) -> "SIRKUIT
+  TERSIMPAN - READY LAPS"; setelah alat mati peta dimuat lagi kalau garis start sama (< 5 m). Keluar jauh dari sirkuit (> 50 m dari
+  peta selama >= 1 s) = lap yang berjalan TIDAK dicatat ("DI LUAR SIRKUIT"); masuk lagi (< 25 m) = READY LAPS, lap dihitung & dicatat
+  mulai lewat garis start (lewat circuitFirstCrossV40, serviceCircuitV31 tetap).
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
