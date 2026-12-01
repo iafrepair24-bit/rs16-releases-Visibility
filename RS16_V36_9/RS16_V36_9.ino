@@ -1,4 +1,5 @@
 /*
+  RS16 V36.9.59 (1 Des 2026, perintah pemilik): warna lintasan sirkuit menurut kecepatan seperti aplikasi (biru->hijau->kuning->merah).
   RS16 V36.9.58 (1 Des 2026, perintah pemilik): gambar sirkuit TEBAL seperti di aplikasi (bayangan 9 px + garis 5 px, sambungan bulat).
   RS16 V36.9.57 (1 Des 2026, perintah pemilik): sirkuit yang selesai digambar disimpan di IC flash -> READY LAPS; keluar jauh
     dari sirkuit = lap berjalan tidak dicatat, masuk lagi = READY LAPS, lap dihitung & dicatat mulai lewat garis start.
@@ -10520,6 +10521,7 @@ static int16_t trackPathXV36[TRACK_PATH_MAX_V36],trackPathYV36[TRACK_PATH_MAX_V3
 static uint16_t trackPathCountV36=0;
 static float trackPathMinStepV36=2.5f;
 static bool trackPathDoneV66=false;static double trackPathLatV66=0,trackPathLonV66=0;   // peta selesai + garis asalnya
+static uint8_t trackPathSV68[TRACK_PATH_MAX_V36];static bool trackPathHasSpdV68=true;   // V36.9.59: kecepatan tiap titik (km/h) untuk warna lintasan
 static uint32_t circuitPrevTowV36=0; static float circuitPrevSpV36=0; static bool circuitHavePrevTowV36=false;
 // V36.8: garis start TERSIMPAN -> lintasan pertama hanya MEMULAI lap 1 (dulu waktu dari tekan START
 // sampai garis ikut dihitung sebagai "lap 1" dan bisa jadi BEST palsu). circuitSavedCheckV40 = posisi
@@ -10533,11 +10535,12 @@ static void trackPathAddV36(float east,float north){
     if(dx*dx+dy*dy<st*st)return;
   }
   if(trackPathCountV36>=TRACK_PATH_MAX_V36){
-    uint16_t k=0;for(uint16_t i=0;i<trackPathCountV36;i+=2){trackPathXV36[k]=trackPathXV36[i];trackPathYV36[k]=trackPathYV36[i];k++;}
+    uint16_t k=0;for(uint16_t i=0;i<trackPathCountV36;i+=2){trackPathXV36[k]=trackPathXV36[i];trackPathYV36[k]=trackPathYV36[i];trackPathSV68[k]=trackPathSV68[i];k++;}
     trackPathCountV36=k;trackPathMinStepV36*=2.0f;
   }
   trackPathXV36[trackPathCountV36]=(int16_t)constrain(east,-32000.0f,32000.0f);
   trackPathYV36[trackPathCountV36]=(int16_t)constrain(north,-32000.0f,32000.0f);
+  trackPathSV68[trackPathCountV36]=(uint8_t)constrain(gpsSpeedKmhV30+0.5f,0.0f,255.0f);
   trackPathCountV36++;
 }
 static void circuitResetV31(bool clearLine=true){double slat=circuitRtV31.startLat,slon=circuitRtV31.startLon;float sh=circuitRtV31.startHeadingDeg,learn=circuitRtV31.learnedLapDistanceM;bool had=circuitRtV31.lineSet&&!clearLine;memset(&circuitRtV31,0,sizeof(circuitRtV31));circuitRtV31.bestLapMs=0xFFFFFFFFUL;circuitRtV31.active=true;circLogBeginV38();circuitRtV31.lastSeq=gpsPvtSequenceV30;if(had){circuitRtV31.lineSet=true;circuitRtV31.startLat=slat;circuitRtV31.startLon=slon;circuitRtV31.startHeadingDeg=sh;circuitRtV31.learnedLapDistanceM=learn;circuitRtV31.lapStartTow=gpsITowMsV30;}
@@ -10629,26 +10632,28 @@ static void circSessionCloseV65(){   // simpan sesi (kalau >= 1 lap) + jalur + k
 }
 static bool circPrevFirstV66=false,circDrawFromLineV67=false;   // V36.9.56: putaran gambar dimulai dari garis start
 static bool circOffTrackV67=false;static uint32_t circOffChkMsV67=0,circOffSinceV67=0,circMapSavedMsV67=0;   // V36.9.57: di luar sirkuit, pesan tersimpan
-static void trackMapClearV66(){trackPathCountV36=0;trackPathMinStepV36=2.5f;trackPathDoneV66=false;trackPathLatV66=circuitRtV31.startLat;trackPathLonV66=circuitRtV31.startLon;}
+static void trackMapClearV66(){trackPathCountV36=0;trackPathHasSpdV68=true;trackPathMinStepV36=2.5f;trackPathDoneV66=false;trackPathLatV66=circuitRtV31.startLat;trackPathLonV66=circuitRtV31.startLon;}
 // V36.9.57 (perintah pemilik): sirkuit yang selesai digambar DISIMPAN di IC flash (/tm.bin) -> setelah alat mati tidak perlu menggambar lagi.
 struct TrackMapHdrV67{uint32_t magic;double lat,lon;uint16_t n;};
-static const uint32_t TRACK_MAP_MAGIC_V67=0x524D3136UL;
+static const uint32_t TRACK_MAP_MAGIC_V67=0x524D3136UL,TRACK_MAP_MAGIC_V68=0x524D3137UL;   // V68 = + kecepatan tiap titik
 static bool trackMapSameLineV67(double lat,double lon){   // asal peta = garis start sekarang (< 5 m)?
   const double DEG=0.017453292519943295,R=6371000.0;const double dn=(circuitRtV31.startLat-lat)*DEG*R,de=(circuitRtV31.startLon-lon)*DEG*cos(circuitRtV31.startLat*DEG)*R;
   return sqrt(dn*dn+de*de)<=5.0;
 }
 static void trackMapSaveV67(){
   if(!runFsOkV38||trackPathCountV36<2)return;File f=HFS.open("/tm.bin","w");if(!f)return;
-  const TrackMapHdrV67 h={TRACK_MAP_MAGIC_V67,trackPathLatV66,trackPathLonV66,trackPathCountV36};
-  f.write((const uint8_t*)&h,sizeof(h));f.write((const uint8_t*)trackPathXV36,trackPathCountV36*2);f.write((const uint8_t*)trackPathYV36,trackPathCountV36*2);f.close();
+  const TrackMapHdrV67 h={trackPathHasSpdV68?TRACK_MAP_MAGIC_V68:TRACK_MAP_MAGIC_V67,trackPathLatV66,trackPathLonV66,trackPathCountV36};
+  f.write((const uint8_t*)&h,sizeof(h));f.write((const uint8_t*)trackPathXV36,trackPathCountV36*2);f.write((const uint8_t*)trackPathYV36,trackPathCountV36*2);
+  if(trackPathHasSpdV68)f.write(trackPathSV68,trackPathCountV36);f.close();
   Serial.printf("CIRCUIT: sirkuit disimpan (%u titik)\n",(unsigned)trackPathCountV36);
 }
 static bool trackMapLoadV67(){
   if(!runFsOkV38||!HFS.exists("/tm.bin"))return false;File f=HFS.open("/tm.bin","r");if(!f)return false;
-  TrackMapHdrV67 h;bool ok=f.read((uint8_t*)&h,sizeof(h))==sizeof(h)&&h.magic==TRACK_MAP_MAGIC_V67&&h.n>=2&&h.n<=TRACK_PATH_MAX_V36&&trackMapSameLineV67(h.lat,h.lon);
+  TrackMapHdrV67 h;bool ok=f.read((uint8_t*)&h,sizeof(h))==sizeof(h)&&(h.magic==TRACK_MAP_MAGIC_V67||h.magic==TRACK_MAP_MAGIC_V68)&&h.n>=2&&h.n<=TRACK_PATH_MAX_V36&&trackMapSameLineV67(h.lat,h.lon);
   if(ok)ok=f.read((uint8_t*)trackPathXV36,h.n*2)==(size_t)h.n*2&&f.read((uint8_t*)trackPathYV36,h.n*2)==(size_t)h.n*2;
+  const bool spd=ok&&h.magic==TRACK_MAP_MAGIC_V68&&f.read(trackPathSV68,h.n)==(size_t)h.n;   // peta lama (tanpa kecepatan) = garis putih
   f.close();if(!ok){trackPathCountV36=0;return false;}
-  trackPathCountV36=h.n;trackPathDoneV66=true;trackPathLatV66=h.lat;trackPathLonV66=h.lon;return true;
+  trackPathCountV36=h.n;trackPathDoneV66=true;trackPathHasSpdV68=spd;trackPathLatV66=h.lat;trackPathLonV66=h.lon;return true;
 }
 static void trackMapForLineV66(){   // sesi baru: peta dipakai lagi hanya kalau garis start sama (< 5 m): dari RAM, atau dari IC flash
   if(circuitRtV31.lineSet&&trackPathDoneV66&&trackMapSameLineV67(trackPathLatV66,trackPathLonV66))return;
@@ -10754,8 +10759,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.58"
-#define RS16_FW_VERSION_NUM "36.9.58"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.59"
+#define RS16_FW_VERSION_NUM "36.9.59"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.53: aplikasi "RS16 Race Speed" 1.3.13 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x6E,0x1B,0xCB,0xB6,0x20,0xF8,0xEE,0xAF,0xC8,0x23,0xDF,0x7D,0x44,0x1E,0x93,0x74,0x4E,0xA4,0x48,
@@ -14571,6 +14576,13 @@ static void thickSegV68(int16_t x0,int16_t y0,int16_t x1,int16_t y1,uint8_t r,ui
     if(x0==x1&&y0==y1)break;const int16_t e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}
   }
 }
+static uint16_t spdColorV68(float k){   // = spdColor() aplikasi, 16 tingkat (hemat palet framebuffer 256 warna)
+  static const uint8_t ST[4][3]={{37,99,235},{16,185,129},{245,158,11},{229,56,59}};
+  k=constrain(k,0.0f,1.0f);k=floorf(k*15.0f+0.5f)/15.0f;
+  const float x=k*3;const uint8_t i=x>=2?2:(uint8_t)x;const float f=x-i;
+  const uint8_t r=(uint8_t)lroundf(ST[i][0]+(ST[i+1][0]-ST[i][0])*f),g=(uint8_t)lroundf(ST[i][1]+(ST[i+1][1]-ST[i][1])*f),b=(uint8_t)lroundf(ST[i][2]+(ST[i+1][2]-ST[i][2])*f);
+  return (uint16_t)(((r&0xF8)<<8)|((g&0xFC)<<3)|(b>>3));
+}
 // V36.9.55 (perintah pemilik): PETA SIRKUIT BESAR (hampir layar penuh, utara = atas) + catatan waktu di bawah.
 // Peta: jalur putaran gambar (garis tebal seperti aplikasi), garis START/FINISH tegak lurus arah balap, titik posisi motor live.
 static void drawCircuitRunningV31(){
@@ -14591,10 +14603,13 @@ static void drawCircuitRunningV31(){
     auto PY=[&](float n)->int16_t{return (int16_t)lroundf(oy-n*sc);};   // utara = atas
     const uint16_t n=trackPathCountV36,last=n-1;   // lap 1 selesai: ujung lintasan disambung ke garis start (sirkuit tertutup)
     const bool close=trackPathDoneV66&&hypotf(trackPathXV36[last]-trackPathXV36[0],trackPathYV36[last]-trackPathYV36[0])<30.0f*TRACK_UNIT_V66;
-    // V36.9.58 (perintah pemilik): lintasan TEBAL seperti di aplikasi -- bayangan gelap 9 px + garis terang 5 px, ujung & sambungan bulat
+    // V36.9.58 (perintah pemilik): lintasan TEBAL seperti di aplikasi -- bayangan gelap 9 px + garis 5 px, ujung & sambungan bulat.
+    // V36.9.59 (perintah pemilik): warna garis menurut kecepatan seperti aplikasi (biru pelan -> hijau -> kuning -> merah cepat).
+    uint8_t vmin=255,vmax=0;if(trackPathHasSpdV68)for(uint16_t i=0;i<n;i++){vmin=min(vmin,trackPathSV68[i]);vmax=max(vmax,trackPathSV68[i]);}
     for(uint8_t layer=0;layer<2;layer++)for(uint16_t i=1;i<=n;i++){
       if(i==n&&!close)break;const uint16_t j=i%n;
-      thickSegV68(PX(trackPathXV36[i-1]),PY(trackPathYV36[i-1]),PX(trackPathXV36[j]),PY(trackPathYV36[j]),layer?2:4,layer?C_V31_WHITE:C_V31_DARK);
+      const uint16_t c=!layer?C_V31_DARK:(trackPathHasSpdV68?spdColorV68(vmax>vmin?(float)(trackPathSV68[j]-vmin)/(vmax-vmin):0.0f):C_V31_WHITE);
+      thickSegV68(PX(trackPathXV36[i-1]),PY(trackPathYV36[i-1]),PX(trackPathXV36[j]),PY(trackPathYV36[j]),layer?2:4,c);
     }
     {   // garis START/FINISH: tegak lurus arah balap (dari arah garis start), bendera kotak-kotak 2 baris
       const float h=circuitRtV31.startHeadingDeg*(float)DEG,qx=cosf(h),qy=sinf(h),tx=sinf(h),ty=-cosf(h);   // q = tegak lurus, t = arah balap (layar: x kanan, y bawah)
@@ -14877,7 +14892,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.58");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.59");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}

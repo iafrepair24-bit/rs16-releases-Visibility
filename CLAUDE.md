@@ -95,6 +95,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   mulai lewat garis start (lewat circuitFirstCrossV40, serviceCircuitV31 tetap).
   V36.9.58 (perintah pemilik "tebal kayak yg diaplikasi"): lintasan peta digambar tebal `thickSegV68()` (bayangan 9 px + garis putih 5 px,
   sambungan bulat), bendera S/F 33x9 px, titik posisi r 8.
+  V36.9.59 (pilihan pemilik "warna sesuai speed"): warna garis = `spdColorV68()` sama dengan spdColor() aplikasi (biru pelan -> hijau ->
+  kuning -> merah cepat, min/max putaran gambar, 16 tingkat). Kecepatan tiap titik `trackPathSV68` ikut disimpan di /tm.bin
+  (magic RM17; file lama RM16 tetap terbaca = garis putih).
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
