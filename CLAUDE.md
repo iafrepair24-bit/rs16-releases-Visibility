@@ -132,6 +132,15 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   SETUP + 3 sub-menu DIHAPUS, diganti satu daftar SETUP `drawCircuitSetupV73()` (TRACK, TARGET LAPS, AUTO LAP, AUTO START, SECTOR,
   SECTOR POPUP, BEEP, RESET SECTOR): RIGHT = ubah (TARGET LAPS: edit UP/DOWN), START = mulai (CIRCUIT READY), LEFT = menu utama.
   NEW TRACK tidak lagi menghapus garis tersimpan saat dipilih (garis baru menimpa saat dipasang). SAVED TRACK 1 (= LAST TRACK) dibuang.
+  V36.9.67 (perintah pemilik, menggantikan menu V36.9.66): MENU CIRCUIT = START RACE / TRACK (`drawCircuitMenuV74`).
+  START RACE -> SETUP (`drawCircuitSetupV73`): TRACK (BARU / SIRKUIT n tersimpan), START LINE (AUTO = titik 0->3 km/h, lap 1 dihitung;
+  MANUAL = OK di garis, putaran gambar tidak dihitung) & SIMPAN SIRKUIT ON/OFF (hanya TRACK BARU), TARGET LAPS, AUTO LAP, AUTO START,
+  SECTOR OFF/AUTO 33-66%/MANUAL (RIGHT) (pilihan pemilik: sektor masuk setup), SECTOR POPUP, BEEP -> START = mulai. Setup terpisah
+  di luar & AUTO/LAST/NEW TRACK lama dihapus (circuitTrackModeV31 diturunkan: 1 tersimpan, 0 AUTO baru, 4 MANUAL baru).
+  TRACK = daftar sirkuit tersimpan /t/NN.bin (maks 20; garis+arah, jarak lap, tanggal, best lap, peta+kecepatan): RIGHT = lihat
+  peta, START 2x = hapus. Sirkuit baru masuk daftar saat peta jadi kalau SIMPAN ON (lalu setup TRACK = sirkuit itu); kalau OFF,
+  garis disimpan di RAM untuk sesi berikutnya race yang sama (dilupakan saat START di setup). /tm.bin lama dipindah ke slot pertama.
+  NVS: ctm (0/4 start line), ctk (slot, -1 baru), csv (simpan), csec (sektor). Peta zoom/off-track/READY LAPS tetap.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
