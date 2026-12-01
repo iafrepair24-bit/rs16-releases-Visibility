@@ -103,6 +103,11 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   V36.9.61 (video tes pemilik: AUTO memakai garis lama di tempat lain -> "MENUJU GARIS START", tidak ada lap): di STANDBY, AUTO TRACK
   memakai garis tersimpan hanya kalau peta tersimpan ada & motor <= 50 m dari lintasannya; selain itu garis baru di titik mulai jalan.
   LAST TRACK tetap selalu garis lama. Lap hanya terhitung kalau lewat garis searah (rute bolak-balik di jalan lurus = tidak ada lap).
+  V36.9.62 (cek total circuit, perintah pemilik "pastikan fungsi bukan hanya pajangan"): popup LAP (1,5 s, "BEST LAP!") & SEKTOR
+  (1,2 s, ikut SECTOR POPUP) kini digambar; AUTO LAP OFF = LAP MANUAL `circManualLapV69()` (OK saat lewat garis, di luar fungsi
+  dikunci, waktu = sampel GPS saat OK); kotak CIRCUIT READY: LAP & LAST = sesi terakhir, BEST = "cbest"; bug standby menghapus
+  circDrawFromLineV67 setelah OK MANUAL START (butuh 2 putaran) diperbaiki. Catatan: SAVED TRACK 1 = LAST TRACK (1 slot);
+  SECTOR 33%/66% hanya info (batas sektor ada di serviceCircuitV31 [DIKUNCI]).
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
