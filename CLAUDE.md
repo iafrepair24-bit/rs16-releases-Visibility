@@ -124,6 +124,14 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   Batas lap (alat `hcSplitV72()` = aplikasi `circSplit()`): l1 atau (sesi lama) dicari dari jalur -- kecocokan paling akhir; lap yang
   tidak kembali ke garis (lap dibatalkan) -> cari lintasan garis berikutnya. Kecepatan dari selisih posisi. Aplikasi: pilihan lap
   (L1..Ln, best), peta lap terpilih, grafik kecepatan lap + best lap (hijau).
+  V36.9.66 + aplikasi 1.3.15 (perintah pemilik): GRAFIK HISTORY circuit = seluruh sesi lap 1..akhir dengan garis putus-putus di tiap
+  batas lap + label L1, L2, ... (lap terpilih biru, waktunya di pojok kanan atas; drawSpeedTimeGraphV63 param tU = detik/satuan).
+  Aplikasi: pilihan "Semua" (bawaan) = grafik seluruh sesi + garis L1..Ln + FINISH. Tabel lap alat: kursor UP/DOWN (dulu hanya
+  gulir kalau > 6 lap -> "tidak bisa digulir"), RIGHT = peta & grafik lap terpilih.
+  MENU CIRCUIT (perintah pemilik "samakan seperti drag ... setup dulu baru tekan START bukan kanan"): menu putar START/TRACK/SECTOR/
+  SETUP + 3 sub-menu DIHAPUS, diganti satu daftar SETUP `drawCircuitSetupV73()` (TRACK, TARGET LAPS, AUTO LAP, AUTO START, SECTOR,
+  SECTOR POPUP, BEEP, RESET SECTOR): RIGHT = ubah (TARGET LAPS: edit UP/DOWN), START = mulai (CIRCUIT READY), LEFT = menu utama.
+  NEW TRACK tidak lagi menghapus garis tersimpan saat dipilih (garis baru menimpa saat dipasang). SAVED TRACK 1 (= LAST TRACK) dibuang.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
