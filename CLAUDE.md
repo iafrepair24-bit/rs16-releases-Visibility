@@ -41,6 +41,13 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
   = disimpan (STOP, LAST). Ini sama dengan V36.9.16 (aturan V36.9.17 "hanya simpan kalau finish" dibatalkan pemilik).
   Isi `serviceDragV31()` V36.9.18 (= V36.9.16) menjadi acuan dan DIKUNCI bersama pilihan rate 15 HZ (0,06 s, gaya RaceBox) /
   25 HZ (0,04 s, gaya Qstarz) di atas (fungsi terkunci lain tetap identik dengan f10f59a).
+- Perubahan resmi 2 Des 2026 (perintah pemilik "kerjakan sudah yang dikunci diperbaiki agar bisa akurat kayak racebox yang 0,06",
+  setelah tes banding: run 1 RS16 +2,9 s karena motor maju pelan dulu, run start bersih selisih <= 0,04 s), V36.9.69, di
+  `serviceDragV31()` KHUSUS 15 HZ (0,06 s): sebelum checkpoint 1, motor yang sudah jalan lalu melambat lagi (turun >= 1 km/h dari
+  puncaknya dan <= 6 km/h) -> titik start pindah ke situ (`dragRearmStillV37`) dan ikut terus selama masih pelan (<= kecepatan paling
+  pelan + 0,5 km/h) sampai benar-benar digas; rollout 1 ft, jarak & waktu dihitung ulang dari titik itu. Percobaan yang dipindah lalu
+  diam >= 0,5 s = hasil terakhir tampil lagi (`dragShowRestoreV40`, sama seperti STOP sebelum checkpoint 1). Start bersih dari diam
+  dan 25 HZ tidak berubah (dites simulasi: identik). Isi `serviceDragV31()` V36.9.69 menjadi acuan baru dan DIKUNCI.
 
 Riwayat pengecualian:
 - 24 Nov 2026 — mode cari satelit 1 Hz (`serviceGpsSearchModeV40()`) sempat diizinkan, lalu DICABUT pemilik di hari yang sama

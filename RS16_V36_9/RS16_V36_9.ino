@@ -1,4 +1,7 @@
 /*
+  RS16 V36.9.69 (2 Des 2026, perintah pemilik, mengubah serviceDragV31 [DIKUNCI]): 15 HZ (0,06 s, gaya RaceBox) -- motor maju pelan
+    lalu melambat lagi sebelum checkpoint 1 (turun >= 1 km/h dari puncak & <= 6 km/h) -> titik start dipindah ke titik paling pelan
+    sebelum digas (jalan pelan ke garis tidak ikut terhitung). Start bersih dari diam & mode 25 HZ tidak berubah.
   RS16 V36.9.68 (1 Des 2026, perintah pemilik): grafik HISTORY circuit -- waktu tiap lap (L1 44.12, L2 ...) & bendera finish
     bernomor 1, 2, ... di tiap batas lap. Aplikasi 1.3.16: tanda bendera + waktu lap di grafik.
   RS16 V36.9.67 (1 Des 2026, perintah pemilik): menu CIRCUIT = START RACE / TRACK. START RACE -> SETUP (TRACK baru/tersimpan, START LINE
@@ -9880,8 +9883,13 @@ static bool dragRunStopV37=false; static uint32_t dragRunStopTowV37=0;
 //                                 jarak tetap dihitung dari titik 1 ft (sama seperti RaceBox) -> waktu 1 ft pertama ikut terhitung.
 static uint32_t dragQzStartTowV52=0,dragQzStillTowV52=0;   // awal gerak / sampel diam (0 km/h) terakhir
 static bool dragQstarzStyleV52(){return gnssUpdateRateIdxV36==1;}
+// V36.9.69 15 HZ (gaya RaceBox): puncak kecepatan sejak titik start terakhir, status 'melambat/jalan pelan' & kecepatan
+// paling pelannya (lihat serviceDragV31)
+static float dragCreepPeakV75=0,dragCreepMinV75=0;static bool dragCreepDipV75=false;
+// percobaan start yang dipindah lalu motor diam >= 0,5 s = sama dengan STOP sebelum checkpoint 1 -> hasil terakhir tampil lagi
+static bool dragCreepAbortV75=false,dragCreepRestV75=false;static uint32_t dragCreepRestTowV75=0;
 static uint32_t dragMaxGapV40=0;   // V36.8 diagnosa: jeda terbesar antar data GPS selama run (ms)   // 13 Nov 2026: deteksi berhenti di tengah run
-static void resetDragRuntimeV31(){dragRunStopV37=false;dragMaxGapV40=0;dTraceCountV36=0;dTraceStepV36=1;dTraceSkipV36=0;memset(&dragRtV31,0,sizeof(dragRtV31));for(uint8_t i=0;i<DRAG_CP_N;i++)dragRtV31.checkpointMs[i]=0xFFFFFFFFUL;speed0ZeroCountV36=0;resetTelemetryV31();}
+static void resetDragRuntimeV31(){dragCreepPeakV75=0;dragCreepDipV75=false;dragRunStopV37=false;dragMaxGapV40=0;dTraceCountV36=0;dTraceStepV36=1;dTraceSkipV36=0;memset(&dragRtV31,0,sizeof(dragRtV31));for(uint8_t i=0;i<DRAG_CP_N;i++)dragRtV31.checkpointMs[i]=0xFFFFFFFFUL;speed0ZeroCountV36=0;resetTelemetryV31();}
 // [DIKUNCI] PENGUKURAN WAKTU RS16 -- JANGAN DIUBAH tanpa perintah eksplisit pemilik (lihat CLAUDE.md, acuan commit f10f59a).
 static float dragFinishDistanceV31(){switch(selectedDragMode){case DRAG_QUARTER:return 402.336f;case DRAG_EIGHTH:return 201.168f;case DRAG_60FT:return 18.288f;case DRAG_CUSTOM:return customPointM[DRAG_CP_N-1];default:return 0;}}
 static float dragFinishSpeedV31(){return selectedDragMode==DRAG_0_100?(float)speedPointKmh[DRAG_CP_N-1]:selectedDragMode==DRAG_0_200?200.0f:0.0f;}
@@ -10417,7 +10425,12 @@ static void serviceDragV31(){
   const uint32_t tow=gpsITowMsV30;
 
   if(!dragRtV31.motionSeen){
-    if(sp<1.0f){if(sp<=0.0f)dragQzStillTowV52=tow;dragRtV31.prevTow=tow;dragRtV31.prevSpeedKmh=sp;dragRtV31.prevPosValid=true;return;}
+    if(sp<1.0f){if(sp<=0.0f)dragQzStillTowV52=tow;dragCreepPeakV75=0;dragCreepDipV75=false;
+      if(dragCreepAbortV75){
+        if(!dragCreepRestV75){dragCreepRestV75=true;dragCreepRestTowV75=tow;}
+        else if(gpsTowDeltaMsV30(tow,dragCreepRestTowV75)>=DRAG_STOP_DISCARD_MS_V40){dragCreepAbortV75=dragCreepRestV75=false;if(dragShowRestoreV40(tow,sp))return;}
+      }
+      dragRtV31.prevTow=tow;dragRtV31.prevSpeedKmh=sp;dragRtV31.prevPosValid=true;return;}
     // 13 Nov 2026: run otomatis hanya mulai dari kondisi DIAM (armed ulang setelah finish/stop
     // bisa terjadi saat kendaraan masih jalan -> tunggu berhenti dulu, jangan start dari tengah jalan).
     if(!dragRtV31.prevPosValid){dragRtV31.prevTow=tow;dragRtV31.prevSpeedKmh=sp;dragRtV31.lastSeq=gpsPvtSequenceV30;return;}
@@ -10435,8 +10448,23 @@ static void serviceDragV31(){
     // -> jarak pra-start dibuang SEKETIKA. Dulu baru dibuang setelah diam 1 detik penuh, sehingga
     // derau 0,5-1 km/h bisa menumpuk beberapa cm -> rollout 1 ft tercapai lebih awal -> waktu
     // jadi lebih lama 0,01-0,03 s tidak menentu.
-    dragRtV31.motionSeen=false;dragRtV31.rawDistanceM=dragRtV31.prevRawDistanceM=0;dragStillV36=false;
+    dragRtV31.motionSeen=false;dragRtV31.rawDistanceM=dragRtV31.prevRawDistanceM=0;dragStillV36=false;dragCreepPeakV75=0;dragCreepDipV75=false;
     dragRtV31.prevTow=tow;dragRtV31.prevSpeedKmh=sp;dragRtV31.prevPosValid=true;return;
+  }
+  // V36.9.69 (perintah pemilik 2 Des 2026, 15 HZ = gaya RaceBox): sebelum checkpoint 1, motor yang sudah jalan pelan lalu
+  // melambat lagi (turun >= 1 km/h dari puncaknya dan <= 6 km/h; maju pelan ke garis tanpa diam penuh 0,5 s) -> titik start
+  // dipindah ke situ dan ikut terus selama motor masih pelan (<= kecepatan paling pelan + 0,5 km/h), sampai benar-benar digas.
+  // Jarak, rollout 1 ft & waktu dihitung ulang dari titik itu (jalan pelan tidak ikut terhitung). Start bersih dari diam
+  // (kecepatan naik terus) tidak terpengaruh.
+  if(!dragQstarzStyleV52()&&dragRtV31.reached==0){
+    if(sp>dragCreepPeakV75)dragCreepPeakV75=sp;
+    if(sp>=10.0f)dragCreepAbortV75=false;   // benar-benar digas
+    if((dragCreepDipV75&&sp<=dragCreepMinV75+0.5f)||(sp<=6.0f&&sp<=dragCreepPeakV75-1.0f)){
+      const float mn=dragCreepDipV75?min(dragCreepMinV75,sp):sp;
+      if(dragRtV31.timingStarted)dragCreepAbortV75=true;
+      dragRearmStillV37(tow,sp);dragCreepDipV75=true;dragCreepMinV75=mn;dragCreepRestV75=false;return;
+    }
+    dragCreepDipV75=false;
   }
 
   // integrasi jarak dari sampel sebelumnya ke sampel ini
@@ -10907,8 +10935,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.68"
-#define RS16_FW_VERSION_NUM "36.9.68"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.69"
+#define RS16_FW_VERSION_NUM "36.9.69"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.68: aplikasi "RS16 Race Speed" 1.3.16 (aplikasi_apk/RS16RaceSpeed/app/src/main/assets/index.html), gzip level 9
 static const uint8_t RS16_APP_HTML_GZ_V41[] PROGMEM = {
   0x1F,0x8B,0x08,0x00,0x00,0x00,0x00,0x00,0x02,0xFF,0xEC,0xBD,0xD9,0x6E,0x1B,0xCB,0xB6,0x20,0xF8,0xEE,0xAF,0xC8,0x23,0xDF,0x7D,0x44,0x1E,0x93,0x74,0x4E,0xA4,0x48,
@@ -15347,7 +15375,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.68");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.69");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
