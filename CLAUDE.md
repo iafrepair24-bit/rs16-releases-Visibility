@@ -152,6 +152,10 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   grafik HISTORY circuit alat: waktu tiap lap di bawah kurva ("L1 44.12" / "44.12", bersusun s.d. 4 baris kalau rapat; best hijau,
   terpilih biru) + bendera finish kotak-kotak bernomor 1, 2, ... di tiap akhir lap. Aplikasi: tanda START + "🏁n waktu" di tiap
   akhir lap pada grafik Semua, daftar waktu L1..Ln di bawah grafik.
+- Rekaman mentah DRAG (V36.9.70, perintah pemilik 2 Des 2026, untuk banding sampel per sampel dengan CSV RaceBox):
+  `dragRawLogV76()` (dipanggil dari `serviceLoggerV31()`, di luar fungsi dikunci) menulis SETIAP sampel GPS selama layar DRAG
+  RUNNING/FINISH ke microSD `/LOG_D_YYYYMMDD_HHMMSS.CSV` (satu file per masuk DRAG; baris "# RS16 versi DRAG mode RATE ROLLOUT",
+  kolom tow_ms,speed_kmh,sacc_kmh,hacc_m,sat,fix,lat,lon,screen,state,dist_m,cp,start_tow). Ikut /api/files & DATA MANAGEMENT.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
