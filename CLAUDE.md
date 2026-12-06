@@ -156,11 +156,16 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   akhir lap pada grafik Semua, daftar waktu L1..Ln di bawah grafik.
 - Rekaman mentah DRAG (V36.9.70, perintah pemilik 2 Des 2026, untuk banding sampel per sampel dengan CSV RaceBox):
   `dragRawLogV76()` (dipanggil dari `serviceLoggerV31()`, di luar fungsi dikunci) menulis SETIAP sampel GPS selama layar DRAG
-  RUNNING/FINISH ke microSD `/LOG_D_YYYYMMDD_HHMMSS.CSV` (satu file per masuk DRAG; baris "# RS16 versi DRAG mode RATE ROLLOUT",
+  RUNNING/FINISH (+ hitung mundur sejak V36.9.74) ke microSD `/LOG_D_YYYYMMDD_HHMMSS.CSV` (satu file per masuk DRAG; baris "# RS16 versi DRAG mode RATE ROLLOUT",
   kolom tow_ms,speed_kmh,sacc_kmh,hacc_m,sat,fix,lat,lon,screen,state,dist_m,cp,start_tow). Ikut /api/files & DATA MANAGEMENT.
 - DRAG SETUP bebas (V36.9.73, perintah pemilik 6 Des 2026 "jadi bebas"): PRIMARY & RANGE 1-4 (DISTANCE 1-2000 m, SPEED 5-400 km/h)
   disimpan persis seperti diatur di `customSetM` / `speedSetKmh` (NVS "cp" / "sp5"), tidak saling menggeser. `dragPointsDeriveV78()`
   menurunkan customPointM / speedPointKmh (dibaca mesin [DIKUNCI]): RANGE diurutkan naik, RANGE > PRIMARY dibatasi = PRIMARY.
+- Layar DRAG berjalan (V36.9.74, perintah pemilik 6 Des 2026, dari gambar ide yang dipilih pemilik): DISPLAY SETTING
+  SPEED + TIME / DISTANCE + TIME / SPEED + DISTANCE = spidometer `drawDragSpeedoV78()` (busur warna kecepatan, waktu range di sudut,
+  selisih vs BEST/LAST hijau/merah), 3 LINTASAN = `drawDragLaneScreenV78()` (lintasan start-finish + lampu start drag). START ditekan
+  (layar READY, setup, FINISH) = hitung mundur 3-2-1 berbunyi lalu READY (`UI_DRAG_COUNT_V78`, `serviceDragCountdownV78()`), baru armed.
+  Angka besar font Orbitron Black (ORB_*_V78: 2 bit, angka 0 bentuk O, angka 1 lebih sempit). Semua di luar fungsi [DIKUNCI].
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
