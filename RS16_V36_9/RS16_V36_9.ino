@@ -1,4 +1,7 @@
 /*
+  RS16 V36.9.73 (6 Des 2026, perintah pemilik "jadi bebas"):
+  DRAG SETUP DISTANCE / SPEED bebas: PRIMARY & RANGE 1-4 disimpan persis seperti diatur, tidak saling menggeser.
+    Saat run RANGE diurutkan naik; RANGE di atas PRIMARY tercatat saat finish. Mesin drag [DIKUNCI] tidak berubah.
   RS16 V36.9.72 (6 Des 2026, perintah pemilik): ikon satelit -- belum READY = hanya silang merah (tanpa bar abu-abu
     dari satelit yang terdengar); READY = langsung bar biru (satelit dipakai, min 1 bar), tidak kembali ke silang.
   RS16 V36.9.70 (2 Des 2026, perintah pemilik): DRAG merekam setiap sampel GPS ke microSD (/LOG_D_YYYYMMDD_HHMMSS.CSV:
@@ -9069,6 +9072,19 @@ static bool dragSetupEditV38 = false;
 static uint8_t dragTypeV39 = 0;
 static uint8_t dragDisplayModeV39 = 0;
 static uint16_t speedPointKmh[DRAG_CP_N] = {20,40,60,80,100};
+// V36.9.72 (perintah pemilik 6 Des 2026, "jadi bebas"): nilai DRAG SETUP disimpan PERSIS seperti yang diatur (RANGE 1-4 boleh
+// tidak berurutan / di bawah atau di atas yang lain, tidak saling menggeser). customPointM / speedPointKmh (dibaca mesin drag
+// [DIKUNCI]) diturunkan dari sini: RANGE diurutkan naik, RANGE di atas PRIMARY dibatasi = PRIMARY (tercatat saat finish).
+static uint16_t customSetM[DRAG_CP_N] = {20,50,100,150,200};
+static uint16_t speedSetKmh[DRAG_CP_N] = {20,40,60,80,100};
+static void dragPointsDeriveV78(){
+  for(uint8_t t=0;t<2;t++){
+    const uint16_t* S=t?speedSetKmh:customSetM;uint16_t* P=t?speedPointKmh:customPointM;
+    uint16_t r[DRAG_CP_N-1];for(uint8_t i=0;i<DRAG_CP_N-1;i++)r[i]=min(S[i],S[DRAG_CP_N-1]);
+    for(uint8_t i=1;i<DRAG_CP_N-1;i++){const uint16_t x=r[i];int8_t j=i-1;while(j>=0&&r[j]>x){r[j+1]=r[j];j--;}r[j+1]=x;}
+    for(uint8_t i=0;i<DRAG_CP_N-1;i++)P[i]=r[i];P[DRAG_CP_N-1]=S[DRAG_CP_N-1];
+  }
+}
 static uint32_t speedSignatureV39 = 0;
 
 enum DragModeId : uint8_t { DRAG_QUARTER=0, DRAG_EIGHTH, DRAG_60FT, DRAG_CUSTOM, DRAG_0_100, DRAG_0_200, DRAG_0_SPEED_0 };
@@ -10938,8 +10954,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.72"
-#define RS16_FW_VERSION_NUM "36.9.72"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.73"
+#define RS16_FW_VERSION_NUM "36.9.73"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -13348,14 +13364,14 @@ static bool migrateCustomOldV38(uint16_t o[4]){
 }
 static void migrateCustomPointsV38(){
   uint16_t o[4];if(!migrateCustomOldV38(o))return;
-  customPointM[0]=o[0];customPointM[1]=o[1];customPointM[2]=o[2];customPointM[4]=o[3];
-  if(o[3]-o[2]>=2)customPointM[3]=(uint16_t)((o[2]+o[3])/2);
-  else{customPointM[4]=(uint16_t)min(2000,o[3]+1);customPointM[3]=o[3];if(customPointM[4]<=customPointM[3])customPointM[3]=customPointM[4]-1;}
-  prefsV31.putBytes("cp",customPointM,sizeof(customPointM));fmtMigratedV38=true;
-  Serial.printf("SETTING: custom 4 titik dipindah ke 5 titik %u/%u/%u/%u/%u\n",customPointM[0],customPointM[1],customPointM[2],customPointM[3],customPointM[4]);
+  customSetM[0]=o[0];customSetM[1]=o[1];customSetM[2]=o[2];customSetM[4]=o[3];
+  if(o[3]-o[2]>=2)customSetM[3]=(uint16_t)((o[2]+o[3])/2);
+  else{customSetM[4]=(uint16_t)min(2000,o[3]+1);customSetM[3]=o[3];if(customSetM[4]<=customSetM[3])customSetM[3]=customSetM[4]-1;}
+  prefsV31.putBytes("cp",customSetM,sizeof(customSetM));fmtMigratedV38=true;
+  Serial.printf("SETTING: custom 4 titik dipindah ke 5 titik %u/%u/%u/%u/%u\n",customSetM[0],customSetM[1],customSetM[2],customSetM[3],customSetM[4]);
 }
-static void saveSettingsV31(){prefsV31.putBool("roll",dragRolloutEnabled);prefsV31.putBytes("cp",customPointM,sizeof(customPointM));prefsV31.putBool("mph",unitMphV31);prefsV31.putUChar("frz2",dragFreezeModeV36);prefsV31.putUChar("cmpm",dragCompareLastV38);prefsV31.putUShort("s0t",speed0TargetKmh);prefsV31.putUChar("grate",gnssUpdateRateIdxV36);prefsV31.putUChar("gsys3",gnssSystemIdxV36);prefsV31.putBool("lauto",loggerAutoStartV31);prefsV31.putBool("calap",circuitAutoLapV31);prefsV31.putBool("cast",circuitAutoStartV31);prefsV31.putBool("csp",circuitSectorPopupV31);prefsV31.putBool("cbp",circuitBeepV31);prefsV31.putBool("cman",circuitManualSectorV36);prefsV31.putUChar("aoff",autoShutdownIndexV31);prefsV31.putBool("sndc",soundCountdownV31);prefsV31.putBool("sndf",soundFinishV31);prefsV31.putBool("sndb",soundLowBatteryV31);prefsV31.putUChar("bl",backlightLevelV36);prefsV31.putUChar("dmode",(uint8_t)selectedDragMode);prefsV31.putUChar("ctm",circStartModeV74);prefsV31.putChar("ctk",circTrackSelV74);prefsV31.putBool("csv",circSaveNewV74);prefsV31.putUChar("csec",circSectorModeV74);prefsV31.putUChar("clap",circuitTargetLapsV65);prefsV31.putBytes("sp5",speedPointKmh,sizeof(speedPointKmh));prefsV31.putUChar("ddsp",dragDisplayModeV39);}
-static void loadSettingsV31(){dragRolloutEnabled=prefsV31.getBool("roll",true);if(prefsV31.getBytesLength("cp")==sizeof(customPointM))prefsV31.getBytes("cp",customPointM,sizeof(customPointM));else migrateCustomPointsV38();unitMphV31=prefsV31.getBool("mph",false);{uint8_t f=prefsV31.getUChar("frz2",0);dragFreezeModeV36=(f>2)?0:f;}   /* V36.8: 0 OFF, 1 10 s, 2 30 s */dragCompareLastV38=prefsV31.getUChar("cmpm",0)?1:0;{uint16_t t=prefsV31.getUShort("s0t",100);speed0TargetKmh=(t<20)?20:((t>300)?300:t);}{uint8_t r=prefsV31.getUChar("grate",1);gnssUpdateRateIdxV36=(r>1)?1:r;}{uint8_t g=prefsV31.getUChar("gsys3",0);/* key "gsys3": bawaan GPS + GLONASS, pilihan lama "gsys2" sengaja tidak dipakai */gnssSystemIdxV36=(g>4)?0:g;}loggerAutoStartV31=prefsV31.getBool("lauto",true);circuitAutoLapV31=prefsV31.getBool("calap",true);circuitAutoStartV31=prefsV31.getBool("cast",true);circuitSectorPopupV31=prefsV31.getBool("csp",true);circuitBeepV31=prefsV31.getBool("cbp",true);circuitManualSectorV36=prefsV31.getBool("cman",false);{uint8_t a=prefsV31.getUChar("aoff",3);autoShutdownIndexV31=(a>4)?4:a;}soundCountdownV31=prefsV31.getBool("sndc",true);soundFinishV31=prefsV31.getBool("sndf",true);soundLowBatteryV31=prefsV31.getBool("sndb",true);{uint8_t b=prefsV31.getUChar("bl",3);backlightLevelV36=(b>3)?3:b;}{uint8_t m=prefsV31.getUChar("dmode",0);selectedDragMode=(DragModeId)(m<DRAG_MODE_COUNT_V36?m:0);}{uint8_t t=prefsV31.getUChar("ctm",0);circStartModeV74=t==4?4:0;circTrackSelV74=prefsV31.getChar("ctk",-1);if(circTrackSelV74>=TRK_SLOTS_V74||circTrackSelV74<-1)circTrackSelV74=-1;circSaveNewV74=prefsV31.getBool("csv",true);{const uint8_t c=prefsV31.getUChar("csec",circuitManualSectorV36?2:1);circSectorModeV74=c>2?1:c;}circApplySetupV74();}{uint8_t c=prefsV31.getUChar("clap",0);circuitTargetLapsV65=c>30?0:c;}if(prefsV31.getBytesLength("sp5")==sizeof(speedPointKmh)){uint16_t t5[DRAG_CP_N];prefsV31.getBytes("sp5",t5,sizeof(t5));bool ok=t5[0]>=1&&t5[DRAG_CP_N-1]<=400;for(uint8_t i=1;i<DRAG_CP_N;i++)if(t5[i]<=t5[i-1])ok=false;if(ok)memcpy(speedPointKmh,t5,sizeof(t5));}{uint8_t d=prefsV31.getUChar("ddsp",0);dragDisplayModeV39=d>2?0:d;}imuOffAxV31=prefsV31.getFloat("oax",0);imuOffAyV31=prefsV31.getFloat("oay",0);imuOffAzV31=prefsV31.getFloat("oaz",0);imuOffGxV31=prefsV31.getFloat("ogx",0);imuOffGyV31=prefsV31.getFloat("ogy",0);imuOffGzV31=prefsV31.getFloat("ogz",0);
+static void saveSettingsV31(){prefsV31.putBool("roll",dragRolloutEnabled);prefsV31.putBytes("cp",customSetM,sizeof(customSetM));prefsV31.putBool("mph",unitMphV31);prefsV31.putUChar("frz2",dragFreezeModeV36);prefsV31.putUChar("cmpm",dragCompareLastV38);prefsV31.putUShort("s0t",speed0TargetKmh);prefsV31.putUChar("grate",gnssUpdateRateIdxV36);prefsV31.putUChar("gsys3",gnssSystemIdxV36);prefsV31.putBool("lauto",loggerAutoStartV31);prefsV31.putBool("calap",circuitAutoLapV31);prefsV31.putBool("cast",circuitAutoStartV31);prefsV31.putBool("csp",circuitSectorPopupV31);prefsV31.putBool("cbp",circuitBeepV31);prefsV31.putBool("cman",circuitManualSectorV36);prefsV31.putUChar("aoff",autoShutdownIndexV31);prefsV31.putBool("sndc",soundCountdownV31);prefsV31.putBool("sndf",soundFinishV31);prefsV31.putBool("sndb",soundLowBatteryV31);prefsV31.putUChar("bl",backlightLevelV36);prefsV31.putUChar("dmode",(uint8_t)selectedDragMode);prefsV31.putUChar("ctm",circStartModeV74);prefsV31.putChar("ctk",circTrackSelV74);prefsV31.putBool("csv",circSaveNewV74);prefsV31.putUChar("csec",circSectorModeV74);prefsV31.putUChar("clap",circuitTargetLapsV65);prefsV31.putBytes("sp5",speedSetKmh,sizeof(speedSetKmh));prefsV31.putUChar("ddsp",dragDisplayModeV39);}
+static void loadSettingsV31(){dragRolloutEnabled=prefsV31.getBool("roll",true);if(prefsV31.getBytesLength("cp")==sizeof(customSetM)){uint16_t c5[DRAG_CP_N];prefsV31.getBytes("cp",c5,sizeof(c5));bool ok=true;for(uint8_t i=0;i<DRAG_CP_N;i++)if(c5[i]<1||c5[i]>3000)ok=false;if(ok)memcpy(customSetM,c5,sizeof(c5));}else migrateCustomPointsV38();unitMphV31=prefsV31.getBool("mph",false);{uint8_t f=prefsV31.getUChar("frz2",0);dragFreezeModeV36=(f>2)?0:f;}   /* V36.8: 0 OFF, 1 10 s, 2 30 s */dragCompareLastV38=prefsV31.getUChar("cmpm",0)?1:0;{uint16_t t=prefsV31.getUShort("s0t",100);speed0TargetKmh=(t<20)?20:((t>300)?300:t);}{uint8_t r=prefsV31.getUChar("grate",1);gnssUpdateRateIdxV36=(r>1)?1:r;}{uint8_t g=prefsV31.getUChar("gsys3",0);/* key "gsys3": bawaan GPS + GLONASS, pilihan lama "gsys2" sengaja tidak dipakai */gnssSystemIdxV36=(g>4)?0:g;}loggerAutoStartV31=prefsV31.getBool("lauto",true);circuitAutoLapV31=prefsV31.getBool("calap",true);circuitAutoStartV31=prefsV31.getBool("cast",true);circuitSectorPopupV31=prefsV31.getBool("csp",true);circuitBeepV31=prefsV31.getBool("cbp",true);circuitManualSectorV36=prefsV31.getBool("cman",false);{uint8_t a=prefsV31.getUChar("aoff",3);autoShutdownIndexV31=(a>4)?4:a;}soundCountdownV31=prefsV31.getBool("sndc",true);soundFinishV31=prefsV31.getBool("sndf",true);soundLowBatteryV31=prefsV31.getBool("sndb",true);{uint8_t b=prefsV31.getUChar("bl",3);backlightLevelV36=(b>3)?3:b;}{uint8_t m=prefsV31.getUChar("dmode",0);selectedDragMode=(DragModeId)(m<DRAG_MODE_COUNT_V36?m:0);}{uint8_t t=prefsV31.getUChar("ctm",0);circStartModeV74=t==4?4:0;circTrackSelV74=prefsV31.getChar("ctk",-1);if(circTrackSelV74>=TRK_SLOTS_V74||circTrackSelV74<-1)circTrackSelV74=-1;circSaveNewV74=prefsV31.getBool("csv",true);{const uint8_t c=prefsV31.getUChar("csec",circuitManualSectorV36?2:1);circSectorModeV74=c>2?1:c;}circApplySetupV74();}{uint8_t c=prefsV31.getUChar("clap",0);circuitTargetLapsV65=c>30?0:c;}if(prefsV31.getBytesLength("sp5")==sizeof(speedSetKmh)){uint16_t t5[DRAG_CP_N];prefsV31.getBytes("sp5",t5,sizeof(t5));bool ok=true;for(uint8_t i=0;i<DRAG_CP_N;i++)if(t5[i]<5||t5[i]>400)ok=false;if(ok)memcpy(speedSetKmh,t5,sizeof(t5));}dragPointsDeriveV78();{uint8_t d=prefsV31.getUChar("ddsp",0);dragDisplayModeV39=d>2?0:d;}imuOffAxV31=prefsV31.getFloat("oax",0);imuOffAyV31=prefsV31.getFloat("oay",0);imuOffAzV31=prefsV31.getFloat("oaz",0);imuOffGxV31=prefsV31.getFloat("ogx",0);imuOffGyV31=prefsV31.getFloat("ogy",0);imuOffGzV31=prefsV31.getFloat("ogz",0);
   // FIX 6 Sep 2026: kredensial OTA sekarang BENAR-BENAR dibaca dari NVS ("otau"/"otap") seperti
   // yang selama ini cuma ditulis di komentar. Kalau key-nya belum pernah diisi, nilai default lama
   // tetap dipakai. Catatan jujur: belum ada menu di layar untuk mengubahnya (belum diminta) --
@@ -13529,8 +13545,8 @@ static void dragSetupTargetTextV38(uint8_t row,char* out,size_t n){
   if(selectedDragMode==DRAG_QUARTER){snprintf(out,n,"0 - 1/4 MILE");return;}
   if(selectedDragMode==DRAG_EIGHTH){snprintf(out,n,"0 - 1/8 MILE");return;}
   const uint8_t pt=dragSetupPointV39(k);
-  if(selectedDragMode==DRAG_0_100)snprintf(out,n,"0 - %.0f %s",spdDispV36((float)speedPointKmh[pt]),spdUnitV36());
-  else snprintf(out,n,"0 - %u M",(unsigned)customPointM[pt]);
+  if(selectedDragMode==DRAG_0_100)snprintf(out,n,"0 - %.0f %s",spdDispV36((float)speedSetKmh[pt]),spdUnitV36());
+  else snprintf(out,n,"0 - %u M",(unsigned)customSetM[pt]);
 }
 static void drawDragSetupV38(){
   fillScreen(C_V31_BG);drawTopBarV31();
@@ -15413,7 +15429,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.72");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.73");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -15584,18 +15600,13 @@ static void handleButtonsV31(){
       if(up&BUTTON_EVENT_SHORT)d+=1; if(down&BUTTON_EVENT_SHORT)d-=1;
       d+=buttonHoldStepsV37(0); d-=buttonHoldStepsV37(1);
       if(d){
-        // titik harus tetap naik: RANGE 1 < RANGE 2 < RANGE 3 < RANGE 4 < PRIMARY
+        // V36.9.72: tiap titik bebas dalam batas, titik lain TIDAK ikut bergeser
         const uint8_t pt=dragSetupPointV39(k);
-        uint16_t* P=spdMode?speedPointKmh:customPointM;
-        const int32_t lo=spdMode?5:1,hi=spdMode?400:2000;
-        // V36.7: nilai bebas dalam batas; titik lain ikut bergeser kalau tertabrak (urutan tetap naik),
-        // jadi PRIMARY bisa langsung diturunkan tanpa harus menurunkan RANGE satu per satu dulu.
-        const int32_t minv=lo+pt, maxv=hi-(DRAG_CP_N-1-pt);
+        uint16_t* P=spdMode?speedSetKmh:customSetM;
+        const int32_t minv=spdMode?5:1,maxv=spdMode?400:2000;
         int32_t v=(int32_t)P[pt]+d; if(v<minv)v=minv; if(v>maxv)v=maxv;
         if(v!=P[pt]){
-          P[pt]=(uint16_t)v;
-          for(int8_t j=(int8_t)pt-1;j>=0;j--)if(P[j]>=P[j+1])P[j]=(uint16_t)(P[j+1]-1);
-          for(uint8_t j=pt+1;j<DRAG_CP_N;j++)if(P[j]<=P[j-1])P[j]=(uint16_t)(P[j-1]+1);
+          P[pt]=(uint16_t)v;dragPointsDeriveV78();
           screenDirtyV31=true;
         }
         markActivityV31();
@@ -16357,11 +16368,11 @@ static void serviceAppCmdV50(){
   if(!strcmp(md,"quarter"))m=DRAG_QUARTER;
   else if(!strcmp(md,"dist")){
     if(fabsf(t-402.34f)<1.0f)m=DRAG_QUARTER;else if(fabsf(t-201.17f)<1.0f)m=DRAG_EIGHTH;else if(fabsf(t-18.29f)<0.5f)m=DRAG_60FT;
-    else if(t>=10.0f&&t<=3000.0f){m=DRAG_CUSTOM;for(uint8_t k=0;k<DRAG_CP_N;k++)customPointM[k]=(uint16_t)lroundf(t*(k+1)/DRAG_CP_N);saveSettingsV31();}
+    else if(t>=10.0f&&t<=3000.0f){m=DRAG_CUSTOM;for(uint8_t k=0;k<DRAG_CP_N;k++)customSetM[k]=(uint16_t)lroundf(t*(k+1)/DRAG_CP_N);dragPointsDeriveV78();saveSettingsV31();}
     else{appSetDoneV50("ERR");return;}
   }else if(!strcmp(md,"speed")){
     if(fabsf(t-200.0f)<0.5f)m=DRAG_0_200;
-    else if(t>=10.0f&&t<=400.0f){m=DRAG_0_100;for(uint8_t k=0;k<DRAG_CP_N;k++)speedPointKmh[k]=(uint16_t)lroundf(t*(k+1)/DRAG_CP_N);saveSettingsV31();}
+    else if(t>=10.0f&&t<=400.0f){m=DRAG_0_100;for(uint8_t k=0;k<DRAG_CP_N;k++)speedSetKmh[k]=(uint16_t)lroundf(t*(k+1)/DRAG_CP_N);dragPointsDeriveV78();saveSettingsV31();}
     else{appSetDoneV50("ERR");return;}
   }else if(!strcmp(md,"s0s")&&t>=20.0f&&t<=300.0f){m=DRAG_0_SPEED_0;speed0TargetKmh=(uint16_t)lroundf(t);saveSettingsV31();}
   else{appSetDoneV50("ERR");return;}
