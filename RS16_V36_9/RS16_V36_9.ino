@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.75 (6 Des 2026, perintah pemilik): tulisan "GAYA RACEBOX" dihapus dari menu GNSS & GNSS UPDATE RATE -- angka saja
+    (15 HZ - 0.06 S, 25 HZ - 0.04 S).
   RS16 V36.9.74 (6 Des 2026, perintah pemilik): layar DRAG berjalan baru. DISPLAY SETTING SPEED + TIME / DISTANCE + TIME /
     SPEED + DISTANCE = spidometer (busur warna ikut kecepatan, waktu range di sudut, selisih vs BEST hijau/merah), pilihan baru
     LINTASAN = lintasan start-finish + lampu start drag. START ditekan (READY, setup, FINISH) = hitung mundur 3-2-1 berbunyi lalu
@@ -10960,8 +10962,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.74"
-#define RS16_FW_VERSION_NUM "36.9.74"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.75"
+#define RS16_FW_VERSION_NUM "36.9.75"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -14776,7 +14778,7 @@ static void drawGnssMenuV36(){
   else snprintf(st,sizeof(st),"%s",gpsFixTypeV30>=2?"2D FIX":"SEARCH");
   if(gnssRateFellBackV40)snprintf(rt,sizeof(rt),"AUTO 15");   // pilih 25 Hz tapi modul tidak sanggup -> turun ke 15 Hz
   else snprintf(rt,sizeof(rt),"%s",gnssSlowV40()?"15 HZ":"25 HZ");
-  snprintf(rs,sizeof(rs),"%s  -  %s",rt,gnssSlowV40()?"0.06 S GAYA RACEBOX":"0.04 S");   // rate di baris kedua; V36.9.40: tanpa tulisan Qstarz
+  snprintf(rs,sizeof(rs),"%s  -  %s",rt,gnssRateTextV40());   // rate di baris kedua; V36.9.75: angka saja (tanpa tulisan RaceBox / Qstarz)
   const char* lab[4]={"GNSS STATUS","GNSS COLD START","GNSS SYSTEM","GNSS UPDATE RATE"};
   const char* sub[4]={"SINYAL & SATELIT","CARI ULANG SATELIT",GNSS_SYSTEM_NAME_V36[gnssSystemIdxV36<5?gnssSystemIdxV36:4],rs};
   for(uint8_t i=0;i<4;i++){
@@ -14794,7 +14796,7 @@ static void drawGnssSystemV36(){
 }
 static void drawGnssRateV36(){
   const char* o[2]={"15 HZ","25 HZ"};
-  const char* t[2]={"0.06 S  GAYA RACEBOX","0.04 S"};   // V36.9.40: tanpa tulisan Qstarz
+  const char* t[2]={"0.06 S","0.04 S"};   // V36.9.75: angka saja (tanpa tulisan RaceBox / Qstarz)
   drawListV36(o,t,2,gnssOptionSelection,(int8_t)gnssUpdateRateIdxV36,"RIGHT = TERAPKAN   LEFT = BATAL");
 }
 static void drawGnssColdStartV36(){
@@ -16034,7 +16036,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.74");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.75");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
