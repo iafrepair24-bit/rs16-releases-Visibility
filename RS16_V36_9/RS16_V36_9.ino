@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.72 (6 Des 2026, perintah pemilik): ikon satelit -- belum READY = hanya silang merah (tanpa bar abu-abu
+    dari satelit yang terdengar); READY = langsung bar biru (satelit dipakai, min 1 bar), tidak kembali ke silang.
   RS16 V36.9.70 (2 Des 2026, perintah pemilik): DRAG merekam setiap sampel GPS ke microSD (/LOG_D_YYYYMMDD_HHMMSS.CSV:
     waktu, kecepatan, sAcc, hAcc, satelit, posisi, status & jarak mesin drag) untuk dibandingkan dengan CSV RaceBox.
     Cara menghitung waktu tidak berubah.
@@ -9369,22 +9371,19 @@ static bool wifiUserEnabledV31=false;
 // - SUDAH LOCK (3D fix stabil): batang BIRU.
 static bool gpsTimingReadyV31();
 static void drawSatIconV36(){
-  uint8_t bars=0;
-  const uint8_t satDisplay=gpsSatellitesV30?gpsSatellitesV30:gpsSatViewCountV32;
-  if(satDisplay>=4)bars=1;if(satDisplay>=7)bars=2;if(satDisplay>=10)bars=3;if(satDisplay>=14)bars=4;
-  const bool locked=gpsTimingReadyV31();
-  if(locked&&bars==0)bars=1;
-  if(bars==0){
-    // V36.7: belum dapat sinyal -> HANYA silang merah (tanpa kotak bar kosong)
+  // V36.9.72 (perintah pemilik): belum READY = HANYA silang merah; begitu READY (3D fix, dikunci sampai alat mati /
+  // cold start) langsung bar biru dari jumlah satelit yang dipakai (minimal 1 bar) dan tidak kembali ke silang.
+  if(!gpsTimingReadyV31()){
     for(int8_t k=0;k<3;k++){drawLineV31(284+k,7,296+k,19,C_V31_RED);drawLineV31(296+k,7,284+k,19,C_V31_RED);}
     return;
   }
-  // sudah dapat sinyal -> bar (abu-abu = belum lock, biru = lock)
+  const uint8_t sat=gpsSatellitesV30;
+  uint8_t bars=1;if(sat>=7)bars=2;if(sat>=10)bars=3;if(sat>=14)bars=4;
   const int16_t bx=275;
   for(uint8_t i=0;i<4;i++){
     const uint8_t h=(uint8_t)(4+i*3);
     drawRectV31(bx+i*9,19-h,6,h,C_V31_DARK);
-    if(i<bars)fillRect(bx+i*9+1,20-h,4,h-2,locked?C_V31_BLUE:C_V31_GRAY);
+    if(i<bars)fillRect(bx+i*9+1,20-h,4,h-2,C_V31_BLUE);
   }
 }
 
@@ -10939,8 +10938,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.70"
-#define RS16_FW_VERSION_NUM "36.9.70"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.72"
+#define RS16_FW_VERSION_NUM "36.9.72"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -15414,7 +15413,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.70");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.72");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}

@@ -57,6 +57,8 @@ Riwayat pengecualian:
 - 30 Nov 2026 — perintah pemilik "kalau sudah dapat racebox gak pernah melepas lagi" (V36.9.36): `serviceGpsReadyLatchV35()`
   langsung READY begitu 3D fix nyata (>= 4 sat, tanpa tunggu 0,6 s) dan READY tidak dilepas lagi sampai alat mati / cold start.
   Fungsi GPS/GNSS lain tetap sama dengan f10f59a.
+  V36.9.72 (perintah pemilik 6 Des 2026): ikon satelit `drawSatIconV36()` (tampilan saja) -- belum READY = hanya silang merah,
+  READY = langsung bar biru (satelit dipakai, min 1 bar) dan tidak kembali ke silang (ikut kunci READY).
 
 Kalau ada perubahan lain yang terpaksa menyentuh fungsi di atas, BERHENTI dan tanya pemilik dulu.
 Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan commit `f10f59a`
