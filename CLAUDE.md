@@ -59,6 +59,12 @@ Riwayat pengecualian:
   Fungsi GPS/GNSS lain tetap sama dengan f10f59a.
   V36.9.72 (perintah pemilik 6 Des 2026): ikon satelit `drawSatIconV36()` (tampilan saja) -- belum READY = hanya silang merah,
   READY = langsung bar biru (satelit dipakai, min 1 bar) dan tidak kembali ke silang (ikut kunci READY).
+- 7 Des 2026 -- perintah pemilik "kerjakan" (GPS hidup/berkedip tapi layar "CHECK GPS UART"), V36.9.76:
+  `serviceGpsRecoveryV32()` mencari ulang modul (`gpsScanBeginV40(0)`) kalau tidak ada byte >= 5 s, atau kalau ada byte
+  tapi NAV-PVT tetap tidak ada setelah setelan rate dikirim ulang 1x (dulu: "background scan disabled", tidak pernah
+  dicari lagi). Daftar baud pencarian (`GPS_SCAN_BAUD_V40`, `detectAndConfigureGpsV32`) + 460800 & 921600.
+  Belum dikerjakan (ditawarkan): ganti baud versi CFG-VALSET untuk chip M10 di `setGpsPort115200V32()`.
+  Fungsi GPS/GNSS lain tetap sama dengan f10f59a.
 
 Kalau ada perubahan lain yang terpaksa menyentuh fungsi di atas, BERHENTI dan tanya pemilik dulu.
 Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan commit `f10f59a`

@@ -1,4 +1,7 @@
 /*
+  RS16 V36.9.76 (7 Des 2026, perintah pemilik): GPS dicari ulang otomatis kalau data modul hilang (dulu hanya saat
+    alat dinyalakan -> "CHECK GPS UART" terus walau modul hidup); pencarian baud + 460800 / 921600. Menu GNSS: latar karbon
+    tidak digambar ulang 10x/detik lagi -> tekanan tombol singkat langsung masuk (dulu harus 2x / ditahan).
   RS16 V36.9.75 (6 Des 2026, perintah pemilik): tulisan "GAYA RACEBOX" dihapus dari menu GNSS & GNSS UPDATE RATE -- angka saja
     (15 HZ - 0.06 S, 25 HZ - 0.04 S).
   RS16 V36.9.74 (6 Des 2026, perintah pemilik): layar DRAG berjalan baru. DISPLAY SETTING SPEED + TIME / DISTANCE + TIME /
@@ -588,8 +591,8 @@ static bool detectAndConfigureGpsV32() {
 
   // MG-902 expected setting first. Other common baud rates are fallbacks
   // so a module with reset/default UART is recovered automatically.
-  static const uint32_t baudList[] = {115200UL, 9600UL, 38400UL, 57600UL, 230400UL};
-  static const uint16_t listenMs[]  = {1400, 1100, 1100, 1100, 1100};
+  static const uint32_t baudList[] = {115200UL, 9600UL, 38400UL, 57600UL, 230400UL, 460800UL, 921600UL};   // V36.9.76 + 460800 / 921600
+  static const uint16_t listenMs[]  = {1400, 1100, 1100, 1100, 1100, 1100, 1100};
 
   bool found = false;
   // percobaan 1: pin sesuai PCB (RX17/TX16), semua baud. percobaan 2: pin ditukar, 115200 & 9600.
@@ -644,9 +647,11 @@ static void gpsConfigureFoundV40() {
 // dicek sebentar di 115200; sisanya dicoba satu per satu di loop tanpa menghentikan layar/tombol.
 static uint32_t gpsScanStartV40=0;
 static uint8_t gpsScanPrevV40=0,gpsScanNmeaV40=0;static uint16_t gpsScanBytesV40=0;static bool gpsScanUbxV40=false,gpsScanNmeaSeenV40=false;
-static const uint32_t GPS_SCAN_BAUD_V40[7]={115200UL,9600UL,38400UL,57600UL,230400UL,115200UL,9600UL};
+// V36.9.76 (perintah pemilik): + 460800 & 921600 (modul yang tersimpan di baud tinggi). Indeks >= GPS_SCAN_SWAP_V40 = pin ditukar.
+static const uint32_t GPS_SCAN_BAUD_V40[9]={115200UL,9600UL,38400UL,57600UL,230400UL,460800UL,921600UL,115200UL,9600UL};
+static const int8_t GPS_SCAN_SWAP_V40=7,GPS_SCAN_N_V40=9;
 static void gpsScanBeginV40(int8_t i){
-  gpsScanIdxV40=i;const bool swap=i>=5;
+  gpsScanIdxV40=i;const bool swap=i>=GPS_SCAN_SWAP_V40;
   gpsRxPinV37=swap?GPS_TX_PIN:GPS_RX_PIN;gpsTxPinV37=swap?GPS_RX_PIN:GPS_TX_PIN;
   gpsSerial.end();gpsSerial.setRxBufferSize(4096);gpsSerial.begin(GPS_SCAN_BAUD_V40[i],SERIAL_8N1,gpsRxPinV37,gpsTxPinV37);
   gpsScanStartV40=millis();gpsScanPrevV40=0;gpsScanNmeaV40=0;gpsScanBytesV40=0;gpsScanUbxV40=false;gpsScanNmeaSeenV40=false;
@@ -664,13 +669,13 @@ static void serviceGpsScanV40(){
       const int8_t i=gpsScanIdxV40;gpsScanIdxV40=-1;
       gpsActiveBaudV32=GPS_SCAN_BAUD_V40[i];gpsProtocolDetectedV32=true;gpsUbxDetectedV32=gpsScanUbxV40;gpsNmeaDetectedV32=gpsScanNmeaSeenV40;
       gpsLastByteMillisV32=millis();
-      Serial.printf("GNSS DETECT (latar belakang) baud=%lu%s\n",(unsigned long)gpsActiveBaudV32,i>=5?"  TX/RX DITUKAR":"");
+      Serial.printf("GNSS DETECT (latar belakang) baud=%lu%s\n",(unsigned long)gpsActiveBaudV32,i>=GPS_SCAN_SWAP_V40?"  TX/RX DITUKAR":"");
       gpsConfigureFoundV40();return;
     }
   }
   if(millis()-gpsScanStartV40>=1200UL){
     int8_t n=gpsScanIdxV40+1;
-    if(n>=7){n=0;Serial.println("GNSS: belum ada data dari modul GPS, dicoba lagi");}
+    if(n>=GPS_SCAN_N_V40){n=0;Serial.println("GNSS: belum ada data dari modul GPS, dicoba lagi");}
     gpsScanBeginV40(n);
   }
 }
@@ -10962,8 +10967,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.75"
-#define RS16_FW_VERSION_NUM "36.9.75"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.76"
+#define RS16_FW_VERSION_NUM "36.9.76"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -14765,20 +14770,39 @@ static uint16_t gnssLuxPixV58(int16_t x,int16_t y,uint8_t sel){
   if(r2>0&&r2<=3)return mixLuxV47(base,RGB_LUX(40,150,255),(uint8_t)(r2==1?9:(r2==2?5:2)));
   return base;
 }
-static void drawGnssMenuV36(){
-  fillScreen(C_V31_BG);drawTopBarV31();
-  for(int16_t y=30;y<LCD_H;y++){
-    if(fbActiveV36&&fbV36){uint8_t* row=&fbV36[(uint32_t)y*LCD_W];for(int16_t x=0;x<LCD_W;x++)row[x]=fbColorIndexV36(gnssLuxPixV58(x,y,gnssMenuSelection));}
-    else for(int16_t x=0;x<LCD_W;x++)fillRect(x,y,1,1,gnssLuxPixV58(x,y,gnssMenuSelection));
+// V36.9.76 (perintah pemilik: menu GNSS harus ditekan 2x / ditahan baru masuk): latar karbon dihitung per piksel
+// (67.200 piksel) -- dulu diulang 10x per detik sehingga loop lambat dan tekanan tombol singkat terlewat.
+// Sekarang latar penuh hanya digambar saat layar dibuka / pilihan berubah; pembaruan rutin hanya baris atas,
+// judul dan kotak status (gambar framebuffer sebelumnya dipakai lagi).
+static void gnssLuxAreaV79(int16_t x0,int16_t x1,int16_t y0,int16_t y1){
+  for(int16_t y=y0;y<y1;y++){
+    if(fbActiveV36&&fbV36){uint8_t* row=&fbV36[(uint32_t)y*LCD_W];for(int16_t x=x0;x<x1;x++)row[x]=fbColorIndexV36(gnssLuxPixV58(x,y,gnssMenuSelection));}
+    else for(int16_t x=x0;x<x1;x++)fillRect(x,y,1,1,gnssLuxPixV58(x,y,gnssMenuSelection));
   }
-  for(int16_t x=14;x<306;x++)fillRect(x,45,1,1,mixLuxV47(RGB_LUX(120,150,190),0x0000,(uint8_t)((x-14)*16/292)));   // garis krom di bawah judul
-  drawTextV31(14,34,"GNSS",RGB_LUX(190,198,214),1);
+}
+static int8_t gnssDrawnSelV79=-1;static uint8_t gnssDrawnSysV79=0xFF;static char gnssDrawnRsV79[40]="";static int16_t gnssPillXV79=300;
+static void drawGnssMenuV36(){
   char st[16],rt[12],rs[40];
   if(gpsReadyLatchedV35)snprintf(st,sizeof(st),"%u SAT",(unsigned)gpsSatUsedV31);   // V36.6: tanpa "3D FIX"
   else snprintf(st,sizeof(st),"%s",gpsFixTypeV30>=2?"2D FIX":"SEARCH");
   if(gnssRateFellBackV40)snprintf(rt,sizeof(rt),"AUTO 15");   // pilih 25 Hz tapi modul tidak sanggup -> turun ke 15 Hz
   else snprintf(rt,sizeof(rt),"%s",gnssSlowV40()?"15 HZ":"25 HZ");
   snprintf(rs,sizeof(rs),"%s  -  %s",rt,gnssRateTextV40());   // rate di baris kedua; V36.9.75: angka saja (tanpa tulisan RaceBox / Qstarz)
+  const bool on=gpsReadyLatchedV35;const int16_t pw=textWidthV31(st,1)+18;
+  const bool reuse=fbActiveV36&&fbV36&&fbCacheValidV36&&fbPalOwnerV37==(uint8_t)UI_GNSS_MENU&&
+                   gnssDrawnSelV79==(int8_t)gnssMenuSelection&&gnssDrawnSysV79==gnssSystemIdxV36&&strcmp(gnssDrawnRsV79,rs)==0;
+  if(!reuse){fillScreen(C_V31_BG);drawTopBarV31();gnssLuxAreaV79(0,LCD_W,30,LCD_H);}
+  else{
+    drawTopBarV31();gnssLuxAreaV79(0,LCD_W,30,48);   // baris atas + judul
+    int16_t px=gnssPillXV79<300-pw?gnssPillXV79:300-pw;const int16_t lx=56+textWidthV31("GNSS STATUS",2)+2;if(px<lx)px=lx;
+    gnssLuxAreaV79(px,300,59,79);   // kotak status lama dihapus
+  }
+  for(int16_t x=14;x<306;x++)fillRect(x,45,1,1,mixLuxV47(RGB_LUX(120,150,190),0x0000,(uint8_t)((x-14)*16/292)));   // garis krom di bawah judul
+  drawTextV31(14,34,"GNSS",RGB_LUX(190,198,214),1);
+  fillRoundV55(300-pw,59,pw,20,10,on?C_V31_BLUE:C_V31_EDGE);drawTextV31(300-pw+9,64,st,on?C_V31_WHITE:C_V31_GRAY,1);
+  gnssPillXV79=300-pw;
+  if(reuse)return;
+  gnssDrawnSelV79=(int8_t)gnssMenuSelection;gnssDrawnSysV79=gnssSystemIdxV36;snprintf(gnssDrawnRsV79,sizeof(gnssDrawnRsV79),"%s",rs);
   const char* lab[4]={"GNSS STATUS","GNSS COLD START","GNSS SYSTEM","GNSS UPDATE RATE"};
   const char* sub[4]={"SINYAL & SATELIT","CARI ULANG SATELIT",GNSS_SYSTEM_NAME_V36[gnssSystemIdxV36<5?gnssSystemIdxV36:4],rs};
   for(uint8_t i=0;i<4;i++){
@@ -14786,9 +14810,7 @@ static void drawGnssMenuV36(){
     gnssIconV57(i,18,y+7,sel);
     drawTextV31(56,y+6,lab[i],sel?C_V31_WHITE:RGB_LUX(190,198,214),2);
     drawTextV31(56,y+27,sub[i],sel?RGB_LUX(110,190,255):RGB_LUX(120,130,150),1);
-    if(i==0){const char* pv=st;const bool on=gpsReadyLatchedV35;const int16_t pw=textWidthV31(pv,1)+18;
-      fillRoundV55(300-pw,y+11,pw,20,10,on?C_V31_BLUE:C_V31_EDGE);drawTextV31(300-pw+9,y+16,pv,on?C_V31_WHITE:C_V31_GRAY,1);}
-    else drawTextRightV31(298,y+13,">",sel?C_V31_WHITE:C_V31_GRAY,2);
+    if(i!=0)drawTextRightV31(298,y+13,">",sel?C_V31_WHITE:C_V31_GRAY,2);
   }
 }
 static void drawGnssSystemV36(){
@@ -16036,7 +16058,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.75");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.76");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -16795,22 +16817,37 @@ static void serviceGpsStaleSpeedV36(){
   if(millis()-gpsLastPvtMillisV30>1500UL && gpsSpeedKmhV30!=0.0f){gpsSpeedKmhV30=0.0f;screenDirtyV31=true;}
 }
 
+// V36.9.76 (perintah pemilik "gps hidup berkedip tapi tidak ketemu"): dulu kalau data modul hilang (modul restart ke
+// 9600 / kabel sempat lepas) alat hanya menulis "background scan disabled" dan tidak pernah mencari lagi sampai
+// dimatikan. Sekarang: tidak ada byte >= 5 s -> pencarian baud latar belakang (serviceGpsScanV40) dijalankan lagi;
+// byte ada tapi tidak ada NAV-PVT -> setelan rate dikirim ulang sekali, masih tidak ada -> pencarian baud juga.
+// Tidak berjalan saat mengukur (activeMeasurementV31). Perhitungan waktu tidak disentuh.
 static void serviceGpsRecoveryV32(){
-  if(activeMeasurementV31())return;
+  static uint8_t pvtResendV79=0;
+  if(activeMeasurementV31()||gpsScanIdxV40>=0)return;   // sedang mencari -> biarkan serviceGpsScanV40 bekerja
   const uint32_t now=millis();
   const bool noPvt=(gpsLastPvtMillisV30==0 || now-gpsLastPvtMillisV30>6000UL);
   const bool noBytes=(gpsLastByteMillisV32==0 || now-gpsLastByteMillisV32>5000UL);
+  if(!noPvt)pvtResendV79=0;
 
   if(noBytes){
-    if(now-gpsLastAutoDetectMillisV32>15000UL){
-      gpsLastAutoDetectMillisV32=now;
-      Serial.println("GNSS UART LOST - background scan disabled");
+    if(now-gpsLastAutoDetectMillisV32>5000UL){
+      gpsLastAutoDetectMillisV32=now;pvtResendV79=0;
+      Serial.println("GNSS UART LOST - modul GPS dicari ulang (semua baud)");
+      gpsScanBeginV40(0);
     }
     return;
   }
 
   if(noPvt && now-gpsLastAutoDetectMillisV32>10000UL){
     gpsLastAutoDetectMillisV32=now;
+    if(pvtResendV79>=1){
+      pvtResendV79=0;
+      Serial.println("GNSS PVT RECOVERY gagal - modul GPS dicari ulang (semua baud)");
+      gpsScanBeginV40(0);
+      return;
+    }
+    pvtResendV79++;
     configureGnssRateMsgsV36();
     Serial.println("GNSS PVT RECOVERY - rate config resent");
   }
