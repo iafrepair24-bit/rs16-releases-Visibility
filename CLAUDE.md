@@ -172,6 +172,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   selisih vs BEST/LAST hijau/merah), 3 LINTASAN = `drawDragLaneScreenV78()` (lintasan start-finish + lampu start drag). START ditekan
   (layar READY, setup, FINISH) = hitung mundur 3-2-1 berbunyi lalu READY (`UI_DRAG_COUNT_V78`, `serviceDragCountdownV78()`), baru armed.
   Angka besar font Orbitron Black (ORB_*_V78: 2 bit, angka 0 bentuk O, angka 1 lebih sempit). Semua di luar fungsi [DIKUNCI].
+  V36.9.77 (perintah pemilik "beri tampilan beda-beda jangan sama"): tiap DISPLAY SETTING layar sendiri -- SPEED + TIME =
+  spidometer `drawDragSpeedoV78()`, DISTANCE + TIME = `drawDragTimerV79()` (stopwatch besar, jarak + bar 30 segmen, kotak waktu range),
+  SPEED + DISTANCE = `drawDragDashV79()` (speed & jarak besar, grafik kecepatan langsung dari dTrace), LINTASAN = `drawDragLaneScreenV78()`.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
