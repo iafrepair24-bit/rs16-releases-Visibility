@@ -1,4 +1,7 @@
 /*
+  RS16 V36.9.88 (15 Des 2026, perintah pemilik "kerjakan simpan satelit"): data satelit modul GPS (UBX-MGA-DBD) + posisi terakhir
+    disimpan di IC flash Winbond /g/dbd.bin (GPS terkunci 2 menit, lalu tiap 10 menit, dan saat POWER OFF); saat modul ditemukan
+    dikirim balik -> kunci lebih cepat (hot start). COLD START membuang file itu. Cara hitung jarak/waktu tidak berubah.
   RS16 V36.9.87 (15 Des 2026, perintah pemilik): ikon satelit -- baru hidup = silang merah, jam GPS muncul = 3 bar kosong,
     terkunci = bar terisi biru (V36.9.86: bar kosong sejak modul mengirim data).
   RS16 V36.9.86 (15 Des 2026, perintah pemilik): mencari satelit = ikon 3 bar kosong (silang merah hanya kalau modul tidak
@@ -611,6 +614,7 @@ static void setGpsPort115200V32() {
 static void configureMg90225HzV30();   // V36.2: forward decl eksplisit (dulu bergantung prototype otomatis IDE)
 
 static void gpsConfigureFoundV40();
+static bool gpsDbdRestorePendV40=false; static uint32_t gpsDbdRestoreAtV40=0;   // V36.9.88 kirim data satelit tersimpan
 static int8_t gpsScanIdxV40=-1;   // V36.8 pencarian GPS latar belakang (-1 = tidak aktif)
 static bool detectAndConfigureGpsV32() {
   gpsScanIdxV40=-1;
@@ -669,6 +673,7 @@ static void gpsConfigureFoundV40() {
   while (gpsSerial.available() > 0) gpsSerial.read();
   configureMg90225HzV30();
   gpsLastAutoDetectMillisV32 = millis();
+  gpsDbdRestorePendV40 = true; gpsDbdRestoreAtV40 = millis() + 400UL;   // V36.9.88: kirim data satelit tersimpan
 }
 
 // V36.8 PENCARIAN GPS DI LATAR BELAKANG. Dulu semua baud (x2 posisi pin) dicoba saat boot sambil logo
@@ -821,7 +826,9 @@ static void applyGnssSystemV36(){
 }
 
 // UBX-CFG-RST: cold start (hapus data satelit lama)
+static void gpsDbdForgetV40();
 static void gnssColdStartV36(){
+  gpsDbdForgetV40();   // V36.9.88: cold start = data satelit tersimpan dibuang juga
   const uint8_t pl[4]={0xFF,0xFF,0x02,0x00};   // navBbrMask=0xFFFF (cold), resetMode=controlled GNSS restart
   sendUbxV30(0x06,0x04,pl,sizeof(pl));
   gnssColdStartMsV36=millis();
@@ -985,14 +992,36 @@ static void wsQueueV41(const char* l){
   snprintf(wsQV41[wsQHeadV41],sizeof(wsQV41[0]),"%s",l);wsQHeadV41=n;
 }
 static int32_t ubxI4TapV41(const uint8_t* p,uint16_t o){return (int32_t)((uint32_t)p[o]|((uint32_t)p[o+1]<<8)|((uint32_t)p[o+2]<<16)|((uint32_t)p[o+3]<<24));}
+// ======================= V36.9.88 SIMPAN DATA SATELIT (perintah pemilik "kerjakan simpan satelit") =======================
+// Modul GPS ikut mati total saat alat mati (tanpa baterai cadangan) -> tiap dinyalakan mulai dari nol. Saat GPS terkunci
+// (2 menit pertama, lalu tiap 10 menit) dan sesaat sebelum POWER OFF, database navigasi modul (UBX-MGA-DBD: orbit
+// satelit, almanak) + posisi terakhir disimpan di IC flash Winbond (/g/dbd.bin). Saat modul ditemukan lagi, posisi
+// (UBX-MGA-INI-POS_LLH, akurasi 50 km) + database dikirim balik -> kunci lebih cepat. Hanya disadap di parser sebelum
+// handleUbxPacketV30 [DIKUNCI]; cara hitung, rate & mode pencarian tidak berubah.
+#define GPS_DBD_BUF_V40 8192
+#define GPS_DBD_MAGIC_V40 0x31424444UL   // "DDB1"
+static uint8_t gpsDbdBufV40[GPS_DBD_BUF_V40];
+static uint16_t gpsDbdLenV40=0,gpsDbdCountV40=0;
+static bool gpsDbdCapturingV40=false,gpsDbdOverflowV40=false;
+static uint32_t gpsDbdStartMsV40=0,gpsDbdLastMsV40=0;
+static int32_t gpsLastLatE7V40=0,gpsLastLonE7V40=0,gpsLastHgtMmV40=0;static bool gpsLastPosOkV40=false;
 static void gpsUbxTapV40(uint8_t cls,uint8_t id,const uint8_t* p,uint16_t len){
-  if(cls==0x01&&id==0x07&&len>=92&&wsOpenCountV41){   // V36.9: satu baris "RS,..." per sampel GPS untuk aplikasi
-    const bool fx=(p[21]&0x01)&&p[20]>=2;
-    char l[100];
-    snprintf(l,sizeof(l),"RS,%lu,%.7f,%.7f,%.1f,%.1f,%u,%.2f,%.2f",(unsigned long)(uint32_t)ubxI4TapV41(p,0),
-             fx?ubxI4TapV41(p,28)*1e-7:0.0,fx?ubxI4TapV41(p,24)*1e-7:0.0,
-             max(0.0f,ubxI4TapV41(p,60)*0.0036f),ubxI4TapV41(p,64)*1e-5f,(unsigned)p[23],wsGLatV41(),wsGLongV41());
-    wsQueueV41(l);
+  if(cls==0x01&&id==0x07&&len>=92){
+    if((p[21]&0x01)&&p[20]>=3){gpsLastLonE7V40=ubxI4TapV41(p,24);gpsLastLatE7V40=ubxI4TapV41(p,28);gpsLastHgtMmV40=ubxI4TapV41(p,32);gpsLastPosOkV40=true;}
+    if(wsOpenCountV41){   // V36.9: satu baris "RS,..." per sampel GPS untuk aplikasi
+      const bool fx=(p[21]&0x01)&&p[20]>=2;
+      char l[100];
+      snprintf(l,sizeof(l),"RS,%lu,%.7f,%.7f,%.1f,%.1f,%u,%.2f,%.2f",(unsigned long)(uint32_t)ubxI4TapV41(p,0),
+               fx?ubxI4TapV41(p,28)*1e-7:0.0,fx?ubxI4TapV41(p,24)*1e-7:0.0,
+               max(0.0f,ubxI4TapV41(p,60)*0.0036f),ubxI4TapV41(p,64)*1e-5f,(unsigned)p[23],wsGLatV41(),wsGLongV41());
+      wsQueueV41(l);
+    }
+    return;
+  }
+  if(cls==0x13&&id==0x80&&gpsDbdCapturingV40&&len>0){   // UBX-MGA-DBD dari modul
+    if(gpsDbdLenV40+2u+len>GPS_DBD_BUF_V40){gpsDbdOverflowV40=true;return;}
+    gpsDbdBufV40[gpsDbdLenV40++]=(uint8_t)(len&0xFF);gpsDbdBufV40[gpsDbdLenV40++]=(uint8_t)(len>>8);
+    memcpy(&gpsDbdBufV40[gpsDbdLenV40],p,len);gpsDbdLenV40+=len;gpsDbdCountV40++;gpsDbdLastMsV40=millis();
   }
 }
 static void parseUbxByteV30(uint8_t b) {
@@ -8474,8 +8503,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.87"
-#define RS16_FW_VERSION_NUM "36.9.87"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.88"
+#define RS16_FW_VERSION_NUM "36.9.88"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -10846,6 +10875,7 @@ static bool sleepAgainV53(bool pcfOk){
     delay(10);}while(millis()-t0<400UL);
   return true;
 }
+static void gpsDbdSaveNowV40(const char* why);
 static void powerOffV36(const char* reason){
   Serial.printf("POWER OFF: %s\n",reason);
   if(uiTestScreen==UI_CIRCUIT_RUNNING&&circuitRtV31.active&&circuitRtV31.lapCount>0){   // V36.9.13: sesi circuit belum di-STOP
@@ -10855,6 +10885,7 @@ static void powerOffV36(const char* reason){
   fillScreen(C_V31_BG);
   drawTextCenteredV31(160,100,"POWER OFF",C_V31_WHITE,3);
   drawTextCenteredV31(160,140,reason,C_V31_GRAY,1);
+  gpsDbdSaveNowV40("POWER OFF");   // V36.9.88: simpan data satelit supaya kunci berikutnya cepat
   if(soundFinishV31)buzzerPlayV31(1000,200);
   delay(1200);
   setBacklightV36(false);   // V36.9.19: lampu latar padam DULU, baru DISPLAY OFF (urutan terbalik = kilat putih)
@@ -13691,7 +13722,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.87");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.88");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -14601,6 +14632,69 @@ static void serviceImuRetryV40(){
   Serial.printf("IMU coba ulang %u: %s  (WHO ICM=0x%02X LSM=0x%02X)\n",(unsigned)tries,ok?imuChipNameV36():"TIDAK TERDETEKSI",imuDiagIcmV37[0],imuDiagLsmV37[0]);
   if(ok)screenDirtyV31=true;
 }
+// ---- V36.9.88 data satelit: tulis / baca /g/dbd.bin di IC flash Winbond (HFS; cadangan flash internal kalau U7 tidak ada) ----
+static uint32_t gpsReadyMsAccV40=0;   // lama GPS terkunci di sesi ini (ms)
+static void gpsDbdWriteV40(const char* why){
+  gpsDbdCapturingV40=false;
+  if(!runFsOkV38||gpsDbdCountV40<3||!gpsLastPosOkV40){Serial.printf("GPS DATA: tidak disimpan (%s, %u pesan)\n",why,(unsigned)gpsDbdCountV40);return;}
+  if(!HFS.exists("/g"))HFS.mkdir("/g");
+  File f=HFS.open("/g/dbd.tmp","w");if(!f){Serial.println("GPS DATA: gagal buka file");return;}
+  const uint32_t mg=GPS_DBD_MAGIC_V40;f.write((const uint8_t*)&mg,4);
+  f.write((const uint8_t*)&gpsDbdCountV40,2);f.write((const uint8_t*)&gpsDbdLenV40,2);
+  f.write((const uint8_t*)&gpsLastLatE7V40,4);f.write((const uint8_t*)&gpsLastLonE7V40,4);f.write((const uint8_t*)&gpsLastHgtMmV40,4);
+  const size_t w=f.write(gpsDbdBufV40,gpsDbdLenV40);f.close();
+  if(w!=gpsDbdLenV40){HFS.remove("/g/dbd.tmp");Serial.println("GPS DATA: gagal tulis");return;}
+  HFS.remove("/g/dbd.bin");HFS.rename("/g/dbd.tmp","/g/dbd.bin");
+  Serial.printf("GPS DATA DISIMPAN (%s): %u pesan, %u byte%s\n",why,(unsigned)gpsDbdCountV40,(unsigned)gpsDbdLenV40,gpsDbdOverflowV40?" (sebagian, buffer penuh)":"");
+}
+static void gpsDbdPollStartV40(){
+  gpsDbdLenV40=0;gpsDbdCountV40=0;gpsDbdOverflowV40=false;gpsDbdCapturingV40=true;
+  gpsDbdStartMsV40=millis();gpsDbdLastMsV40=0;
+  sendUbxV30(0x13,0x80,nullptr,0);   // poll UBX-MGA-DBD
+}
+static void gpsDbdSaveNowV40(const char* why){   // POWER OFF: tunggu database selesai dikirim modul (maks 3 s)
+  if(gpsReadyMsAccV40<60000UL||gpsLastByteMillisV32==0||millis()-gpsLastByteMillisV32>2000UL)return;   // belum 1 menit terkunci: data lama tetap dipakai
+  gpsDbdPollStartV40();
+  while(millis()-gpsDbdStartMsV40<3000UL){
+    serviceGps25HzV30();
+    if(gpsDbdCountV40&&millis()-gpsDbdLastMsV40>400UL)break;
+    delay(2);
+  }
+  gpsDbdWriteV40(why);
+}
+static void gpsDbdForgetV40(){if(runFsOkV38&&HFS.exists("/g/dbd.bin"))HFS.remove("/g/dbd.bin");gpsDbdRestorePendV40=false;}
+static void gpsDbdRestoreV40(){
+  File f=HFS.open("/g/dbd.bin","r");if(!f){Serial.println("GPS DATA: belum ada data tersimpan (cold start)");return;}
+  uint32_t mg=0;uint16_t cnt=0,len=0;int32_t la=0,lo=0,hg=0;
+  const bool ok=f.read((uint8_t*)&mg,4)==4&&mg==GPS_DBD_MAGIC_V40&&f.read((uint8_t*)&cnt,2)==2&&f.read((uint8_t*)&len,2)==2&&len<=GPS_DBD_BUF_V40
+          &&f.read((uint8_t*)&la,4)==4&&f.read((uint8_t*)&lo,4)==4&&f.read((uint8_t*)&hg,4)==4&&f.read(gpsDbdBufV40,len)==len;
+  f.close();
+  if(!ok){Serial.println("GPS DATA: file rusak, diabaikan");HFS.remove("/g/dbd.bin");return;}
+  {uint8_t pl[20];memset(pl,0,sizeof(pl));pl[0]=0x01;const int32_t alt=hg/10;const uint32_t acc=5000000UL;   // MGA-INI-POS_LLH, cm, akurasi 50 km
+   memcpy(&pl[4],&la,4);memcpy(&pl[8],&lo,4);memcpy(&pl[12],&alt,4);memcpy(&pl[16],&acc,4);sendUbxV30(0x13,0x40,pl,sizeof(pl));delay(5);}
+  uint16_t pos=0,sent=0;
+  while(pos+2<=len){
+    const uint16_t l=(uint16_t)gpsDbdBufV40[pos]|((uint16_t)gpsDbdBufV40[pos+1]<<8);pos+=2;
+    if(l==0||pos+l>len)break;
+    sendUbxV30(0x13,0x80,&gpsDbdBufV40[pos],l);pos+=l;sent++;
+    delay(4);   // beri waktu modul memproses (tanpa flow control)
+  }
+  Serial.printf("GPS DATA DIKIRIM KE MODUL: posisi terakhir + %u pesan database\n",(unsigned)sent);
+}
+static void serviceGpsDbdV40(){
+  static uint32_t lastMs=0,nextSaveAcc=120000UL;
+  const uint32_t now=millis();
+  if(gpsReadyLatchedV35)gpsReadyMsAccV40+=(lastMs?now-lastMs:0);
+  lastMs=now;
+  if(gpsDbdRestorePendV40&&runFsOkV38&&(int32_t)(now-gpsDbdRestoreAtV40)>=0&&!activeMeasurementV31()){gpsDbdRestorePendV40=false;gpsDbdRestoreV40();}
+  if(gpsDbdCapturingV40){
+    const bool done=(gpsDbdCountV40&&now-gpsDbdLastMsV40>500UL)||now-gpsDbdStartMsV40>5000UL;
+    if(done&&!activeMeasurementV31())gpsDbdWriteV40("BERKALA");   // tulis flash hanya saat tidak sedang run
+    return;
+  }
+  // berkala: pertama setelah GPS terkunci 2 menit, lalu tiap 10 menit (hanya saat tidak sedang run)
+  if(gpsReadyLatchedV35&&gpsReadyMsAccV40>=nextSaveAcc&&!activeMeasurementV31()){nextSaveAcc=gpsReadyMsAccV40+600000UL;gpsDbdPollStartV40();}
+}
 static void serviceGpsLedV40(){
   static int8_t last=-1;
   const int8_t on=(gpsTimingReadyV31()&&!displaySleepingV31)?1:0;
@@ -14646,5 +14740,5 @@ void loop(){
      Serial.printf("ALIVE %lus  layar=%u  sat=%u  fix=%u  bat=%.2fV  heap=%u\n",
        (unsigned long)(nowHb/1000UL),(unsigned)uiTestScreen,(unsigned)gpsSatellitesV30,
        (unsigned)gpsFixTypeV30,batteryVoltageV31,(unsigned)ESP.getFreeHeap());}}
-  serviceGpsScanV40();serviceGps25HzV30();serviceDragCountdownV78();circSpdTrackV70();serviceGnssRateAutoV40();serviceImuRetryV40();serviceGpsReadyLatchV35();serviceGpsLedV40();serviceGpsStaleSpeedV36();serviceGpsRecoveryV32();serviceImuV31();serviceBatteryWarningBeepV31();serviceTelemetryV31();serviceDragV31();serviceCircuitV31();serviceLoggerV31();serviceWifiV31();updateBatteryV31();serviceBatteryProtectionV36();serviceDragFinishFreezeV36();serviceDragReadyUiV33();handleButtonsV31();serviceGpsLockPopupV36();serviceSerialCommandsV31();renderDynamicV31();serviceTopBarOnlyV31();serviceAutoShutdownV31();serviceCircAutosaveV49();serviceRoadRaceV65();serviceAppCmdV50();printGpsDiagnosticV30();delay(1);
+  serviceGpsScanV40();serviceGps25HzV30();serviceDragCountdownV78();circSpdTrackV70();serviceGnssRateAutoV40();serviceImuRetryV40();serviceGpsDbdV40();serviceGpsReadyLatchV35();serviceGpsLedV40();serviceGpsStaleSpeedV36();serviceGpsRecoveryV32();serviceImuV31();serviceBatteryWarningBeepV31();serviceTelemetryV31();serviceDragV31();serviceCircuitV31();serviceLoggerV31();serviceWifiV31();updateBatteryV31();serviceBatteryProtectionV36();serviceDragFinishFreezeV36();serviceDragReadyUiV33();handleButtonsV31();serviceGpsLockPopupV36();serviceSerialCommandsV31();renderDynamicV31();serviceTopBarOnlyV31();serviceAutoShutdownV31();serviceCircAutosaveV49();serviceRoadRaceV65();serviceAppCmdV50();printGpsDiagnosticV30();delay(1);
 }

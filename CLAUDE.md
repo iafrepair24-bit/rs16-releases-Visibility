@@ -83,6 +83,11 @@ Riwayat pengecualian:
   V36.9.86 (perintah pemilik; ikon diperbaiki V36.9.87: baru hidup = silang merah, jam GPS muncul = 3 bar kosong, READY = terisi biru); layar satelit
   belum fix = SEARCHING biru. Menu DRAG/CIRCUIT/LOGGER & SETUP bisa dibuka sebelum READY; START (DRAG setup/READY, CIRCUIT setup/standby,
   LOGGER) sebelum READY = notif "SATELIT NO FIX" 2 s (`startNeedGpsV86()`), tidak mulai. READY = bunyi tit + bar biru terisi.
+- 15 Des 2026 -- perintah pemilik "kerjakan simpan satelit" ("gak perlu micro sd, windbond itu sudah cukup"; "cara menghitung jarak
+  jangan dirubah"), V36.9.88: MGA-DBD (seperti commit 91b725a) dipasang lagi, disimpan di IC flash Winbond (HFS) `/g/dbd.bin`:
+  `gpsUbxTapV40()` menyadap NAV-PVT (posisi terakhir 3D) & MGA-DBD; `serviceGpsDbdV40()` minta & simpan setelah terkunci 2 menit,
+  lalu tiap 10 menit (tidak saat RUNNING); `gpsDbdSaveNowV40()` saat POWER OFF; `gpsConfigureFoundV40()` -> kirim balik posisi
+  (MGA-INI-POS_LLH 50 km) + database; COLD START (`gnssColdStartV36`) membuang file. Mesin [DIKUNCI] & mode pencarian tidak berubah.
 - 7 Des 2026 -- perintah pemilik "kerjakan" (GPS hidup/berkedip tapi layar "CHECK GPS UART"), V36.9.76:
   `serviceGpsRecoveryV32()` mencari ulang modul (`gpsScanBeginV40(0)`) kalau tidak ada byte >= 5 s, atau kalau ada byte
   tapi NAV-PVT tetap tidak ada setelah setelan rate dikirim ulang 1x (dulu: "background scan disabled", tidak pernah
@@ -208,7 +213,7 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   sebelum timer jalan; jarak FINISH hanya bertambah saat motor bergerak. Mesin [DIKUNCI] & data rekaman tidak diubah.
 - Menu AKSELERASI (V36.9.81, perintah pemilik 15 Des 2026 "perbaiki font yang masih tidak jelas dan menunya didalam"): menu
   ACCELERATION & IMU CALIBRATION digambar dengan font firmware (`drawAccelRowsV83`); bitmap lama V24 + tabel penghapus dihapus.
-- IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
+- IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026) + data satelit /g/dbd.bin (V36.9.88): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
 - Aplikasi Android pemilik: "RS16 Race Speed" (proyek APK terpisah, id.rs16.racespeed). Protokol ke alat:
