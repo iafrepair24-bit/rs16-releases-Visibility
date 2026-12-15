@@ -129,7 +129,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
-  Ikon baterai (V36.9.93, perintah pemilik): angka persen kecil di dalam kotak baterai `drawBatteryIconV93()` (bar dihapus),
+  Ikon baterai (V36.9.93, perintah pemilik): angka persen kecil di dalam kotak baterai `drawBatteryIconV93()` (bar dihapus;
+  V36.9.94 angka bitmap 6x9 tebal tanpa anti-alias `batDigitsV93`, "jangan bergerigi"),
   petir kuning saat dicas = PERKIRAAN `batteryChargingV93` (tegangan naik >= 80 mV dalam +-4 s = dicolok, turun >= 80 mV = dicabut).
 - ROAD RACE / CIRCUIT (V36.9.54, perintah pemilik 1 Des 2026), semua di LUAR `serviceCircuitV31()` [DIKUNCI, tidak diubah;
   finish = garis start yang sama, pilihan pemilik]: TRACK "MANUAL START" (OK di standby = garis start di posisi itu, arah dari
