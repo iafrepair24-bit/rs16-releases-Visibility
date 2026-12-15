@@ -186,6 +186,10 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   V36.9.77 (perintah pemilik "beri tampilan beda-beda jangan sama"): tiap DISPLAY SETTING layar sendiri -- SPEED + TIME =
   spidometer `drawDragSpeedoV78()`, DISTANCE + TIME = `drawDragTimerV79()` (stopwatch besar, jarak + bar 30 segmen, kotak waktu range),
   SPEED + DISTANCE = `drawDragDashV79()` (speed & jarak besar, grafik kecepatan langsung dari dTrace), LINTASAN = `drawDragLaneScreenV78()`.
+- Speed/jarak di layar saat motor diam (V36.9.79, perintah pemilik 15 Des 2026 "jika tidak bergerak motor speed dan jarak jangan
+  asal gerak"), TAMPILAN saja: `spdShowV81()` = 0 sampai >= 3 km/h & > 2x sAcc di 2 sampel berturut-turut (kembali 0 < 2 km/h);
+  dipakai DRAG (sebelum start & setelah selesai, `dragLiveKmhV78`), FINISH, CIRCUIT, LOGGER, G-METER. `dragLiveDistV78` = 0
+  sebelum timer jalan; jarak FINISH hanya bertambah saat motor bergerak. Mesin [DIKUNCI] & data rekaman tidak diubah.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".

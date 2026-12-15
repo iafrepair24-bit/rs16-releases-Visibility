@@ -1,4 +1,8 @@
 /*
+  RS16 V36.9.79 (15 Des 2026, perintah pemilik "jika tidak bergerak motor speed dan jarak jangan asal gerak"): TAMPILAN saja
+    (mesin [DIKUNCI] tetap) -- speed di layar = 0 sampai motor benar bergerak (spdShowV81: >= 3 km/h & > 2x sAcc di 2 sampel,
+    kembali 0 < 2 km/h): DRAG (sebelum start & setelah selesai), FINISH, CIRCUIT, LOGGER, G-METER. Jarak DRAG sebelum timer
+    jalan = 0; jarak setelah finish hanya bertambah saat motor benar bergerak.
   RS16 V36.9.78 (15 Des 2026, perintah pemilik "pada mode drag otomatis lurus kecuali circuit", "kerjakan pada 0,06 aturan
     seperti ini, untuk 0,04 lebih berat 0,2 second dari 0,06"): jarak DRAG = garis lurus dari titik start (seperti RaceBox,
     dicek dengan CSV RaceBox 08-12-2026: RUN 2 3,174/17,050/32,482/40,542 vs RaceBox 3,173/17,049/32,481/40,541); rollout
@@ -10999,8 +11003,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.78"
-#define RS16_FW_VERSION_NUM "36.9.78"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.79"
+#define RS16_FW_VERSION_NUM "36.9.79"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -14306,8 +14310,21 @@ static void gaugeArcV78(int16_t cx,int16_t cy,int16_t ro,int16_t ri,float a0,flo
     }
   }
 }
-static float dragLiveDistV78(){return max(0.0f,dragRtV31.rawDistanceM-(dragRolloutEnabled?0.3048f:0));}
-static float dragLiveKmhV78(){return gpsSpeedKmhV30<1.0f?0.0f:gpsSpeedKmhV30;}
+// V36.9.79 (perintah pemilik "jika tidak bergerak motor speed dan jarak jangan asal gerak"): TAMPILAN saja, mesin [DIKUNCI] tetap.
+// Speed tampil hanya kalau motor benar bergerak: >= 3 km/h DAN > 2x akurasi speed GPS (sAcc) di 2 sampel berturut-turut;
+// kembali 0 saat < 2 km/h. Derau GPS saat diam (1-8 km/h dengan sAcc besar) jadi 0.
+static float spdShowV81(){
+  static uint32_t seq=0;static bool mv=false;static uint8_t n=0;
+  if(seq!=gpsPvtSequenceV30){
+    seq=gpsPvtSequenceV30;const float s=gpsSpeedKmhV30;
+    if(mv){if(s<2.0f)mv=false;n=0;}
+    else{n=(s>=3.0f&&s>2.0f*gpsSpeedAccuracyKmhV30)?(uint8_t)(n+1):0;if(n>=2)mv=true;}
+  }
+  return mv?gpsSpeedKmhV30:0.0f;
+}
+// jarak & speed DRAG: sebelum timer jalan jarak 0 dan speed tersaring; saat run berjalan = nilai mesin; setelah selesai speed tersaring
+static float dragLiveDistV78(){return dragRtV31.timingStarted?max(0.0f,dragRtV31.rawDistanceM-(dragRolloutEnabled?0.3048f:0)):0.0f;}
+static float dragLiveKmhV78(){return (dragRtV31.timingStarted&&!dragRtV31.finished)?(gpsSpeedKmhV30<1.0f?0.0f:gpsSpeedKmhV30):spdShowV81();}
 static uint32_t dragLiveMsV78(){return dragRtV31.timingStarted?gpsTowDeltaMsV30(gpsITowMsV30,dragRtV31.startTow):0;}
 // pembanding (BEST atau LAST sesuai COMPARE) untuk teks "BEST 9.874"
 static void dragRefTextV78(char* o,size_t n){
@@ -14603,7 +14620,7 @@ static void drawDragFinishV31(){
   else{if(dragLastRunNoV37)snprintf(v,sizeof(v),"RUN %u",(unsigned)dragLastRunNoV37);else snprintf(v,sizeof(v),"FINISH");drawTextCenteredV31(160,34,v,C_V31_WHITE,2);}
   {char t[16];formatMsV31(dragRtV31.totalMs?dragRtV31.totalMs:0xFFFFFFFFUL,t,sizeof(t));snprintf(v,sizeof(v),"LAST %s",t);drawTextRightV31(310,36,v,C_V31_GRAY,1);}
   // speed LIVE (besar)
-  snprintf(v,sizeof(v),"%.0f",spdDispV36(gpsSpeedKmhV30<0.5f?0.0f:gpsSpeedKmhV30));
+  snprintf(v,sizeof(v),"%.0f",spdDispV36(spdShowV81()));
   const int16_t sw=textWidthV31(v,7);
   drawTextV31(150-sw/2,52,v,C_V31_WHITE,7);
   drawTextV31(150+sw/2+6,86,spdUnitV36(),C_V31_WHITE,2);
@@ -14614,7 +14631,12 @@ static void drawDragFinishV31(){
   if(selectedDragMode==DRAG_0_SPEED_0)snprintf(tgt,sizeof(tgt),"%.0f %s",spdDispV36(speed0TargetV36()),spdUnitV36());
   else if(dragCheckpointsAreSpeedV31())snprintf(tgt,sizeof(tgt),"%.0f %s",spdDispV36(dragFinishSpeedV31()),spdUnitV36());
   else snprintf(tgt,sizeof(tgt),finD>=100.0f?"%.0f m":"%.1f m",finD);
-  const float liveD=dragFinishDistV37+dragPostDistV37;
+  // V36.9.79 jarak setelah finish hanya bertambah saat motor benar bergerak (derau saat parkir tidak ikut)
+  static float postShown=0,postSeen=0;
+  if(dragPostDistV37<postSeen)postShown=postSeen=0;
+  if(spdShowV81()>0.0f)postShown+=dragPostDistV37-postSeen;
+  postSeen=dragPostDistV37;
+  const float liveD=dragFinishDistV37+postShown;
   drawTextV31(10,112,"TARGET",C_V31_BLUE,1);drawTextV31(10,124,tgt,C_V31_WHITE,2);
   drawTextRightV31(310,112,"DISTANCE",C_V31_BLUE,1);snprintf(v,sizeof(v),"%.1f m",liveD);drawTextRightV31(310,124,v,C_V31_WHITE,2);
   drawRoundSelectV36(96,122,128,14,6,C_V31_GRAY);
@@ -15592,7 +15614,7 @@ static void drawCircuitStandbyV31(){
   
   drawHLineV31(14,58,292,C_V31_BLUE);
 
-  char sp[16];snprintf(sp,sizeof(sp),"%.0f",spdDispV36(gpsSpeedKmhV30));
+  char sp[16];snprintf(sp,sizeof(sp),"%.0f",spdDispV36(spdShowV81()));
   drawTextCenteredV31(128,66,sp,C_V31_WHITE,4);drawTextCenteredV31(128,101,spdUnitV36(),C_V31_GRAY,1);
 
   const int16_t x[3]={14,92,170};
@@ -15777,7 +15799,7 @@ static void drawCircuitRunningV31(){
   formatMsV31(elapsed,v,sizeof(v));drawTextV31(6,192,v,C_V31_WHITE,2);
   drawTextV31(116,178,"LAST",C_V31_GRAY,1);formatMsV31(circuitRtV31.lastLapMs?circuitRtV31.lastLapMs:0xFFFFFFFFUL,v,sizeof(v));drawTextV31(116,192,v,C_V31_WHITE,2);
   drawTextV31(220,178,"BEST",C_V31_GRAY,1);formatMsV31(circuitRtV31.bestLapMs,v,sizeof(v));drawTextV31(220,192,v,C_V31_GREEN,2);
-  snprintf(v,sizeof(v),"%.0f %s",spdDispV36(gpsSpeedKmhV30<0.5f?0.0f:gpsSpeedKmhV30),spdUnitV36());drawTextV31(6,222,v,C_V31_TEXT,1);
+  snprintf(v,sizeof(v),"%.0f %s",spdDispV36(spdShowV81()),spdUnitV36());drawTextV31(6,222,v,C_V31_TEXT,1);
   if(circPrevLapMsV65&&circuitRtV31.lapCount>=2){   // lap terakhir vs lap sebelumnya (hijau lebih cepat / merah lebih lambat)
     const int32_t d=(int32_t)circuitRtV31.lastLapMs-(int32_t)circPrevLapMsV65;
     snprintf(v,sizeof(v),"%c%lu.%03lu S",d<=0?'-':'+',(unsigned long)(labs(d)/1000L),(unsigned long)(labs(d)%1000L));drawTextV31(116,222,v,d<=0?C_V31_GREEN:C_V31_RED,1);
@@ -15977,7 +15999,7 @@ static void drawGpsLoggerMenuV31(){
 }
 static void drawLoggerStandbyV31(){
   fillScreen(C_V31_BG);drawTopBarV31();drawTextV31(14,41,"GPS LOGGER",C_V31_WHITE,2);drawHLineV31(14,58,292,C_V31_BLUE);
-  char sp[16];snprintf(sp,sizeof(sp),"%.0f",spdDispV36(gpsSpeedKmhV30));drawTextCenteredV31(128,68,sp,C_V31_WHITE,4);drawTextCenteredV31(128,101,spdUnitV36(),C_V31_GRAY,1);
+  char sp[16];snprintf(sp,sizeof(sp),"%.0f",spdDispV36(spdShowV81()));drawTextCenteredV31(128,68,sp,C_V31_WHITE,4);drawTextCenteredV31(128,101,spdUnitV36(),C_V31_GRAY,1);
   const int16_t x[3]={14,92,170};for(uint8_t i=0;i<3;i++)drawPanelV31(x[i],99,72,37,false);
   drawTextCenteredV31(50,107,"SAT",C_V31_GRAY,1);drawTextCenteredV31(128,107,"HDOP",C_V31_GRAY,1);drawTextCenteredV31(206,107,"RATE",C_V31_GRAY,1);
   char v[16];snprintf(v,sizeof(v),"%u",gpsSatellitesV30?gpsSatellitesV30:gpsSatViewCountV32);drawTextCenteredV31(50,123,v,C_V31_WHITE,1);
@@ -15988,7 +16010,7 @@ static void drawLoggerStandbyV31(){
 }
 static void drawLoggerRecordingV31(){
   fillScreen(C_V31_BG);drawTopBarV31();drawTextV31(14,41,"GPS LOGGER",C_V31_WHITE,2);drawTextRightV31(302,42,"REC",C_V31_RED,1);drawHLineV31(14,58,292,C_V31_BLUE);
-  char sp[16],tm[20],hz[12];snprintf(sp,sizeof(sp),"%.0f",spdDispV36(gpsSpeedKmhV30));formatMsV31(loggerV31.elapsedMs,tm,sizeof(tm));
+  char sp[16],tm[20],hz[12];snprintf(sp,sizeof(sp),"%.0f",spdDispV36(spdShowV81()));formatMsV31(loggerV31.elapsedMs,tm,sizeof(tm));
   // FIX 6 Sep 2026: label rate dulu hardcode "25 Hz" -- salah kalau user pilih 10 Hz di menu GNSS.
   snprintf(hz,sizeof(hz),"%s",gnssRateTextV40());
   drawTextCenteredV31(92,69,sp,C_V31_WHITE,4);drawTextCenteredV31(92,103,spdUnitV36(),C_V31_GRAY,1);
@@ -16062,7 +16084,7 @@ static void drawGmeterV31(){
   drawRingV36(cx+ox,cy+oy,5,0,C_V31_RED);
   char v[16];
   // atas kiri: kecepatan
-  snprintf(v,sizeof(v),"%.0f",spdDispV36(gpsSpeedKmhV30));drawTextV31(10,38,v,C_V31_WHITE,3);
+  snprintf(v,sizeof(v),"%.0f",spdDispV36(spdShowV81()));drawTextV31(10,38,v,C_V31_WHITE,3);
   drawTextV31(10+textWidthV31(v,3)+4,52,spdUnitV36(),C_V31_GRAY,1);
   // atas kanan: G total
   drawTextRightV31(312,36,"G TOTAL",C_V31_GRAY,1);
@@ -16180,7 +16202,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.78");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.79");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
