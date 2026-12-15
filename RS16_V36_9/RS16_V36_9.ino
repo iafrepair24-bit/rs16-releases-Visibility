@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.93 (15 Des 2026, perintah pemilik): ikon baterai = angka persen kecil di dalam kotak baterai (dulu bar) +
+    petir kuning saat dicas (perkiraan dari lonjakan tegangan baterai, IP5306 tidak memberi sinyal charger). Cara hitung tidak berubah.
   RS16 V36.9.92 (15 Des 2026, perintah pemilik "kerjakan", mati ringan): setelah YES / AUTO SHUTDOWN alat tidur dalam & bangun
     sendiri tiap 20 s (radio WiFi 0,3 s, layar gelap) supaya IP5306 tidak memutus listrik -> charger dicolok = tetap mati,
     tahan POWER = langsung nyala tanpa kedip putih. GPS ditidurkan (UBX-RXM-PMREQ backup). Boot dari mati total kembali harus
@@ -6627,6 +6629,9 @@ static void buzzerPlayV31(uint16_t hz,uint16_t ms){ tone(BUZZER_PIN_V31,hz,ms); 
 #define BATTERY_ADC_PIN_V31 36  // dikoreksi dari 14 -- itu net ICM_AUX_CS, bukan BAT_SENSE. BAT_SENSE asli = GPIO36.
 static bool batteryValidV31=false;
 static float batteryVoltageV31=0.0f;
+// V36.9.93 (perintah pemilik "jika dicas berikan logo petir"): IP5306 tidak memberi sinyal charger ke ESP32 -> PERKIRAAN dari
+// tegangan baterai: naik >= 80 mV dalam +-4 s = charger dicolok (arus cas menaikkan tegangan), turun >= 80 mV = dicabut.
+static bool batteryChargingV93=false;static float batRawV93[4];static uint8_t batRawNV93=0;
 static uint8_t batteryPercentV31=0;
 static uint32_t batteryLastMsV31=0;
 static bool batteryWarnedV31=false;
@@ -6650,7 +6655,11 @@ static void updateBatteryV31(bool force=false){
   uint32_t now=millis(); if(!force&&now-batteryLastMsV31<1000)return; batteryLastMsV31=now;
   analogRead(BATTERY_ADC_PIN_V31); delayMicroseconds(300); uint32_t sum=0; const uint8_t N=20;
   for(uint8_t i=0;i<N;i++){sum+=analogReadMilliVolts(BATTERY_ADC_PIN_V31);delayMicroseconds(150);} float v=(sum/(float)N)*0.002f;
-  if(v>=2.7f&&v<=4.5f){ batteryVoltageV31=batteryValidV31?(batteryVoltageV31*0.8f+v*0.2f):v; batteryValidV31=true;
+  if(v>=2.7f&&v<=4.5f){
+    if(batRawNV93>=4){float mn=batRawV93[0],mx=batRawV93[0];for(uint8_t i=1;i<4;i++){mn=min(mn,batRawV93[i]);mx=max(mx,batRawV93[i]);}
+      if(v-mn>=0.08f)batteryChargingV93=true;else if(mx-v>=0.08f)batteryChargingV93=false;}
+    batRawV93[batRawNV93%4]=v;if(batRawNV93<200)batRawNV93++;
+    batteryVoltageV31=batteryValidV31?(batteryVoltageV31*0.8f+v*0.2f):v; batteryValidV31=true;
     batteryPercentV31=batteryPercentFromMvV31((uint16_t)(batteryVoltageV31*1000.0f+0.5f));
     if(batteryPercentV31<=5&&!batteryWarnedV31&&soundLowBatteryV31){batteryWarnedV31=true;startBatteryWarningBeepV31();} if(batteryPercentV31>8)batteryWarnedV31=false;
     // V36.1 hitung kondisi kritis (butuh beberapa pembacaan berturut-turut biar tidak salah trigger)
@@ -6905,20 +6914,28 @@ static void drawSatIconV36(){
   }
 }
 
+// V36.9.93 (perintah pemilik): ikon baterai = angka persen kecil di dalam kotak baterai (dulu bar), petir kuning saat dicas.
+static const uint8_t BOLT_V93[8]={0x06,0x0C,0x18,0x1F,0x06,0x0C,0x18,0x10};   // petir 5x8 (bit4 = kolom kiri)
+static void drawBatteryIconV93(){
+  fillRect(2,6,41,17,C_V31_BG);
+  const bool low=batteryValidV31&&batteryPercentV31<=5;const uint16_t edge=low?C_V31_RED:C_V31_GRAY;
+  drawRectV31(4,8,35,13,edge);fillRect(39,11,2,7,edge);
+  if(!batteryValidV31){drawTextCenteredV31(21,11,"--",C_V31_GRAY,1);return;}
+  char t[5];snprintf(t,sizeof(t),"%u",(unsigned)batteryPercentV31);
+  const uint16_t c=low?C_V31_RED:C_V31_WHITE;const int16_t tw=textWidthV31(t,1);
+  if(batteryChargingV93){
+    const int16_t x0=21-(tw+7)/2;
+    for(uint8_t r=0;r<8;r++)for(uint8_t b=0;b<5;b++)if(BOLT_V93[r]&(0x10>>b))fillRect(x0+b,10+r,1,1,0xFE60);
+    drawTextV31(x0+7,11,t,c,1);
+  } else drawTextV31(21-tw/2,11,t,c,1);
+}
 static void drawTopBarStatusOnlyV32(){
   // IMPORTANT: do not touch x=78..197. V29 RS16 logo stays exactly as bitmap.
   fillRect(0,0,78,29,C_V31_BG);
   fillRect(198,0,64,29,C_V31_BG);
   fillRect(267,0,53,29,C_V31_BG);
 
-  // Battery
-  drawRectV31(10,8,26,12,C_V31_GRAY);
-  fillRect(36,11,2,6,C_V31_GRAY);
-  if(batteryValidV31){
-    uint8_t w=(uint8_t)((batteryPercentV31*20UL)/100UL);
-    if(w>20)w=20;
-    if(w)fillRect(13,11,w,6,batteryPercentV31<=5?C_V31_RED:C_V31_WHITE);
-  }
+  drawBatteryIconV93();
   // Exact V29 Wi-Fi shape; status changes brightness only.
   drawWifiIconV34(wifiUserEnabledV31);
 
@@ -6940,14 +6957,7 @@ static void drawTopBarStatusOnlyV32(){
 void drawTopBarV31(){
   fillRect(0,0,320,31,C_V31_BG);
 
-  // Battery icon in V29 position.
-  drawRectV31(10,8,26,12,C_V31_GRAY);
-  fillRect(36,11,2,6,C_V31_GRAY);
-  if(batteryValidV31){
-    uint8_t w=(uint8_t)((batteryPercentV31*20UL)/100UL);
-    if(w>20)w=20;
-    if(w)fillRect(13,11,w,6,batteryPercentV31<=5?C_V31_RED:C_V31_WHITE);
-  }
+  drawBatteryIconV93();
   // Exact V29 Wi-Fi shape; status changes brightness only.
   drawWifiIconV34(wifiUserEnabledV31);
 
@@ -8513,8 +8523,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.92"
-#define RS16_FW_VERSION_NUM "36.9.92"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.93"
+#define RS16_FW_VERSION_NUM "36.9.93"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -13784,7 +13794,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.92");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.93");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
