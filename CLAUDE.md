@@ -195,8 +195,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   spidometer `drawDragSpeedoV78()`, DISTANCE + TIME = `drawDragTimerV79()` (stopwatch besar, jarak + bar 30 segmen, kotak waktu range),
   SPEED + DISTANCE = `drawDragDashV79()` (speed & jarak besar, grafik kecepatan langsung dari dTrace), LINTASAN = `drawDragLaneScreenV78()`.
 - Speed/jarak di layar saat motor diam (V36.9.79, perintah pemilik 15 Des 2026 "jika tidak bergerak motor speed dan jarak jangan
-  asal gerak"), TAMPILAN saja: `spdShowV81()`; aturan sejak V36.9.83 (perintah pemilik "seperti racebox", pilihan "AB"):
-  tampil apa adanya >= 1 km/h (tanpa syarat sAcc), kembali 0 kalau < 1 km/h lebih dari 1 s; angka speed layar DRAG & FINISH
+  asal gerak"), TAMPILAN saja: `spdShowV81()`; aturan sejak V36.9.84 (perintah pemilik "seperti racebox", pilihan "XZ"):
+  tampil apa adanya hanya kalau fix 3D sah & sAcc <= 2 km/h & >= 1 km/h, selain itu langsung 0.0; angka speed layar DRAG & FINISH
   satu desimal di bawah 100 (`spdTxtV84()`); jarum spidometer halus `spdNeedleV84()`,
   layar DRAG berjalan tiap 50 ms;
   dipakai DRAG (sebelum start & setelah selesai, `dragLiveKmhV78`), FINISH, CIRCUIT, LOGGER, G-METER. `dragLiveDistV78` = 0
