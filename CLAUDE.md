@@ -59,6 +59,14 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
   - 25 HZ (0,04 s) = aturan 15 HZ + 0,2 s (`DRAG_25HZ_EXTRA_MS_V80`, stopwatch mulai 200 ms sebelum titik 1 ft); gaya Qstarz
     V36.9.16 (`dragQzStartTowV52`) dihapus. CIRCUIT tetap jarak sepanjang jalan.
   Isi `serviceDragV31()` V36.9.78 menjadi acuan baru dan DIKUNCI (fungsi terkunci lain tetap identik dengan f10f59a).
+- Perubahan resmi 15 Des 2026 (pemilik memilih "E": run palsu saat alat diam), V36.9.80, di `serviceDragV31()`: titik start
+  (1 ft, atau 1 km/h kalau rollout OFF) dihitung seperti V36.9.78 lalu DITAHAN sebagai calon (`dragPendV82`/`dragPendTowV82`);
+  timer resmi jalan saat `dragMoveConfirmV82()` = IMU merasakan gerak dalam 1,5 s terakhir (`imuMotionUpdateV82()` di
+  `serviceImuV31`: akselerasi/gyro low-pass 0,2 s vs dasar diam 2 s, > 0,06 g atau > 8 dps, tidak tergantung arah pasang);
+  waktu start = calon (hasil tidak berubah walau IMU telat). 2 s setelah calon tanpa gerak IMU = derau GPS, dibuang (kembali diam).
+  IMU tidak terbaca -> cadangan: sAcc <= 1 km/h & satelit (numSV) >= 6. Riwayat posisi jadi 32 sampel.
+  Dites simulasi CSV RaceBox RUN 2: IMU gerak/telat/tanpa IMU = 3,173/17,050/32,482/40,542; IMU diam = tidak start.
+  Pilihan D (buang lonjakan kecepatan di tengah run) TIDAK dikerjakan. Isi `serviceDragV31()` V36.9.80 menjadi acuan baru dan DIKUNCI.
 
 Riwayat pengecualian:
 - 24 Nov 2026 — mode cari satelit 1 Hz (`serviceGpsSearchModeV40()`) sempat diizinkan, lalu DICABUT pemilik di hari yang sama
