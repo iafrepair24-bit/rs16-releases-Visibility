@@ -124,14 +124,16 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   selain hardware" -> "kerjakan"): MATI RINGAN -- setelah YES / AUTO SHUTDOWN ESP32 deep sleep + bangun timer tiap 20 s
   (`softOffKeepV92()`: radio WiFi STA 0,3 s = beban +-100 mA) supaya IP5306 tidak memutus listrik; charger = tetap tidur, tahan
   POWER = nyala tanpa kedip. GPS tidur cadangan `gpsBackupV92()` (UBX-RXM-PMREQ, pin TX dikunci HIGH, `gpsUnholdV92()` saat nyala).
-  Boot POWERON/BROWNOUT tanpa POWER & BATTERY CRITICAL = deep sleep tanpa penjaga (mati total). V36.9.91 "POWERON langsung nyala" dibatalkan.
+  BROWNOUT tanpa POWER & BATTERY CRITICAL = deep sleep tanpa penjaga (mati total). V36.9.91 "POWERON langsung nyala" dibatalkan.
+  V36.9.95 (pilihan pemilik "A": jalur tombol POWER -> KEY IP5306 diputus di PCB, karena tekan 2x = IP5306 memutus listrik):
+  boot POWERON tanpa POWER (charger dari mati total) = `detectAndConfigureGpsV32()` + `gpsBackupV92()` lalu MATI RINGAN.
   Restart software / OTA normal. SYSTEM INFO baris 1 = alasan boot (diagnosa).
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
-  Ikon baterai (V36.9.93, perintah pemilik): angka persen kecil di dalam kotak baterai `drawBatteryIconV93()` (bar dihapus;
-  V36.9.94 angka bitmap 6x9 tebal tanpa anti-alias `batDigitsV93`, "jangan bergerigi"),
-  petir kuning saat dicas = PERKIRAAN `batteryChargingV93` (tegangan naik >= 80 mV dalam +-4 s = dicolok, turun >= 80 mV = dicabut).
+  Ikon baterai `drawBatteryIconV93()`: bar seperti semula (V36.9.95, perintah pemilik "kembalikan saja cukup petir jika cas";
+  angka persen V36.9.93/94 dihapus) + petir BIRU (pemilik: warna hanya putih & biru) saat dicas = PERKIRAAN `batteryChargingV93` (tegangan naik >= 80 mV dalam
+  +-4 s = dicolok, turun >= 80 mV = dicabut).
 - ROAD RACE / CIRCUIT (V36.9.54, perintah pemilik 1 Des 2026), semua di LUAR `serviceCircuitV31()` [DIKUNCI, tidak diubah;
   finish = garis start yang sama, pilihan pemilik]: TRACK "MANUAL START" (OK di standby = garis start di posisi itu, arah dari
   jalan pertama >= 5 km/h, lap 1 dari mulai bergerak), SETUP "TARGET LAPS" (OFF/1..30, NVS "clap", final lap = selesai otomatis

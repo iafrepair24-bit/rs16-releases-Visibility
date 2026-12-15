@@ -1,4 +1,8 @@
 /*
+  RS16 V36.9.95 (15 Des 2026, perintah pemilik "batrai kembalikan saja cukup petir jika cas"): ikon baterai bar seperti semula,
+    petir BIRU di tengah kotak saat dicas (hanya putih & biru); angka persen V36.9.93/94 dihapus. Pilihan pemilik "A" (jalur
+    tombol POWER ke KEY IP5306 diputus di PCB supaya tekan 2x tidak mematikan): boot dari mati total tanpa POWER (charger) = GPS
+    dicari & ditidurkan lalu MATI RINGAN, jadi tahan POWER tetap menyalakan setelah charger dicabut.
   RS16 V36.9.94 (15 Des 2026, perintah pemilik "font yang jelas jangan bergerigi"): angka persen di ikon baterai digambar dari
     bitmap 6x9 tebal tanpa anti-alias (`batDigitsV93`). Tampilan saja.
   RS16 V36.9.93 (15 Des 2026, perintah pemilik): ikon baterai = angka persen kecil di dalam kotak baterai (dulu bar) +
@@ -6916,26 +6920,21 @@ static void drawSatIconV36(){
   }
 }
 
-// V36.9.93 (perintah pemilik): ikon baterai = angka persen kecil di dalam kotak baterai (dulu bar), petir kuning saat dicas.
-// V36.9.94 (perintah pemilik "font yang jelas jangan bergerigi"): angka digambar dari bitmap 6x9 tebal tanpa anti-alias.
+// V36.9.95 (perintah pemilik "batrai kembalikan saja cukup petir jika cas"): ikon baterai bar seperti semula (V36.9.92),
+// saat dicas ada petir BIRU bergaris hitam di tengah kotak baterai (angka persen V36.9.93/94 dihapus; pemilik: hanya putih & biru).
 static const uint8_t BOLT_V93[8]={0x06,0x0C,0x18,0x1F,0x06,0x0C,0x18,0x10};   // petir 5x8 (bit4 = kolom kiri)
-static const uint8_t BATDIG_V93[11][9]={{0x1E,0x33,0x33,0x33,0x33,0x33,0x33,0x33,0x1E},{0x0C,0x1C,0x3C,0x0C,0x0C,0x0C,0x0C,0x0C,0x3F},{0x1E,0x33,0x03,0x06,0x0C,0x18,0x30,0x30,0x3F},{0x1E,0x33,0x03,0x0E,0x03,0x03,0x03,0x33,0x1E},{0x06,0x0E,0x1E,0x36,0x36,0x3F,0x06,0x06,0x06},{0x3F,0x30,0x30,0x3E,0x03,0x03,0x03,0x33,0x1E},{0x1E,0x30,0x30,0x3E,0x33,0x33,0x33,0x33,0x1E},{0x3F,0x03,0x03,0x06,0x06,0x0C,0x0C,0x0C,0x0C},{0x1E,0x33,0x33,0x1E,0x33,0x33,0x33,0x33,0x1E},{0x1E,0x33,0x33,0x33,0x1F,0x03,0x03,0x03,0x1E},{0x00,0x00,0x00,0x00,0x3F,0x00,0x00,0x00,0x00}};   // angka 6x9 (0-9, '-')
-static void batDigitsV93(int16_t x,int16_t y,const char* t,uint16_t c){   // tiap huruf 6 px + jarak 1 px
-  for(;*t;t++,x+=7){const uint8_t* g=BATDIG_V93[*t=='-'?10:(*t-'0')];
-    for(uint8_t r=0;r<9;r++)for(uint8_t b=0;b<6;b++)if(g[r]&(0x20>>b))fillRect(x+b,y+r,1,1,c);}
-}
 static void drawBatteryIconV93(){
   fillRect(2,6,41,17,C_V31_BG);
-  const bool low=batteryValidV31&&batteryPercentV31<=5;const uint16_t edge=low?C_V31_RED:C_V31_GRAY;
-  drawRectV31(4,8,35,13,edge);fillRect(39,11,2,7,edge);
-  char t[5];if(batteryValidV31)snprintf(t,sizeof(t),"%u",(unsigned)batteryPercentV31);else strcpy(t,"--");
-  const uint16_t c=!batteryValidV31?C_V31_GRAY:(low?C_V31_RED:C_V31_WHITE);
-  const int16_t tw=(int16_t)strlen(t)*7-1;
-  if(batteryValidV31&&batteryChargingV93){
-    const int16_t x0=21-(tw+7)/2;
-    for(uint8_t r=0;r<8;r++)for(uint8_t b=0;b<5;b++)if(BOLT_V93[r]&(0x10>>b))fillRect(x0+b,10+r,1,1,0xFE60);
-    batDigitsV93(x0+7,10,t,c);
-  } else batDigitsV93(21-tw/2,10,t,c);
+  drawRectV31(10,8,26,12,C_V31_GRAY);
+  fillRect(36,11,2,6,C_V31_GRAY);
+  if(!batteryValidV31)return;
+  uint8_t w=(uint8_t)((batteryPercentV31*20UL)/100UL);
+  if(w>20)w=20;
+  if(w)fillRect(13,11,w,6,batteryPercentV31<=5?C_V31_RED:C_V31_WHITE);
+  if(!batteryChargingV93)return;
+  for(int8_t dy=-1;dy<=1;dy++)for(int8_t dx=-1;dx<=1;dx++)   // garis hitam supaya petir terlihat di atas bar putih
+    for(uint8_t r=0;r<8;r++)for(uint8_t b=0;b<5;b++)if(BOLT_V93[r]&(0x10>>b))fillRect(21+b+dx,10+r+dy,1,1,C_V31_BG);
+  for(uint8_t r=0;r<8;r++)for(uint8_t b=0;b<5;b++)if(BOLT_V93[r]&(0x10>>b))fillRect(21+b,10+r,1,1,C_V31_BLUE);
 }
 static void drawTopBarStatusOnlyV32(){
   // IMPORTANT: do not touch x=78..197. V29 RS16 logo stays exactly as bitmap.
@@ -8531,8 +8530,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.94"
-#define RS16_FW_VERSION_NUM "36.9.94"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.95"
+#define RS16_FW_VERSION_NUM "36.9.95"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -10922,6 +10921,8 @@ static void deepSleepNowV53(bool keep){
 // tombol lain = tidur lagi, layar tetap gelap. Restart software / OTA tetap menyala normal.
 // Boot dari mati total (POWERON, charger / POWER IP5306) juga harus POWER ditahan (V36.9.91 "langsung nyala" dibatalkan pemilik
 // "kalo dicharger ya tetap charger"); sejak V36.9.92 mati total jarang terjadi (mati ringan, lihat SOFTOFF_KEEP_US_V92).
+// V36.9.95 (pilihan pemilik "A": jalur tombol POWER -> KEY IP5306 diputus agar tekan 2x tidak mematikan): boot POWERON tanpa
+// POWER = GPS dicari lalu ditidurkan, alat masuk MATI RINGAN (bukan mati total) -> setelah charger dicabut tahan POWER tetap menyalakan.
 static uint8_t bootRstV53=0;static bool bootBtnV53=false;   // ditampilkan di SYSTEM INFO (diagnosa)
 static bool sleepAgainV53(bool pcfOk){
   const esp_reset_reason_t rr=esp_reset_reason();bootRstV53=(uint8_t)rr;
@@ -13802,7 +13803,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.94");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.95");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -14668,7 +14669,9 @@ void setup(){
   // UART yang belum aktif dan hilang diam-diam. Sekarang setting user diterapkan di
   // configureMg90225HzV30() yang dipanggil dari detectAndConfigureGpsV32() (UART sudah hidup).
   prefsV31.begin("rs16v31",false);BOOTMARK_V36("09 NVS/preferences terbuka");
-  if(sleepAgainV53(pcfErr==0)){Serial.printf("BOOT> reset=%u tanpa POWER ditahan (charger / tombol lain) -> tetap mati\n",(unsigned)bootRstV53);deepSleepNowV53(bootRstV53==ESP_RST_DEEPSLEEP);}
+  if(sleepAgainV53(pcfErr==0)){Serial.printf("BOOT> reset=%u tanpa POWER ditahan (charger / tombol lain) -> tetap mati\n",(unsigned)bootRstV53);
+    if(bootRstV53==ESP_RST_POWERON){detectAndConfigureGpsV32();gpsBackupV92();}   // V36.9.95: dari mati total -> mati ringan
+    deepSleepNowV53(bootRstV53==ESP_RST_DEEPSLEEP||bootRstV53==ESP_RST_POWERON);}
   gpsUnholdV92();   // V36.9.92: alat menyala -> pin TX GPS dilepas dari kunci (GPS bangun saat dicari)
   Serial.printf("BOOT> 09b reset=%u POWER=%s\n",(unsigned)bootRstV53,bootBtnV53?"DITAHAN":"-");
   loadSettingsV31();loadCompareV36();BOOTMARK_V36("10 setting dimuat");
