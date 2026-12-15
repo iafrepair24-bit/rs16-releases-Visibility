@@ -1,4 +1,6 @@
 /*
+  RS16 V36.9.91 (15 Des 2026, perintah pemilik): nyala dari mati total = sekali tekan/tahan POWER langsung opening (dulu harus
+    tekan 2x; konsekuensi: charger dicolok saat mati total juga menyalakan alat). Layar mati = "SEE YOU NEXT TIME" (dulu POWER OFF).
   RS16 V36.9.90 (15 Des 2026, perintah pemilik "kerjakan max"): MAX di layar DRAG (READY/hitung mundur) = 0 sampai timer jalan
     (`dragShowMaxV90()`); dulu ikut derau GPS saat diam (1-8 KPH). Tampilan saja, mesin [DIKUNCI] & rekaman tidak berubah.
   RS16 V36.9.89 (15 Des 2026, perintah pemilik): tombol POWER -- tekan singkat tidak lagi mematikan layar (mode itu menguras baterai,
@@ -8507,8 +8509,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.90"
-#define RS16_FW_VERSION_NUM "36.9.90"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.91"
+#define RS16_FW_VERSION_NUM "36.9.91"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -10866,13 +10868,15 @@ static void deepSleepNowV53(){
   esp_deep_sleep_start();
 }
 // V36.9.20-23 (perintah pemilik): alat NYALA hanya dengan tombol POWER (seperti alat normal), MATI hanya dengan POWER.
-// Boot karena listrik masuk (charger / POWER IP5306: POWERON, BROWNOUT) atau bangun deep sleep (PCF_INT = tombol apa saja)
-// hanya lanjut kalau POWER DITAHAN (dicek sampai 0,4 s). Charger dicolok / tombol lain = tidur lagi, layar tetap gelap.
-// Restart software / OTA tetap menyala normal. (V36.9.22: jejak PCF_INT & pengaman "2x boot" dihapus.)
+// Bangun deep sleep (PCF_INT = tombol apa saja) atau BROWNOUT hanya lanjut kalau POWER DITAHAN (dicek sampai 0,4 s);
+// tombol lain = tidur lagi, layar tetap gelap. Restart software / OTA tetap menyala normal.
+// V36.9.91 (perintah pemilik "tekan dan tahan menghidupkan"): nyala dari MATI TOTAL (POWERON: IP5306 baru menyalakan listrik,
+// biasanya saat POWER dilepas) langsung lanjut tanpa cek tombol -- dulu harus tekan 2x. Akibatnya charger dicolok saat alat
+// mati total juga menyalakan alat (IP5306 tidak memberi sinyal charger ke ESP32).
 static uint8_t bootRstV53=0;static bool bootBtnV53=false;   // ditampilkan di SYSTEM INFO (diagnosa)
 static bool sleepAgainV53(bool pcfOk){
   const esp_reset_reason_t rr=esp_reset_reason();bootRstV53=(uint8_t)rr;
-  if(!pcfOk||(rr!=ESP_RST_POWERON&&rr!=ESP_RST_BROWNOUT&&rr!=ESP_RST_DEEPSLEEP))return false;
+  if(!pcfOk||(rr!=ESP_RST_BROWNOUT&&rr!=ESP_RST_DEEPSLEEP))return false;
   const uint32_t t0=millis();
   do{pcfRefreshV36();if(buttonRawV36(5)==LOW){   // POWER ditahan -> diabaikan sampai dilepas (tidak terbaca LONG = power off)
       buttonLastRaw[5]=LOW;buttonStable[5]=LOW;buttonChangedAt[5]=millis();buttonLongSent[5]=true;bootBtnV53=true;return false;}
@@ -10886,7 +10890,7 @@ static void powerIconV89(int16_t cx,int16_t cy,int16_t r,int16_t t,uint16_t c){ 
   for(int16_t a=40;a<=320;a+=2){const float k=a*0.0174533f;fillRect(cx-t/2+(int16_t)lroundf(sinf(k)*r),cy-t/2-(int16_t)lroundf(cosf(k)*r),t,t,c);}
   fillRect(cx-t/2,cy-r-t/2-1,t,r+1,c);
 }
-static void powerOffBarV89(uint8_t pct,const char* msg){
+static void powerOffBarV89(uint8_t pct,const char* msg){   // msg "" = baris pesan kosong
   fillRect(0,166,320,22,C_V31_BG);drawTextCenteredV31(160,172,msg,C_V31_GRAY,1);
   fillRoundV55(70,194,180,8,4,RGB_LUX(24,30,44));
   const int16_t w=(int16_t)(180*(uint16_t)pct/100);if(w>=8)fillRoundV55(70,194,w,8,4,C_V31_BLUE);
@@ -10895,7 +10899,8 @@ static void drawPowerOffV89(){
   fillScreen(C_V31_BG);
   fillRoundV55(114,28,92,92,46,RGB_LUX(10,34,74));fillRoundV55(120,34,80,80,40,RGB_LUX(4,10,22));
   powerIconV89(160,75,22,5,C_V31_BLUE);
-  drawTextCenteredV31(160,138,"POWER OFF",C_V31_WHITE,3);
+  {const char* t="SEE YOU NEXT TIME";   // V36.9.91 (perintah pemilik): dulu "POWER OFF"
+   drawTextCenteredV31(160,textWidthV31(t,3)<=304?138:142,t,C_V31_WHITE,textWidthV31(t,3)<=304?3:2);}
   drawTextCenteredV31(160,216,"RS16 RACING SPEED - DATA TIMER",C_V31_DARK,1);
 }
 static void powerOffV36(const char* reason){
@@ -10907,7 +10912,7 @@ static void powerOffV36(const char* reason){
   drawPowerOffV89();powerOffBarV89(0,"MENYIMPAN DATA...");
   gpsDbdSaveNowV40("POWER OFF");   // V36.9.88: simpan data satelit supaya kunci berikutnya cepat
   if(soundFinishV31)buzzerPlayV31(1000,200);
-  const char* bye=strcmp(reason,"POWER BUTTON")?reason:"SAMPAI JUMPA";   // AUTO SHUTDOWN / BATTERY CRITICAL tetap tampil
+  const char* bye=strcmp(reason,"POWER BUTTON")?reason:"";   // AUTO SHUTDOWN / BATTERY CRITICAL tetap tampil
   for(uint8_t p=10;p<=100;p+=10){powerOffBarV89(p,bye);delay(120);}   // 1,2 s seperti dulu
   setBacklightV36(false);   // V36.9.19: lampu latar padam DULU, baru DISPLAY OFF (urutan terbalik = kilat putih)
   lcdCommand(0x28);
@@ -13746,7 +13751,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.90");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.91");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}

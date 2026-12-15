@@ -120,6 +120,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   NYALA hanya dengan menahan POWER (`sleepAgainV53()`: boot POWERON/BROWNOUT/DEEPSLEEP tanpa POWER ditahan -> `deepSleepNowV53()`),
   MATI hanya dengan POWER (tahan 2 s -> YES). V36.9.89 (perintah pemilik 15 Des 2026): POWER singkat tidak apa-apa (mode layar mati
   dihapus karena menguras baterai); popup YES/NO baru (pilihan aktif biru) & layar POWER OFF baru (simbol power + bar proses).
+  V36.9.91 (perintah pemilik "tekan dan tahan menghidupkan"): boot POWERON (mati total, IP5306 menyalakan listrik saat POWER
+  dilepas) langsung menyala tanpa cek tombol -> charger dicolok saat mati total ikut menyalakan alat (aturan V36.9.20 gugur untuk
+  kasus ini); bangun deep sleep / BROWNOUT tetap harus POWER ditahan. Layar mati bertuliskan "SEE YOU NEXT TIME".
   Restart software / OTA normal. SYSTEM INFO baris 1 = alasan boot (diagnosa).
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
