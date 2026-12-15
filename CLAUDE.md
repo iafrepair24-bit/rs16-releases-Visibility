@@ -48,6 +48,17 @@ Yang dikunci (nama fungsi/konstanta, ditandai `[DIKUNCI]` di kode):
   pelan + 0,5 km/h) sampai benar-benar digas; rollout 1 ft, jarak & waktu dihitung ulang dari titik itu. Percobaan yang dipindah lalu
   diam >= 0,5 s = hasil terakhir tampil lagi (`dragShowRestoreV40`, sama seperti STOP sebelum checkpoint 1). Start bersih dari diam
   dan 25 HZ tidak berubah (dites simulasi: identik). Isi `serviceDragV31()` V36.9.69 menjadi acuan baru dan DIKUNCI.
+- Perubahan resmi 15 Des 2026 (perintah pemilik "pada mode drag otomatis lurus kecuali circuit", "kerjakan pada 0,06 aturan
+  seperti ini, untuk 0,04 lebih berat 0,2 second dari 0,06"), V36.9.78, di `serviceDragV31()`:
+  - Jarak DRAG = GARIS LURUS dari titik start (posisi sampel sebelum gerak, `dragLineAnchorV80`/`dragLineDistV80`, WGS84,
+    tidak pernah turun), seperti RaceBox. Rollout 1 ft & checkpoint/finish memakai jarak ini (diinterpolasi). Gerak tetap
+    dideteksi dari kecepatan Doppler (>= 1 km/h dari diam), aturan STOP & aturan jalan pelan V36.9.69 tetap.
+    Dites dengan CSV RaceBox 08-12-2026 RUN 2: 3,173/17,050/32,482/40,542 vs RaceBox 3,173/17,049/32,481/40,541.
+  - Posisi 8 sampel terakhir disimpan per iTOW (`dragPosPushV80` di awal `serviceDragV31`) karena run baru dari layar FINISH
+    memutar ulang sampel lama ([DIKUNCI] `serviceDragFinishFreezeV36` tidak diubah).
+  - 25 HZ (0,04 s) = aturan 15 HZ + 0,2 s (`DRAG_25HZ_EXTRA_MS_V80`, stopwatch mulai 200 ms sebelum titik 1 ft); gaya Qstarz
+    V36.9.16 (`dragQzStartTowV52`) dihapus. CIRCUIT tetap jarak sepanjang jalan.
+  Isi `serviceDragV31()` V36.9.78 menjadi acuan baru dan DIKUNCI (fungsi terkunci lain tetap identik dengan f10f59a).
 
 Riwayat pengecualian:
 - 24 Nov 2026 — mode cari satelit 1 Hz (`serviceGpsSearchModeV40()`) sempat diizinkan, lalu DICABUT pemilik di hari yang sama
