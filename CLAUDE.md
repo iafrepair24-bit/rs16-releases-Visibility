@@ -198,6 +198,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   asal gerak"), TAMPILAN saja: `spdShowV81()` = 0 sampai >= 3 km/h & > 2x sAcc di 2 sampel berturut-turut (kembali 0 < 2 km/h);
   dipakai DRAG (sebelum start & setelah selesai, `dragLiveKmhV78`), FINISH, CIRCUIT, LOGGER, G-METER. `dragLiveDistV78` = 0
   sebelum timer jalan; jarak FINISH hanya bertambah saat motor bergerak. Mesin [DIKUNCI] & data rekaman tidak diubah.
+- Menu AKSELERASI (V36.9.81, perintah pemilik 15 Des 2026 "perbaiki font yang masih tidak jelas dan menunya didalam"): menu
+  ACCELERATION & IMU CALIBRATION digambar dengan font firmware (`drawAccelRowsV83`); bitmap lama V24 + tabel penghapus dihapus.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026): /h DRAG, /c CIRCUIT,
   littlefs di `RS16_V36_9/src/rlfs`. Flash internal (LittleFS) hanya cadangan kalau U7 tidak terbaca.
 - Build: board ESP32 Dev Module, Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)".
