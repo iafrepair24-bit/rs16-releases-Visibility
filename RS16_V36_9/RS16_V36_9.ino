@@ -1,4 +1,7 @@
 /*
+  RS16 V36.9.89 (15 Des 2026, perintah pemilik): tombol POWER -- tekan singkat tidak lagi mematikan layar (mode itu menguras baterai,
+    alat & GPS tetap hidup, auto shutdown tidak jalan); tahan = MATIKAN ALAT? YES/NO tampilan baru (pilihan aktif biru, YES tidak
+    merah); layar POWER OFF baru (simbol power, bar proses, "SAMPAI JUMPA"). Cara hitung tidak berubah.
   RS16 V36.9.88 (15 Des 2026, perintah pemilik "kerjakan simpan satelit"): data satelit modul GPS (UBX-MGA-DBD) + posisi terakhir
     disimpan di IC flash Winbond /g/dbd.bin (GPS terkunci 2 menit, lalu tiap 10 menit, dan saat POWER OFF); saat modul ditemukan
     dikirim balik -> kunci lebih cepat (hot start). COLD START membuang file itu. Cara hitung jarak/waktu tidak berubah.
@@ -6596,7 +6599,6 @@ static bool soundCountdownV31 = true, soundFinishV31 = true, soundLowBatteryV31 
 static uint8_t autoShutdownIndexV31 = 3; // OFF,1,3,5,10 => default 5 min
 static const uint8_t AUTO_SHUTDOWN_MINUTES_V31[5] = {0,1,3,5,10};
 static uint32_t lastActivityMsV31 = 0;
-static bool displaySleepingV31 = false;
 static uint32_t lastDynamicUiMsV31 = 0;
 static bool screenDirtyV31 = true;
 
@@ -6960,7 +6962,7 @@ static void drawBaseV31(const char* title,const char* status=nullptr){
   fillScreen(C_V31_BG); drawTopBarV31(); drawTextV31(14,39,title,C_V31_WHITE,2);
   if(status)drawTextRightV31(306,43,status,C_V31_BLUE,1); drawHLineV31(14,59,292,C_V31_BLUE);
 }
-static void markActivityV31(){ lastActivityMsV31=millis(); if(displaySleepingV31){lcdCommand(0x29);setBacklightV36(true);displaySleepingV31=false;screenDirtyV31=true;} }
+static void markActivityV31(){ lastActivityMsV31=millis(); }
 
 
 static uint8_t gpsEffectiveUsedSatV36(){
@@ -8503,8 +8505,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.88"
-#define RS16_FW_VERSION_NUM "36.9.88"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.89"
+#define RS16_FW_VERSION_NUM "36.9.89"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -10876,18 +10878,35 @@ static bool sleepAgainV53(bool pcfOk){
   return true;
 }
 static void gpsDbdSaveNowV40(const char* why);
+static void fillRoundV55(int16_t x,int16_t y,int16_t w,int16_t h,int16_t r,uint16_t c);
+// ---- V36.9.89 (perintah pemilik "tampilan power off kurang menarik"): simbol power + layar POWER OFF ----
+static void powerIconV89(int16_t cx,int16_t cy,int16_t r,int16_t t,uint16_t c){   // cincin terbuka di atas + garis tegak
+  for(int16_t a=40;a<=320;a+=2){const float k=a*0.0174533f;fillRect(cx-t/2+(int16_t)lroundf(sinf(k)*r),cy-t/2-(int16_t)lroundf(cosf(k)*r),t,t,c);}
+  fillRect(cx-t/2,cy-r-t/2-1,t,r+1,c);
+}
+static void powerOffBarV89(uint8_t pct,const char* msg){
+  fillRect(0,166,320,22,C_V31_BG);drawTextCenteredV31(160,172,msg,C_V31_GRAY,1);
+  fillRoundV55(70,194,180,8,4,RGB_LUX(24,30,44));
+  const int16_t w=(int16_t)(180*(uint16_t)pct/100);if(w>=8)fillRoundV55(70,194,w,8,4,C_V31_BLUE);
+}
+static void drawPowerOffV89(){
+  fillScreen(C_V31_BG);
+  fillRoundV55(114,28,92,92,46,RGB_LUX(10,34,74));fillRoundV55(120,34,80,80,40,RGB_LUX(4,10,22));
+  powerIconV89(160,75,22,5,C_V31_BLUE);
+  drawTextCenteredV31(160,138,"POWER OFF",C_V31_WHITE,3);
+  drawTextCenteredV31(160,216,"RS16 RACING SPEED - DATA TIMER",C_V31_DARK,1);
+}
 static void powerOffV36(const char* reason){
   Serial.printf("POWER OFF: %s\n",reason);
   if(uiTestScreen==UI_CIRCUIT_RUNNING&&circuitRtV31.active&&circuitRtV31.lapCount>0){   // V36.9.13: sesi circuit belum di-STOP
     circuitRtV31.active=false;circL1MarkV72();circLogSaveV38(circuitRtV31.lapCount,circuitRtV31.bestLapMs,circuitRtV31.maxSpeed);circPathFlushV51();}
   loggerStopV31();
   stopWifiV31(false);   // V36.9.27: power off tidak mengubah status WiFi yang diingat
-  fillScreen(C_V31_BG);
-  drawTextCenteredV31(160,100,"POWER OFF",C_V31_WHITE,3);
-  drawTextCenteredV31(160,140,reason,C_V31_GRAY,1);
+  drawPowerOffV89();powerOffBarV89(0,"MENYIMPAN DATA...");
   gpsDbdSaveNowV40("POWER OFF");   // V36.9.88: simpan data satelit supaya kunci berikutnya cepat
   if(soundFinishV31)buzzerPlayV31(1000,200);
-  delay(1200);
+  const char* bye=strcmp(reason,"POWER BUTTON")?reason:"SAMPAI JUMPA";   // AUTO SHUTDOWN / BATTERY CRITICAL tetap tampil
+  for(uint8_t p=10;p<=100;p+=10){powerOffBarV89(p,bye);delay(120);}   // 1,2 s seperti dulu
   setBacklightV36(false);   // V36.9.19: lampu latar padam DULU, baru DISPLAY OFF (urutan terbalik = kilat putih)
   lcdCommand(0x28);
   Serial.flush();
@@ -13722,7 +13741,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.88");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.89");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -13799,16 +13818,16 @@ static uint32_t gpsLockPopupUntilV36=0;
 // V36.8 pertanyaan MATIKAN ALAT (tahan tombol POWER): digambar di atas layar yang sedang tampil
 static bool powerAskV40=false;static uint8_t powerAskSelV40=1;   // 0 = YES, 1 = NO
 static void drawSelectedDragPage1V31();
-static void drawPowerAskV40(){
-  drawPanelV31(36,66,248,116,true);
-  drawTextCenteredV31(160,78,"MATIKAN ALAT?",C_V31_WHITE,2);
+static void drawPowerAskV40(){   // V36.9.89 (perintah pemilik): tampilan baru, pilihan aktif biru (YES tidak merah lagi)
+  fillRoundV55(40,50,240,144,14,RGB_LUX(16,22,34));fillRoundV55(42,52,236,140,12,RGB_LUX(8,12,20));
+  fillRoundV55(142,60,36,36,18,RGB_LUX(24,44,78));powerIconV89(160,79,9,3,C_V31_WHITE);
+  drawTextCenteredV31(160,104,"MATIKAN ALAT?",C_V31_WHITE,2);
   for(uint8_t i=0;i<2;i++){
-    const int16_t x=56+i*108;const bool sel=powerAskSelV40==i;
-    fillRect(x,106,100,34,C_V31_PANEL);
-    if(sel)drawRoundSelectV36(x,106,100,34,9,i==0?C_V31_RED:C_V31_BLUE);
-    drawTextCenteredV31(x+50,116,i==0?"YES":"NO",sel?C_V31_WHITE:C_V31_GRAY,2);
+    const int16_t x=58+i*108;const bool sel=powerAskSelV40==i;
+    fillRoundV55(x,132,96,34,10,sel?C_V31_BLUE:RGB_LUX(24,30,44));
+    drawTextCenteredV31(x+48,142,i==0?"YES":"NO",sel?C_V31_WHITE:C_V31_GRAY,2);
   }
-  drawTextCenteredV31(160,154,"UP / DOWN PILIH    RIGHT = OK",C_V31_GRAY,1);
+  drawTextCenteredV31(160,177,"UP / DOWN PILIH    RIGHT = OK",C_V31_GRAY,1);
 }
 static void powerAskCloseV40(){
   powerAskV40=false;screenDirtyV31=true;
@@ -13843,13 +13862,12 @@ static void handleButtonsV31(){
   // layar READY/FINISH drag dan menu/standby circuit -- di layar lain tidak berfungsi.
   uint8_t up=updateButtonEvent(0),down=updateButtonEvent(1),start=updateButtonEvent(2),back=updateButtonEvent(3),right=updateButtonEvent(4);
   uint8_t ok=right;
-  // Tombol POWER (index 5): tahan 2 dtk = power off, tekan singkat = layar off/on.
-  {const bool wasSleeping=displaySleepingV31;const uint8_t pwr=updateButtonEvent(5);
-   if(pwr&BUTTON_EVENT_LONG){   // V36.8: tahan POWER = tanya dulu YES / NO
-     if(!otaInProgressV31){if(displaySleepingV31)markActivityV31();powerAskV40=true;powerAskSelV40=1;drawPowerAskV40();}
-     return;}
-   if(pwr&BUTTON_EVENT_SHORT){if(wasSleeping)markActivityV31();else if(!otaInProgressV31){setBacklightV36(false);lcdCommand(0x28);displaySleepingV31=true;}return;}}
-  if(displaySleepingV31)return;   // V36.9.23: layar mati (POWER singkat) hanya dinyalakan lagi oleh POWER
+  // Tombol POWER (index 5): tahan 2 dtk = tanya MATIKAN ALAT? YES / NO. V36.9.89 (perintah pemilik): tekan singkat tidak
+  // apa-apa lagi (dulu layar mati tapi alat tetap hidup = baterai terkuras, auto shutdown pun tidak jalan).
+  {const uint8_t pwr=updateButtonEvent(5);
+   if(pwr&BUTTON_EVENT_LONG){
+     if(!otaInProgressV31){markActivityV31();powerAskV40=true;powerAskSelV40=1;drawPowerAskV40();}
+     return;}}
   if(up||down||start||back||right)markActivityV31();
   if(powerAskV40){
     if((up|down)&BUTTON_EVENT_SHORT){powerAskSelV40^=1;drawPowerAskV40();}
@@ -14457,7 +14475,7 @@ static void serviceTopBarOnlyV31(){
 }
 
 static bool activeMeasurementV31(){return uiTestScreen==UI_DRAG_RUNNING||uiTestScreen==UI_CIRCUIT_RUNNING||uiTestScreen==UI_GPS_LOGGER_RECORDING||otaInProgressV31;}
-static void serviceAutoShutdownV31(){uint8_t mins=AUTO_SHUTDOWN_MINUTES_V31[autoShutdownIndexV31];if(!mins||activeMeasurementV31()||displaySleepingV31)return;bool moving=gpsSpeedKmhV30>1.0f||fabsf(gLongV31)>0.12f||fabsf(gLatV31)>0.12f;if(moving){lastActivityMsV31=millis();return;}if(millis()-lastActivityMsV31>mins*60000UL){powerOffV36("AUTO SHUTDOWN");}}
+static void serviceAutoShutdownV31(){uint8_t mins=AUTO_SHUTDOWN_MINUTES_V31[autoShutdownIndexV31];if(!mins||activeMeasurementV31())return;bool moving=gpsSpeedKmhV30>1.0f||fabsf(gLongV31)>0.12f||fabsf(gLatV31)>0.12f;if(moving){lastActivityMsV31=millis();return;}if(millis()-lastActivityMsV31>mins*60000UL){powerOffV36("AUTO SHUTDOWN");}}
 // FIX 6 Sep 2026: dulu gpsSpeedKmhV30 tidak pernah di-nol-kan saat sinyal GPS hilang, jadi layar
 // (Circuit / GPS Logger / speedometer) tetap menampilkan angka kecepatan terakhir seolah masih live
 // padahal PVT sudah berhenti -- menyesatkan saat masuk terowongan atau kehilangan fix.
@@ -14697,7 +14715,7 @@ static void serviceGpsDbdV40(){
 }
 static void serviceGpsLedV40(){
   static int8_t last=-1;
-  const int8_t on=(gpsTimingReadyV31()&&!displaySleepingV31)?1:0;
+  const int8_t on=gpsTimingReadyV31()?1:0;
   if(on!=last){last=on;digitalWrite(GPS_LED_PIN_V40,on?HIGH:LOW);}
 }
 // [DIKUNCI] PENGUKURAN WAKTU RS16 -- JANGAN DIUBAH tanpa perintah eksplisit pemilik (lihat CLAUDE.md, acuan commit f10f59a).

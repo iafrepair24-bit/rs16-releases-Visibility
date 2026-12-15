@@ -118,7 +118,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   Daya lewat IP5306 (tanpa latch, tanpa sinyal deteksi charger ke ESP32). Sejak V36.9.20 (perintah pemilik 28 Nov 2026):
   colok charger saat alat mati = alat tidak hidup sendiri. V36.9.23 (perintah pemilik 29 Nov 2026, "seperti alat normal"):
   NYALA hanya dengan menahan POWER (`sleepAgainV53()`: boot POWERON/BROWNOUT/DEEPSLEEP tanpa POWER ditahan -> `deepSleepNowV53()`),
-  MATI hanya dengan POWER (tahan 2 s -> YES). Layar yang dimatikan POWER singkat hanya dinyalakan lagi oleh POWER.
+  MATI hanya dengan POWER (tahan 2 s -> YES). V36.9.89 (perintah pemilik 15 Des 2026): POWER singkat tidak apa-apa (mode layar mati
+  dihapus karena menguras baterai); popup YES/NO baru (pilihan aktif biru) & layar POWER OFF baru (simbol power + bar proses).
   Restart software / OTA normal. SYSTEM INFO baris 1 = alasan boot (diagnosa).
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
