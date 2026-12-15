@@ -80,6 +80,9 @@ Riwayat pengecualian:
   READY = langsung bar biru (satelit dipakai, min 1 bar) dan tidak kembali ke silang (ikut kunci READY).
   V36.9.85 (perintah pemilik "A&C", seperti RaceBox, tampilan saja): ikon READY = 3 bar menurut akurasi hAcc (> 5 m 1, 2-5 m 2,
   < 2 m 3); layar satelit: modul fix 3D sah = AKURASI (hAcc) + DOP, belum fix = NO FIX merah. Cara kunci READY tidak berubah.
+  V36.9.86 (perintah pemilik): belum READY = 3 bar kosong (silang merah hanya kalau modul tidak mengirim data >= 3 s); layar satelit
+  belum fix = SEARCHING biru. Menu DRAG/CIRCUIT/LOGGER & SETUP bisa dibuka sebelum READY; START (DRAG setup/READY, CIRCUIT setup/standby,
+  LOGGER) sebelum READY = notif "SATELIT NO FIX" 2 s (`startNeedGpsV86()`), tidak mulai. READY = bunyi tit + bar biru terisi.
 - 7 Des 2026 -- perintah pemilik "kerjakan" (GPS hidup/berkedip tapi layar "CHECK GPS UART"), V36.9.76:
   `serviceGpsRecoveryV32()` mencari ulang modul (`gpsScanBeginV40(0)`) kalau tidak ada byte >= 5 s, atau kalau ada byte
   tapi NAV-PVT tetap tidak ada setelah setelan rate dikirim ulang 1x (dulu: "background scan disabled", tidak pernah

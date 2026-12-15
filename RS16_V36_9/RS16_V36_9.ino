@@ -1,4 +1,7 @@
 /*
+  RS16 V36.9.86 (15 Des 2026, perintah pemilik): mencari satelit = ikon 3 bar kosong (silang merah hanya kalau modul tidak
+    mengirim data), layar GNSS STATUS kembali SEARCHING; menu DRAG/CIRCUIT/LOGGER & setup bisa dibuka sebelum terkunci, START
+    sebelum terkunci = notif "SATELIT NO FIX - TUNGGU SAMPAI TERKUNCI" 2 s (startNeedGpsV86). Kunci = bunyi tit + bar biru terisi.
   RS16 V36.9.85 (15 Des 2026, perintah pemilik "A&C", seperti RaceBox): TAMPILAN saja, cara kunci & cara hitung tetap.
     A: layar satelit -- modul fix 3D sah = AKURASI (hAcc, m) + DOP, belum fix = NO FIX merah (dulu SEARCHING).
     C: ikon satelit atas setelah READY = 3 bar menurut akurasi hAcc (> 5 m 1, 2-5 m 2, < 2 m 3).
@@ -6843,12 +6846,14 @@ static bool gpsTimingReadyV31();
 static void drawSatIconV36(){
   // V36.9.72 (perintah pemilik): belum READY = HANYA silang merah; READY (dikunci sampai alat mati / cold start) tidak kembali ke silang.
   // V36.9.85 (perintah pemilik "A&C", seperti RaceBox): isi bar = akurasi hAcc -- > 5 m 1 bar, 2-5 m 2 bar, < 2 m 3 bar.
-  if(!gpsTimingReadyV31()){
+  // V36.9.86 (perintah pemilik): belum READY = 3 bar kosong (mencari satelit); silang merah hanya kalau modul tidak mengirim data.
+  const bool ready=gpsTimingReadyV31();
+  if(!ready&&(gpsLastByteMillisV32==0||millis()-gpsLastByteMillisV32>3000UL)){
     for(int8_t k=0;k<3;k++){drawLineV31(284+k,7,296+k,19,C_V31_RED);drawLineV31(296+k,7,284+k,19,C_V31_RED);}
     return;
   }
   const float ha=gpsHorizontalAccuracyM_V30;
-  const uint8_t bars=ha<2.0f?3:(ha<=5.0f?2:1);
+  const uint8_t bars=!ready?0:(ha<2.0f?3:(ha<=5.0f?2:1));
   const int16_t bx=278;
   for(uint8_t i=0;i<3;i++){
     const uint8_t h=(uint8_t)(6+i*4);
@@ -8465,8 +8470,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.85"
-#define RS16_FW_VERSION_NUM "36.9.85"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.86"
+#define RS16_FW_VERSION_NUM "36.9.86"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -12293,13 +12298,13 @@ static void drawGpsSatelliteV31(){
   drawTextV31(14,40,"SATELIT",C_V31_GRAY,1);
   {const int16_t xs=14+textWidthV31("SATELIT",1)+8;snprintf(v,sizeof(v),"%u",(unsigned)used);drawTextV31(xs,36,v,C_V31_WHITE,2);
    const int16_t w=textWidthV31(v,2);snprintf(v,sizeof(v),"/ %u",(unsigned)view);drawTextV31(xs+w+5,40,v,C_V31_GRAY,1);}
-  // V36.9.85 (perintah pemilik "A&C", seperti RaceBox): modul fix 3D sah = AKURASI (hAcc NAV-PVT) + DOP; belum fix = NO FIX merah.
+  // V36.9.85 (perintah pemilik "A&C", seperti RaceBox): modul fix 3D sah = AKURASI (hAcc NAV-PVT) + DOP; belum fix = SEARCHING (V36.9.86).
   const char* status=nullptr;uint16_t sc=C_V31_RED;
   if(!uartAlive)status="NO GPS DATA";
   else if(!pvtAlive){status="CONFIG";sc=C_V31_BLUE;}
   else if(gpsFixRawV30&&gpsFixTypeV30>=3)status=nullptr;
   else if(gpsFixTypeV30==2){status="2D FIX";sc=C_V31_BLUE;}
-  else status="NO FIX";
+  else{status="SEARCHING";sc=C_V31_BLUE;}
   if(status){const int16_t w=textWidthV31(status,1)+18;drawRoundSelectV36(306-w,34,w,18,9,sc);drawTextCenteredV31(306-w/2,39,status,sc,1);}
   else{
     const float ha=gpsHorizontalAccuracyM_V30>999.0f?999.0f:gpsHorizontalAccuracyM_V30;
@@ -13682,7 +13687,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.85");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.86");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -13703,17 +13708,9 @@ static void executeConfirmV31(){switch(confirmActionV31){case 0:deleteHistoryV36
 
 // ---------- menu navigation ----------
 // 13 Nov 2026: menu utama = grid 2 baris x 4 kolom (CARD_X/CARD_Y). Tombol bergerak sesuai arahnya:
+static bool startNeedGpsV86();
 static void startDragRunV31(){
-  if(!gpsTimingReadyV31()){
-    screenDirtyV31=true;
-    if(soundCountdownV31)buzzerPlayV31(900,120);
-    Serial.printf("DRAG WAIT: %s FIX=%u SAT=%u USED=%u HACC=%.2f SACC=%.2f HDOP=%.2f RATE=%.1f\n",
-                  gpsTimingReasonTextV33(),(unsigned)gpsFixTypeV30,
-                  (unsigned)gpsSatellitesV30,(unsigned)gpsSatUsedV31,
-                  gpsHorizontalAccuracyM_V30,gpsSpeedAccuracyKmhV30,gpsHdopV30,gpsActualRateHzV30);
-    drawDragStandbyV31();
-    return;
-  }
+  if(startNeedGpsV86())return;
   dragCountdownBeginV78();   // V36.9.74 (perintah pemilik): bunyi 3-2-1 lalu READY, baru armed
 }
 static void enterDragStandbyV31(uint8_t m){dragSessionStartV38();if(selectedDragMode!=(DragModeId)m){selectedDragMode=(DragModeId)m;prefsV31.putUChar("dmode",m);}selectedDragMode=(DragModeId)m;resetDragRuntimeV31();uiTestScreen=UI_DRAG_READY;screenDirtyV31=true;}
@@ -13785,21 +13782,23 @@ static void powerAskCloseV40(){
   else if(uiTestScreen==UI_ACCEL_MENU)drawSelectedAccelerationMenuV31();
 }
 static bool circuitStartReqV40=false;   // START ditekan di menu circuit -> langsung mulai di layar standby
-static void showGpsLockPopupV36(){
+// V36.9.86 (perintah pemilik): menu & setup bisa dibuka sebelum GPS terkunci; START sebelum terkunci = notif ini 2 s, tidak mulai.
+static void drawGpsLockPopupV36(){
   drawPanelV31(36,78,248,92,true);
-  drawTextCenteredV31(160,90,"GPS BELUM LOCK",C_V31_RED,2);
-  drawTextCenteredV31(160,116,gpsTimingReasonTextV33(),C_V31_BLUE,1);
-  char s[32];snprintf(s,sizeof(s),"SAT %u  USED %u",(unsigned)gpsSatViewCountV32,(unsigned)gpsEffectiveUsedSatV36());
-  drawTextCenteredV31(160,134,s,C_V31_TEXT,1);
-  drawTextCenteredV31(160,152,"TUNGGU SAMPAI SINYAL TERKUNCI",C_V31_GRAY,1);
-  buzzerPlayV31(800,120);
-  gpsLockPopupUntilV36=millis()+2000UL;
-  Serial.printf("MENU TERKUNCI: %s\n",gpsTimingReasonTextV33());
+  drawTextCenteredV31(160,92,"SATELIT NO FIX",C_V31_RED,2);
+  char s[32];snprintf(s,sizeof(s),"SAT %u  DIPAKAI %u",(unsigned)gpsSatViewCountV32,(unsigned)gpsEffectiveUsedSatV36());
+  drawTextCenteredV31(160,124,s,C_V31_TEXT,1);
+  drawTextCenteredV31(160,146,"TUNGGU SAMPAI TERKUNCI",C_V31_GRAY,1);
+}
+static bool startNeedGpsV86(){   // true = belum terkunci, notif ditampilkan
+  if(gpsTimingReadyV31())return false;
+  buzzerPlayV31(800,120);gpsLockPopupUntilV36=millis()+2000UL;screenDirtyV31=true;
+  Serial.printf("START DITAHAN: %s\n",gpsTimingReasonTextV33());
+  return true;
 }
 static void serviceGpsLockPopupV36(){
   if(!gpsLockPopupUntilV36||(int32_t)(millis()-gpsLockPopupUntilV36)<0)return;
-  gpsLockPopupUntilV36=0;
-  if(uiTestScreen==UI_MAIN_MENU&&!displaySleepingV31)drawSelectedMenu(selectedMenu);
+  gpsLockPopupUntilV36=0;screenDirtyV31=true;
 }
 
 static void handleButtonsV31(){
@@ -13825,7 +13824,7 @@ static void handleButtonsV31(){
     }else if(back&BUTTON_EVENT_SHORT)powerAskCloseV40();
     return;
   }
-  if(uiTestScreen==UI_MAIN_MENU){if(up&BUTTON_EVENT_SHORT){selectedMenu=(uint8_t)((selectedMenu+7)%8);drawSelectedMenu(selectedMenu);}if(down&BUTTON_EVENT_SHORT){selectedMenu=(uint8_t)((selectedMenu+1)%8);drawSelectedMenu(selectedMenu);}if(ok&BUTTON_EVENT_SHORT&&selectedMenu<=2&&!gpsTimingReadyV31()){showGpsLockPopupV36();return;}if(ok&BUTTON_EVENT_SHORT){switch(selectedMenu){case 0:/* lingkaran mode di mode yang terakhir dipakai */dragTypeV39=dragTypeFromModeV39(selectedDragMode);uiTestScreen=UI_DRAG_PAGE1;drawSelectedDragPage1V31();break;case 1:circMenuSelV74=0;enterCircuitMenuV74();break;case 2:uiTestScreen=UI_GPS_LOGGER_MENU;gpsLoggerSelection=0;screenDirtyV31=true;break;case 3:uiTestScreen=UI_GNSS_MENU;gnssMenuSelection=0;screenDirtyV31=true;break;case 4:uiTestScreen=UI_ACCEL_MENU;accelerationSelection=0;drawSelectedAccelerationMenuV31();break;case 5:histOpenTypeV38();break;case 6:uiTestScreen=UI_APPLICATION_MENU;applicationSelection=0;screenDirtyV31=true;break;case 7:uiTestScreen=UI_SETTINGS_MENU;settingsSelection=0;screenDirtyV31=true;break;}}return;}
+  if(uiTestScreen==UI_MAIN_MENU){if(up&BUTTON_EVENT_SHORT){selectedMenu=(uint8_t)((selectedMenu+7)%8);drawSelectedMenu(selectedMenu);}if(down&BUTTON_EVENT_SHORT){selectedMenu=(uint8_t)((selectedMenu+1)%8);drawSelectedMenu(selectedMenu);}if(ok&BUTTON_EVENT_SHORT){switch(selectedMenu){case 0:/* lingkaran mode di mode yang terakhir dipakai */dragTypeV39=dragTypeFromModeV39(selectedDragMode);uiTestScreen=UI_DRAG_PAGE1;drawSelectedDragPage1V31();break;case 1:circMenuSelV74=0;enterCircuitMenuV74();break;case 2:uiTestScreen=UI_GPS_LOGGER_MENU;gpsLoggerSelection=0;screenDirtyV31=true;break;case 3:uiTestScreen=UI_GNSS_MENU;gnssMenuSelection=0;screenDirtyV31=true;break;case 4:uiTestScreen=UI_ACCEL_MENU;accelerationSelection=0;drawSelectedAccelerationMenuV31();break;case 5:histOpenTypeV38();break;case 6:uiTestScreen=UI_APPLICATION_MENU;applicationSelection=0;screenDirtyV31=true;break;case 7:uiTestScreen=UI_SETTINGS_MENU;settingsSelection=0;screenDirtyV31=true;break;}}return;}
   if(uiTestScreen==UI_DRAG_PAGE1||uiTestScreen==UI_DRAG_PAGE2){
     // V36.7 pilih mode: RIGHT / DOWN = berikutnya, UP = sebelumnya, OK = setelan mode itu
     uiTestScreen=UI_DRAG_PAGE1;
@@ -13863,7 +13862,7 @@ static void handleButtonsV31(){
     }
     // V36.8: baris START tidak ada lagi; mulai lewat tombol START
     if(start&BUTTON_EVENT_SHORT){   // V36.8 tombol START: langsung READY + siap jalan
-      dragSetupEditV38=false;commit();enterDragStandbyV31((uint8_t)selectedDragMode);startDragRunV31();return;
+      dragSetupEditV38=false;commit();if(startNeedGpsV86())return;enterDragStandbyV31((uint8_t)selectedDragMode);startDragRunV31();return;
     }
     if(ok&BUTTON_EVENT_SHORT){
       if(dragSetupEditableV38(i)){dragSetupEditV38=!dragSetupEditV38;if(!dragSetupEditV38)commit();}
@@ -14104,6 +14103,7 @@ static void handleButtonsV31(){
       if(down&BUTTON_EVENT_SHORT){circSetupSelV73=(uint8_t)((circSetupSelV73+1)%rows);screenDirtyV31=true;}
     }
     if(start&BUTTON_EVENT_SHORT){   // START = mulai race (garis race sebelumnya dilupakan)
+      if(startNeedGpsV86())return;
       circSetupEditV73=false;circTempLineV74=false;circApplySetupV74();saveSettingsV31();circuitStartReqV40=true;uiTestScreen=UI_CIRCUIT_STANDBY;screenDirtyV31=true;return;}
     if(ok&BUTTON_EVENT_SHORT){
       switch(k){
@@ -14128,11 +14128,7 @@ if(uiTestScreen==UI_CIRCUIT_STANDBY){
     bool request=(manual&&press)||((press||circuitStartReqV40||(circuitAutoStartV31&&gpsTimingReadyV31()&&gpsSpeedKmhV30>=3.0f))&&(!manual||haveLine));   // manual baru: tunggu OK
     circuitStartReqV40=false;
     if(request){
-      if(!gpsTimingReadyV31()){
-        screenDirtyV31=true;
-        if(circuitBeepV31)buzzerPlayV31(800,100);
-        Serial.printf("CIRCUIT WAIT: %s\n",gpsTimingReasonTextV33());
-      }else{
+      if(!startNeedGpsV86()){
         circApplySetupV74();circuitResetV31(true);circSessionStartV65();circActiveSlotV74=-1;
         if(manual&&press)circManualLineHereV65();   // OK = garis start baru di sini
         else if(circTrackSelV74>=0&&trkLoadV74(circTrackSelV74,true)){circuitFirstCrossV40=true;circuitSavedCheckV40=true;circActiveSlotV74=circTrackSelV74;}
@@ -14211,11 +14207,7 @@ if(uiTestScreen==UI_GPS_LOGGER_STANDBY){
         loggerStartV31();
         uiTestScreen=UI_GPS_LOGGER_RECORDING;
         screenDirtyV31=true;
-      }else{
-        screenDirtyV31=true;
-        if(soundCountdownV31)buzzerPlayV31(800,100);
-        Serial.printf("LOGGER WAIT: %s\n",gpsTimingReasonTextV33());
-      }
+      }else startNeedGpsV86();
     }
     if(back&BUTTON_EVENT_SHORT){
       uiTestScreen=UI_GPS_LOGGER_MENU;
@@ -14381,6 +14373,7 @@ static void renderDynamicV31(bool force=false){
     case UI_CONFIRM_ACTION:drawConfirmV31();break;
     default:break;
   }
+  if(gpsLockPopupUntilV36)drawGpsLockPopupV36();   // V36.9.86 notif SATELIT NO FIX di atas layar
   if(powerAskV40)drawPowerAskV40();   // V36.8: pertanyaan MATIKAN ALAT tetap di atas layar yang digambar ulang
   if(fb)fbEndV36();
 }
@@ -14390,7 +14383,7 @@ static uint8_t dragReadyLastReasonV33=255;
 static uint32_t dragReadyLastRefreshV33=0;
 
 static void serviceDragReadyUiV33(){
-  if(uiTestScreen!=UI_DRAG_READY)return;
+  if(uiTestScreen!=UI_DRAG_READY||gpsLockPopupUntilV36)return;   // V36.9.86: notif digambar lewat renderDynamicV31
   const uint32_t now=millis();
   if(now-dragReadyLastRefreshV33<350UL)return;
   dragReadyLastRefreshV33=now;
