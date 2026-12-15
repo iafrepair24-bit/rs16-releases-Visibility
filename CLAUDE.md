@@ -211,7 +211,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   satu desimal di bawah 100 (`spdTxtV84()`); jarum spidometer halus `spdNeedleV84()`,
   layar DRAG berjalan tiap 50 ms;
   dipakai DRAG (sebelum start & setelah selesai, `dragLiveKmhV78`), FINISH, CIRCUIT, LOGGER, G-METER. `dragLiveDistV78` = 0
-  sebelum timer jalan; jarak FINISH hanya bertambah saat motor bergerak. Mesin [DIKUNCI] & data rekaman tidak diubah.
+  sebelum timer jalan; jarak FINISH hanya bertambah saat motor bergerak. V36.9.90 (perintah pemilik "kerjakan max"): MAX di layar DRAG
+  = 0 sampai timer jalan (`dragShowMaxV90()`, mesin tetap mencatat speed mentah). Mesin [DIKUNCI] & data rekaman tidak diubah.
 - Menu AKSELERASI (V36.9.81, perintah pemilik 15 Des 2026 "perbaiki font yang masih tidak jelas dan menunya didalam"): menu
   ACCELERATION & IMU CALIBRATION digambar dengan font firmware (`drawAccelRowsV83`); bitmap lama V24 + tabel penghapus dihapus.
 - IC flash W25Q128 (U7, CS GPIO25) KHUSUS untuk riwayat balap (perintah pemilik 24 Nov 2026) + data satelit /g/dbd.bin (V36.9.88): /h DRAG, /c CIRCUIT,
