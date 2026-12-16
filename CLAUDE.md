@@ -115,9 +115,12 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   (25 Nov 2026, V36.9.11, pilihan pemilik: menu utama premium "Carbon & Chrome", `drawMenuLuxV47()` mengganti
   piksel hitam latar di framebuffer; bitmap/ikon/logo tetap. Batasi warna: framebuffer berpalet 256 warna.)
 - Hardware: PCB V2 100x55 (ESP32-WROOM-32). IMU U8 = LSM6 (footprint ICM-42688 LGA-14, pin kompatibel).
-  V36.9.96 (perintah pemilik "tolong perbaiki imu"): deteksi IMU juga QMI8658 (WHO reg 0x00 = 0x05, SPI/I2C, +-4 g / +-512 dps,
-  urutan byte dipilih saat init dari |a| ~ 1 g); diagnosa SENSOR INFO menampilkan reg 00/0F/75 tiap mode SPI dan alamat I2C yang
-  menjawab + isinya walau jenis chip belum dikenal.
+  Chip U8 pemilik = LSM6DS3 (WHO 0x69, 16 Des 2026: menjawab I2C 0x6B, SPI FF). Gerber: kaki 1 SDO -> IO19 (ESP32 kaki 31, R33,
+  flash U7 kaki 2, microSD kaki 7, JP2 ke SDO LCD), kaki 12 CS -> IO5 (ESP32 kaki 29, R16 pull-up), 13 SCK -> IO18, 14 SDI -> IO23,
+  kaki 2/3/6/7/9/10/11 GND, 5/8 3V3; U8 di sisi bawah PCB.
+  V36.9.96/97 (perintah pemilik): diagnosa SENSOR INFO -- I2C menampilkan alamat yang menjawab + isi reg walau chip belum dikenal;
+  tes jalur otomatis: CS (GPIO5 LOW -> chip harus berhenti menjawab I2C) & SDO (GPIO19 ditarik -> alamat 0x6B/0x6A harus pindah),
+  hasil "CS OK/PUTUS  SDO OK/PUTUS". Dukungan QMI8658 (V36.9.96) dihapus di V36.9.97.
   Daya lewat IP5306 (tanpa latch, tanpa sinyal deteksi charger ke ESP32). Sejak V36.9.20 (perintah pemilik 28 Nov 2026):
   colok charger saat alat mati = alat tidak hidup sendiri. V36.9.23 (perintah pemilik 29 Nov 2026, "seperti alat normal"):
   NYALA hanya dengan menahan POWER (`sleepAgainV53()`: boot POWERON/BROWNOUT/DEEPSLEEP tanpa POWER ditahan -> `deepSleepNowV53()`),
