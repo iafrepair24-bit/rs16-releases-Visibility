@@ -115,6 +115,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   (25 Nov 2026, V36.9.11, pilihan pemilik: menu utama premium "Carbon & Chrome", `drawMenuLuxV47()` mengganti
   piksel hitam latar di framebuffer; bitmap/ikon/logo tetap. Batasi warna: framebuffer berpalet 256 warna.)
 - Hardware: PCB V2 100x55 (ESP32-WROOM-32). IMU U8 = LSM6 (footprint ICM-42688 LGA-14, pin kompatibel).
+  V36.9.96 (perintah pemilik "tolong perbaiki imu"): deteksi IMU juga QMI8658 (WHO reg 0x00 = 0x05, SPI/I2C, +-4 g / +-512 dps,
+  urutan byte dipilih saat init dari |a| ~ 1 g); diagnosa SENSOR INFO menampilkan reg 00/0F/75 tiap mode SPI dan alamat I2C yang
+  menjawab + isinya walau jenis chip belum dikenal.
   Daya lewat IP5306 (tanpa latch, tanpa sinyal deteksi charger ke ESP32). Sejak V36.9.20 (perintah pemilik 28 Nov 2026):
   colok charger saat alat mati = alat tidak hidup sendiri. V36.9.23 (perintah pemilik 29 Nov 2026, "seperti alat normal"):
   NYALA hanya dengan menahan POWER (`sleepAgainV53()`: boot POWERON/BROWNOUT/DEEPSLEEP tanpa POWER ditahan -> `deepSleepNowV53()`),
