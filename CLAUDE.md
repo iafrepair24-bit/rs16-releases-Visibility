@@ -121,6 +121,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   V36.9.96/97 (perintah pemilik): diagnosa SENSOR INFO -- I2C menampilkan alamat yang menjawab + isi reg walau chip belum dikenal;
   tes jalur otomatis: CS (GPIO5 LOW -> chip harus berhenti menjawab I2C) & SDO (GPIO19 ditarik -> alamat 0x6B/0x6A harus pindah),
   hasil "CS OK/PUTUS  SDO OK/PUTUS". Dukungan QMI8658 (V36.9.96) dihapus di V36.9.97.
+  V36.9.98 (perintah pemilik "kerjakan"; tes: CS OK, SDO OK, SPI tetap FF): saat CS HIGH LSM6 juga mendengar I2C di kaki SCK/MOSI,
+  lalu lintas LCD bisa menulis register acak (mis. CTRL3_C SIM = SPI 3 kabel). `imuLsmI2cRescueV97()` lewat I2C: BOOT + SW_RESET +
+  CTRL4_C I2C_disable lalu SPI dicek lagi -- `initImuV31(true)` saat nyala, diagnosa, coba ulang di luar pengukuran (retry 2 s tidak).
   Daya lewat IP5306 (tanpa latch, tanpa sinyal deteksi charger ke ESP32). Sejak V36.9.20 (perintah pemilik 28 Nov 2026):
   colok charger saat alat mati = alat tidak hidup sendiri. V36.9.23 (perintah pemilik 29 Nov 2026, "seperti alat normal"):
   NYALA hanya dengan menahan POWER (`sleepAgainV53()`: boot POWERON/BROWNOUT/DEEPSLEEP tanpa POWER ditahan -> `deepSleepNowV53()`),

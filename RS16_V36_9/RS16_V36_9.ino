@@ -1,4 +1,8 @@
 /*
+  RS16 V36.9.98 (16 Des 2026, perintah pemilik "kerjakan"; diagnosa: LSM6DS3 menjawab I2C, CS & SDO tersambung, SPI FF):
+    saat CS HIGH chip LSM6 juga mendengar I2C di kaki SCK/MOSI, jadi lalu lintas LCD bisa menulis register acak (mis. SPI 3 kabel).
+    `imuLsmI2cRescueV97()`: SPI gagal -> lewat I2C BOOT + SW_RESET lalu I2C_disable, SPI dicek lagi (saat nyala, diagnosa,
+    coba ulang di luar pengukuran). Diagnosa menampilkan CTRL3_C (C3). Cara hitung tidak berubah.
   RS16 V36.9.97 (16 Des 2026, perintah pemilik "kerjakan"; chip U8 = LSM6DS3, WHO 0x69 menjawab I2C, SPI FF): diagnosa SENSOR INFO
     menguji jalur sendiri -- CS (GPIO5 LOW: chip harus berhenti menjawab I2C) & SDO (GPIO19 LOW: alamat I2C harus pindah 0x6B/0x6A),
     hasil "CS OK/PUTUS  SDO OK/PUTUS" + kesimpulan jalur mana yang putus. Dukungan QMI8658 V36.9.96 dihapus (chip pemilik LSM6).
@@ -7103,7 +7107,30 @@ static void lsmWriteRegV36(uint8_t reg,uint8_t val){if(imuLsmSpiV36)icmWriteRegV
 static uint8_t lsmReadRegV36(uint8_t reg){if(imuLsmSpiV36)return icmReadRegV36(reg);uint8_t v=0;i2cReadV31(imuAddressV31,reg,&v,1);return v;}
 static bool lsmReadBurstV36(uint8_t reg,uint8_t* b,uint8_t n){if(imuLsmSpiV36)return icmReadBurstV36(reg,b,n);return i2cReadV31(imuAddressV31,reg,b,n);}
 
-static bool initImuV31(){
+// V36.9.98 (perintah pemilik "kerjakan"; diagnosa: LSM6DS3 menjawab I2C, CS & SDO tersambung, SPI tetap FF).
+// Saat CS HIGH chip LSM6 juga mendengar I2C di kaki SCK/MOSI -- lalu lintas LCD di jalur itu bisa terbaca sebagai perintah
+// I2C dan menulis register acak (mis. CTRL3_C bit SIM = SPI 3 kabel: data keluar di kaki SDI, kaki SDO diam -> FF).
+// Penyelamatan: lewat I2C di kaki SCK/MOSI -> BOOT + SW_RESET (register kembali normal) lalu CTRL4_C I2C_disable,
+// sesudah itu chip hanya mendengar SPI. Mengembalikan isi CTRL3_C sebelum reset (-1 = chip tidak menjawab I2C).
+static int imuLsmI2cRescueV97(){
+  int c3=-1;
+  digitalWrite(ICM_CS_PIN,HIGH);digitalWrite(TFT_CS,HIGH);digitalWrite(FLASH_CS_PIN,HIGH);digitalWrite(RS16_SD_CS_PIN,HIGH);
+  lcdSPI.end();Wire1.begin(TFT_MOSI,TFT_SCLK,100000);
+  auto rd=[](uint8_t a,uint8_t r)->int{Wire1.beginTransmission(a);Wire1.write(r);if(Wire1.endTransmission(false)!=0||Wire1.requestFrom((int)a,1)!=1)return -1;return Wire1.read();};
+  auto wr=[](uint8_t a,uint8_t r,uint8_t v){Wire1.beginTransmission(a);Wire1.write(r);Wire1.write(v);Wire1.endTransmission();};
+  for(uint8_t a=0x6A;a<=0x6B&&c3<0;a++){
+    const int w=rd(a,0x0F);if(w!=0x69&&w!=0x6A&&w!=0x6B&&w!=0x6C)continue;   // LSM6 (bukan LSM6DSV: peta register lain)
+    c3=rd(a,0x12);
+    wr(a,0x12,0x80);delay(20);    // CTRL3_C BOOT: muat ulang isi memori pabrik
+    wr(a,0x12,0x01);delay(5);     // CTRL3_C SW_RESET: semua register kontrol kembali bawaan (SPI 4 kabel)
+    wr(a,0x13,0x04);              // CTRL4_C I2C_disable: lalu lintas LCD tidak bisa lagi menulis register
+    Serial.printf("IMU LSM6 I2C 0x%02X: CTRL3_C sebelum reset 0x%02X%s -> reset + I2C dimatikan\n",a,c3,(c3>=0&&(c3&0x08))?" (SPI 3 KABEL!)":"");
+  }
+  Wire1.end();lcdSPI.begin(TFT_SCLK,TFT_MISO,TFT_MOSI,TFT_CS);
+  digitalWrite(ICM_CS_PIN,HIGH);digitalWrite(TFT_CS,HIGH);digitalWrite(FLASH_CS_PIN,HIGH);digitalWrite(RS16_SD_CS_PIN,HIGH);
+  return c3;
+}
+static bool initImuV31(bool rescue=false){
   // Chip aktual di PCB produksi = ICM-42688-P (InvenSense/TDK) lewat SPI. Dicek duluan.
   // WHO_AM_I: 0x47 = ICM-42688-P, 0xDB = ICM-42688-V, 0x42 = ICM-42605 (peta register sama).
   auto icmWhoOk=[](uint8_t w){return w==0x47||w==0xDB||w==0x42;};
@@ -7118,7 +7145,8 @@ static bool initImuV31(){
   for(uint8_t i=0;i<12;i++)lcdSPI.transfer(0xFF);
   lcdSPI.endTransaction();
   delayMicroseconds(100);
-  {
+  // V36.9.98: rescue=true (nyala, diagnosa, coba ulang di luar pengukuran) -> SPI gagal = penyelamatan lewat I2C lalu dicek lagi
+  for(uint8_t pass=0;pass<2;pass++){
     static const uint8_t modes[2]={SPI_MODE3,SPI_MODE0};
     bool hit=false;
     for(uint8_t k=0;k<4&&!hit;k++){
@@ -7134,6 +7162,7 @@ static bool initImuV31(){
     }
     if(!hit){imuSpiModeV37=SPI_MODE3;imuSlowV44=false;}
     else if(imuSlowV44)Serial.println("IMU: hanya menjawab di SPI 100 kHz (jalur lemah) -> akses IMU dibuat pelan");
+    if(hit||pass||!rescue||imuLsmI2cRescueV97()<0)break;
   }
   if(icmWhoOk(who)){
     imuWhoV31=who;imuTypeV36=IMU_TYPE_ICM42688_V36;
@@ -7203,7 +7232,7 @@ static bool initImuV31(){
 // Sama dengan sketch RS16_TES_IMU, tapi langsung di alat: hasil & kesimpulan tampil di layar.
 // A. jalur CS (pull-up R16) & MISO saat bus diam, B. WHO_AM_I di 4 mode SPI x 3 kecepatan,
 // C. I2C lewat kaki SCK/MOSI (saat CS HIGH chip juga menjawab I2C) -> chip hidup tapi SPI gagal = solderan CS/SDO.
-struct ImuDiagV44{bool done,csLow;uint8_t idle;uint8_t w75[4][3],w0F[4][3];uint8_t i2cAck,i2c0F,i2c75,i2cAddr,csCut,sdoCut;uint8_t foundMode;uint32_t foundHz;uint8_t foundWho;};
+struct ImuDiagV44{bool done,csLow;uint8_t idle;uint8_t w75[4][3],w0F[4][3];uint8_t i2cAck,i2c0F,i2c75,i2cAddr,csCut,sdoCut,c3;uint8_t foundMode;uint32_t foundHz;uint8_t foundWho;};
 static ImuDiagV44 imuDiagV44;
 static const uint32_t IMU_DIAG_HZ_V44[3]={100000,500000,1000000};
 static const char* const IMU_TES_V97[3]={"-","OK","PUTUS"};   // hasil tes jalur CS/SDO
@@ -7247,13 +7276,14 @@ static void runImuDiagV44(){
     const uint8_t lv=(d.i2cAddr&1)?LOW:HIGH,other=d.i2cAddr^1;
     pinMode(TFT_MISO,OUTPUT);digitalWrite(TFT_MISO,lv);delayMicroseconds(20);
     d.sdoCut=(rd(other,0x0F)>=0&&rd(d.i2cAddr,0x0F)<0)?1:2;
-    pinMode(TFT_MISO,INPUT);
+    pinMode(TFT_MISO,INPUT);delayMicroseconds(20);
+    d.c3=(uint8_t)rd(d.i2cAddr,0x12);   // V36.9.98: CTRL3_C (bit3 SIM = SPI 3 kabel)
   }
   Wire1.end();
   lcdSPI.begin(TFT_SCLK,TFT_MISO,TFT_MOSI,TFT_CS);
   digitalWrite(ICM_CS_PIN,HIGH);digitalWrite(TFT_CS,HIGH);digitalWrite(FLASH_CS_PIN,HIGH);digitalWrite(RS16_SD_CS_PIN,HIGH);
   d.done=true;
-  Serial.printf("IMU DIAGNOSA: CS %s  MISO diam 0x%02X  I2C ACK 0x%02X reg 0F/75 = %02X/%02X  tes kaki 12 CS %s, kaki 1 SDO %s\n",d.csLow?"LOW!":"OK",d.idle,d.i2cAck,d.i2c0F,d.i2c75,IMU_TES_V97[d.csCut],IMU_TES_V97[d.sdoCut]);
+  Serial.printf("IMU DIAGNOSA: CS %s  MISO diam 0x%02X  I2C ACK 0x%02X reg 0F/75 = %02X/%02X  tes kaki 12 CS %s, kaki 1 SDO %s, CTRL3_C 0x%02X\n",d.csLow?"LOW!":"OK",d.idle,d.i2cAck,d.i2c0F,d.i2c75,IMU_TES_V97[d.csCut],IMU_TES_V97[d.sdoCut],d.c3);
   for(uint8_t m=0;m<4;m++)Serial.printf("  MODE%u  100k %02X/%02X  500k %02X/%02X  1M %02X/%02X   (reg 0F / 75)\n",m,d.w0F[m][0],d.w75[m][0],d.w0F[m][1],d.w75[m][1],d.w0F[m][2],d.w75[m][2]);
 }
 static void imuDiagConclusionV44(const char** a,const char** b,uint16_t* c){
@@ -7263,7 +7293,8 @@ static void imuDiagConclusionV44(const char** a,const char** b,uint16_t* c){
   if(d.foundMode!=0xFF){*a="IMU MENJAWAB DI SPI";*b="DETEKSI ULANG OTOMATIS";*c=C_V31_GREEN;}
   else if(d.i2cAddr&&d.csCut==2){*a="JALUR CS PUTUS: KAKI 12 U8 - IO5";*b="CEK R16 - KAKI 12 - ESP32 KAKI 29";}
   else if(d.i2cAddr&&d.sdoCut==2){*a="JALUR SDO PUTUS: KAKI 1 U8 - IO19";*b="CEK KAKI 1 - ESP32 KAKI 31";}
-  else if(d.i2cAddr){*a="CS & SDO TERSAMBUNG, MISO DITAHAN";*b="CABUT MICROSD, CEK JP2 TERBUKA";}
+  else if(d.i2cAddr&&(d.c3&0x08)){*a="SETELAN CHIP KACAU: SPI 3 KABEL";*b="DIRESET OTOMATIS, TUNGGU IMU OK";}
+  else if(d.i2cAddr){*a="CS & SDO TERSAMBUNG, SPI TIDAK JALAN";*b="DIRESET OTOMATIS; GAGAL = GANTI U8";}
   else if(d.i2cAck){*a="CHIP MENJAWAB I2C, JENIS BELUM DIKENAL";*b="FOTO LAYAR INI & TULISAN CHIP";*c=0xFE60;}
   else if(d.idle==0x00){*a="MISO TERTAHAN LOW";*b="CEK KORSLETING MISO / KARTU SD";}
   else if(d.csLow){*a="JALUR CS IMU LOW";*b="CEK R16 / KORSLETING GPIO5";}
@@ -7289,7 +7320,7 @@ static void drawImuDiagV44(){
     snprintf(r,sizeof(r),"MODE%u",m);drawTextV31(18,106+m*16,r,C_V31_WHITE,1);
     for(uint8_t h=0;h<3;h++){snprintf(r,sizeof(r),"%02X/%02X",d.w0F[m][h],d.w75[m][h]);drawTextV31(90+h*72,106+m*16,r,C_V31_WHITE,1);}
   }
-  if(d.i2cAddr)snprintf(r,sizeof(r),"I2C %02X WHO %02X  CS %s  SDO %s",d.i2cAddr,imuDiagIsLsmV44(d.i2c0F)?d.i2c0F:d.i2c75,IMU_TES_V97[d.csCut],IMU_TES_V97[d.sdoCut]);
+  if(d.i2cAddr)snprintf(r,sizeof(r),"I2C %02X WHO %02X CS %s SDO %s C3 %02X",d.i2cAddr,imuDiagIsLsmV44(d.i2c0F)?d.i2c0F:d.i2c75,IMU_TES_V97[d.csCut],IMU_TES_V97[d.sdoCut],d.c3);
   else if(d.i2cAck)snprintf(r,sizeof(r),"I2C 0X%02X  REG 0F/75 %02X/%02X",d.i2cAck,d.i2c0F,d.i2c75);else snprintf(r,sizeof(r),"I2C TIDAK ADA YANG MENJAWAB");
   drawTextV31(18,172,r,d.i2cAddr?C_V31_GREEN:C_V31_WHITE,1);
   const char *a,*b;uint16_t c;imuDiagConclusionV44(&a,&b,&c);
@@ -8553,8 +8584,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.97"
-#define RS16_FW_VERSION_NUM "36.9.97"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.98"
+#define RS16_FW_VERSION_NUM "36.9.98"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -13826,7 +13857,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.97");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.98");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
@@ -14387,7 +14418,7 @@ if(uiTestScreen==UI_ACCEL_CAL_MENU){
     return;
   }
   if(uiTestScreen==UI_ACCEL_CAL_RUNNING){if(back&BUTTON_EVENT_SHORT&&!imuCalActiveV31){uiTestScreen=UI_ACCEL_CAL_MENU;drawSelectedImuCalMenuV31();}return;}
-  if(uiTestScreen==UI_ACCEL_SENSOR_INFO){if((start&BUTTON_EVENT_SHORT)&&!imuConnectedV31&&!activeMeasurementV31()){runImuDiagV44();initImuV31();screenDirtyV31=true;}if((ok|back)&BUTTON_EVENT_SHORT){uiTestScreen=UI_ACCEL_MENU;drawSelectedAccelerationMenuV31();}return;}
+  if(uiTestScreen==UI_ACCEL_SENSOR_INFO){if((start&BUTTON_EVENT_SHORT)&&!imuConnectedV31&&!activeMeasurementV31()){runImuDiagV44();initImuV31(true);screenDirtyV31=true;}if((ok|back)&BUTTON_EVENT_SHORT){uiTestScreen=UI_ACCEL_MENU;drawSelectedAccelerationMenuV31();}return;}
   if(uiTestScreen==UI_APPLICATION_MENU){if(up&BUTTON_EVENT_SHORT)applicationSelection=applicationSelection?applicationSelection-1:3;if(down&BUTTON_EVENT_SHORT)applicationSelection=(applicationSelection+1)%4;if((up|down)&BUTTON_EVENT_SHORT)screenDirtyV31=true;if(ok&BUTTON_EVENT_SHORT){if(applicationSelection==0){if(wifiUserEnabledV31)stopWifiV31();else startWifiV31();screenDirtyV31=true;}else if(applicationSelection==1){if(!wifiUserEnabledV31)startWifiV31();uiTestScreen=UI_APPLICATION_PHONE_LINK;screenDirtyV31=true;}else if(applicationSelection==2){if(!wifiUserEnabledV31)startWifiV31();uiTestScreen=UI_APPLICATION_FW_UPDATE;screenDirtyV31=true;}else{uiTestScreen=UI_APPLICATION_CONNECTION_INFO;screenDirtyV31=true;}}if(back&BUTTON_EVENT_SHORT){if(!otaInProgressV31){uiTestScreen=UI_MAIN_MENU;drawSelectedMenu(selectedMenu);}}return;}
   if(uiTestScreen==UI_APPLICATION_WIFI){if(ok&BUTTON_EVENT_SHORT){if(wifiUserEnabledV31)stopWifiV31();else startWifiV31();screenDirtyV31=true;}if(back&BUTTON_EVENT_SHORT){uiTestScreen=UI_APPLICATION_MENU;screenDirtyV31=true;}return;}
   if(uiTestScreen==UI_APPLICATION_PHONE_LINK||uiTestScreen==UI_APPLICATION_CONNECTION_INFO){if(back&BUTTON_EVENT_SHORT){uiTestScreen=UI_APPLICATION_MENU;screenDirtyV31=true;}return;}
@@ -14621,7 +14652,7 @@ static void lcdSelfTestV36(uint32_t mhz){
   screenDirtyV31=true;
   Serial.println("LCD TEST selesai. Warna tampil = LCD & sambungan OK.");
 }
-static void serviceSerialCommandsV31(){static String cmd;while(Serial.available()){char c=Serial.read();if(c=='\n'||c=='\r'){cmd.trim();if(cmd=="status")Serial.printf("V32 GPS=%.1fHz SAT=%u USED=%u FIX=%u RX=%lu PVT=%lu ERR=%lu BAUD=%lu HACC=%.2f SACC=%.2f IMU=%s BAT=%.2f SD=%s\n",gpsActualRateHzV30,(unsigned)(gpsSatellitesV30?gpsSatellitesV30:gpsSatViewCountV32),(unsigned)gpsSatUsedV31,(unsigned)gpsFixTypeV30,(unsigned long)gpsBytesRxV30,(unsigned long)gpsPvtPacketsV30,(unsigned long)gpsChecksumErrorsV30,(unsigned long)gpsActiveBaudV32,gpsHorizontalAccuracyM_V30,gpsSpeedAccuracyKmhV30,imuConnectedV31?"OK":"NO",batteryVoltageV31,sdReadyV31?"OK":"NO");else if(cmd=="gnss 25hz")configureMg90225HzV30();else if(cmd=="imu zero")startImuCalV31(2);else if(cmd=="gps"){const bool ok=detectAndConfigureGpsV32();Serial.printf("GPS %s  UART RX=GPIO%d TX=GPIO%d baud=%lu  byte diterima=%lu  (bytes 0 = modul GPS tidak mengirim: cek daya 5V & kabel)\n",ok?"TERDETEKSI":"TIDAK ADA DATA",gpsRxPinV37,gpsTxPinV37,(unsigned long)gpsActiveBaudV32,(unsigned long)gpsBytesRxV30);}else if(cmd=="imu"){imuConnectedV31=false;initImuV31();Serial.printf("IMU %s %s mode%u  WHO mode3 ICM=0x%02X LSM=0x%02X mode0 ICM=0x%02X LSM=0x%02X  (00/FF = chip tidak menjawab)\n",imuChipNameV36(),imuConnectedV31?"OK":"TIDAK ADA",imuSpiModeV37==SPI_MODE3?3:0,imuDiagIcmV37[0],imuDiagLsmV37[0],imuDiagIcmV37[1],imuDiagLsmV37[1]);}else if(cmd=="i2c"){Serial.print("I2C:");uint8_t n=0;for(uint8_t a=1;a<127;a++){Wire.beginTransmission(a);if(Wire.endTransmission()==0){Serial.printf(" 0x%02X",a);n++;}}Serial.printf("  (%u perangkat; PCF tombol=0x%02X, IMU MPU 0x68/69, LSM 0x6A/6B, GPS 0x42)\n",n,pcfAddrV36);}else if(cmd.startsWith("lcd"))lcdSelfTestV36(cmd.length()>4?(uint32_t)cmd.substring(4).toInt():0);else if(cmd=="btn"){pcfRefreshV36();Serial.printf("BTN PCF=0x%02X byte=0x%02X UP=%u DOWN=%u START=%u LEFT=%u RIGHT=%u POWER=%u (0=ditekan) IMU=%s\n",(unsigned)pcfAddrV36,(unsigned)pcfStateV36,buttonRawV36(0),buttonRawV36(1),buttonRawV36(2),buttonRawV36(3),buttonRawV36(4),buttonRawV36(5),imuChipNameV36());}else if(cmd=="wifi on")startWifiV31();else if(cmd=="wifi off")stopWifiV31();cmd="";}else if(cmd.length()<64)cmd+=c;}}
+static void serviceSerialCommandsV31(){static String cmd;while(Serial.available()){char c=Serial.read();if(c=='\n'||c=='\r'){cmd.trim();if(cmd=="status")Serial.printf("V32 GPS=%.1fHz SAT=%u USED=%u FIX=%u RX=%lu PVT=%lu ERR=%lu BAUD=%lu HACC=%.2f SACC=%.2f IMU=%s BAT=%.2f SD=%s\n",gpsActualRateHzV30,(unsigned)(gpsSatellitesV30?gpsSatellitesV30:gpsSatViewCountV32),(unsigned)gpsSatUsedV31,(unsigned)gpsFixTypeV30,(unsigned long)gpsBytesRxV30,(unsigned long)gpsPvtPacketsV30,(unsigned long)gpsChecksumErrorsV30,(unsigned long)gpsActiveBaudV32,gpsHorizontalAccuracyM_V30,gpsSpeedAccuracyKmhV30,imuConnectedV31?"OK":"NO",batteryVoltageV31,sdReadyV31?"OK":"NO");else if(cmd=="gnss 25hz")configureMg90225HzV30();else if(cmd=="imu zero")startImuCalV31(2);else if(cmd=="gps"){const bool ok=detectAndConfigureGpsV32();Serial.printf("GPS %s  UART RX=GPIO%d TX=GPIO%d baud=%lu  byte diterima=%lu  (bytes 0 = modul GPS tidak mengirim: cek daya 5V & kabel)\n",ok?"TERDETEKSI":"TIDAK ADA DATA",gpsRxPinV37,gpsTxPinV37,(unsigned long)gpsActiveBaudV32,(unsigned long)gpsBytesRxV30);}else if(cmd=="imu"){imuConnectedV31=false;initImuV31(true);Serial.printf("IMU %s %s mode%u  WHO mode3 ICM=0x%02X LSM=0x%02X mode0 ICM=0x%02X LSM=0x%02X  (00/FF = chip tidak menjawab)\n",imuChipNameV36(),imuConnectedV31?"OK":"TIDAK ADA",imuSpiModeV37==SPI_MODE3?3:0,imuDiagIcmV37[0],imuDiagLsmV37[0],imuDiagIcmV37[1],imuDiagLsmV37[1]);}else if(cmd=="i2c"){Serial.print("I2C:");uint8_t n=0;for(uint8_t a=1;a<127;a++){Wire.beginTransmission(a);if(Wire.endTransmission()==0){Serial.printf(" 0x%02X",a);n++;}}Serial.printf("  (%u perangkat; PCF tombol=0x%02X, IMU MPU 0x68/69, LSM 0x6A/6B, GPS 0x42)\n",n,pcfAddrV36);}else if(cmd.startsWith("lcd"))lcdSelfTestV36(cmd.length()>4?(uint32_t)cmd.substring(4).toInt():0);else if(cmd=="btn"){pcfRefreshV36();Serial.printf("BTN PCF=0x%02X byte=0x%02X UP=%u DOWN=%u START=%u LEFT=%u RIGHT=%u POWER=%u (0=ditekan) IMU=%s\n",(unsigned)pcfAddrV36,(unsigned)pcfStateV36,buttonRawV36(0),buttonRawV36(1),buttonRawV36(2),buttonRawV36(3),buttonRawV36(4),buttonRawV36(5),imuChipNameV36());}else if(cmd=="wifi on")startWifiV31();else if(cmd=="wifi off")stopWifiV31();cmd="";}else if(cmd.length()<64)cmd+=c;}}
 
 // PENANDA BOOT (ditambahkan 6 Sep 2026) -- setiap langkah setup() mencetak satu baris ke Serial.
 // Tujuannya: kalau board macet/reset saat boot, baris terakhir yang muncul langsung menunjukkan
@@ -14698,7 +14729,7 @@ void setup(){
   gpsUnholdV92();   // V36.9.92: alat menyala -> pin TX GPS dilepas dari kunci (GPS bangun saat dicari)
   Serial.printf("BOOT> 09b reset=%u POWER=%s\n",(unsigned)bootRstV53,bootBtnV53?"DITAHAN":"-");
   loadSettingsV31();loadCompareV36();BOOTMARK_V36("10 setting dimuat");
-  initImuV31();Serial.printf("BOOT> 11 IMU = %s (%s)  SPI WHO mode3: ICM=0x%02X LSM=0x%02X  mode0: ICM=0x%02X LSM=0x%02X\n",imuChipNameV36(),imuConnectedV31?"TERDETEKSI":"TIDAK TERDETEKSI",imuDiagIcmV37[0],imuDiagLsmV37[0],imuDiagIcmV37[1],imuDiagLsmV37[1]);Serial.flush();
+  initImuV31(true);Serial.printf("BOOT> 11 IMU = %s (%s)  SPI WHO mode3: ICM=0x%02X LSM=0x%02X  mode0: ICM=0x%02X LSM=0x%02X\n",imuChipNameV36(),imuConnectedV31?"TERDETEKSI":"TIDAK TERDETEKSI",imuDiagIcmV37[0],imuDiagLsmV37[0],imuDiagIcmV37[1],imuDiagLsmV37[1]);Serial.flush();
   // V36.8: LCD di-init & logo opening digambar SEBELUM backlight dinyalakan -> tidak ada layar putih.
   // Sengaja SETELAH deteksi IMU: sebelum dikonfigurasi, IMU bisa membaca trafik LCD di SCK/MOSI sebagai I2C.
   lcdInit();fillScreen(C_BLACK);openingShowV62();setBacklightV36(true);   // logo pembuka (tulisan lama di gambar logo dibuang)
@@ -14736,7 +14767,7 @@ static void serviceImuRetryV40(){
   static uint32_t last=0;static uint8_t tries=0;
   if(imuConnectedV31||tries>=24||activeMeasurementV31())return;
   if(millis()-last<5000UL)return;last=millis();tries++;
-  const bool ok=initImuV31();
+  const bool ok=initImuV31(true);
   Serial.printf("IMU coba ulang %u: %s  (WHO ICM=0x%02X LSM=0x%02X)\n",(unsigned)tries,ok?imuChipNameV36():"TIDAK TERDETEKSI",imuDiagIcmV37[0],imuDiagLsmV37[0]);
   if(ok)screenDirtyV31=true;
 }
