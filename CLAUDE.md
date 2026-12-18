@@ -138,16 +138,10 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   boot POWERON tanpa POWER (charger dari mati total) = `detectAndConfigureGpsV32()` + `gpsBackupV92()` lalu MATI RINGAN.
   Restart software / OTA normal. SYSTEM INFO baris 1 = alasan boot (diagnosa).
   18 Des 2026: kaki 5 (KEY) IP5306 disambung LAGI oleh pemilik (dites: tekan 2x tidak mematikan). PCB pemilik sekarang:
-  R6 473 (47k) + R7 103 (10k) = 3V3 +-3,42 V, R37 39R, R38 103 (10k, kilat putih hilang).
-  V36.9.100 (perintah pemilik "revisi firmware"): cabut charger saat menyala = restart BROWNOUT/POWERON tanpa POWER -> kalau NVS
-  "on" (alat sedang menyala) & baterai > 3,5 V = langsung menyala lagi ke menu tanpa opening (`powerResumeV100`, maks 3x
-  berturut-turut, "rsm" dinolkan setelah 20 s); `deepSleepNowV53` menulis "on" = false.
-  V36.9.101 (perintah pemilik "kerjakan"): MATI RINGAN (`softOffKeepV92`, bangun tiap 10 s + beban WiFi) DIHAPUS karena KEY
-  tersambung lagi -- YES / AUTO SHUTDOWN / BATTERY CRITICAL / boot tanpa POWER = deep sleep tanpa penjaga + `gpsBackupV92()`,
-  IP5306 memutus listrik sendiri (+-32 s) = MATI TOTAL; tahan POWER = nyala (IP5306 dibangunkan lewat KEY).
-  V36.9.102 (pilihan pemilik "b"): detektor brownout ESP32 DIMATIKAN di awal setup() (`RTC_CNTL_BROWN_OUT_REG` = 0) supaya cabut
-  charger tidak me-restart ESP32 (layar tidak kedip). Risiko: tegangan sangat rendah = ESP32 bisa macet; disarankan juga elko
-  470 uF / 10 V di 5V-GND (belum dipasang pemilik).
+  R6 473 (47k) + R7 103 (10k) = 3V3 +-3,42 V, R37 39R, R38 103 (10k, kilat putih hilang). Cabut charger saat menyala = listrik
+  putus sesaat (ESP32 restart POWERON, layar kedip); perbaikan yang disarankan: elko 1000 uF / 10 V di 5V-GND dekat VOUT IP5306.
+  V36.9.100-102 (lanjut menyala setelah restart, mati total tanpa penahan, detektor brownout mati) DIBATALKAN pemilik
+  ("yang sebelum update hari ini") -> kode kembali persis V36.9.99.
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
