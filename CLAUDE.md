@@ -145,6 +145,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   V36.9.101 (perintah pemilik "kerjakan"): MATI RINGAN (`softOffKeepV92`, bangun tiap 10 s + beban WiFi) DIHAPUS karena KEY
   tersambung lagi -- YES / AUTO SHUTDOWN / BATTERY CRITICAL / boot tanpa POWER = deep sleep tanpa penjaga + `gpsBackupV92()`,
   IP5306 memutus listrik sendiri (+-32 s) = MATI TOTAL; tahan POWER = nyala (IP5306 dibangunkan lewat KEY).
+  V36.9.102 (pilihan pemilik "b"): detektor brownout ESP32 DIMATIKAN di awal setup() (`RTC_CNTL_BROWN_OUT_REG` = 0) supaya cabut
+  charger tidak me-restart ESP32 (layar tidak kedip). Risiko: tegangan sangat rendah = ESP32 bisa macet; disarankan juga elko
+  470 uF / 10 V di 5V-GND (belum dipasang pemilik).
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
