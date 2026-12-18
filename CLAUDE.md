@@ -130,8 +130,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   MATI hanya dengan POWER (tahan 2 s -> YES). V36.9.89 (perintah pemilik 15 Des 2026): POWER singkat tidak apa-apa (mode layar mati
   dihapus karena menguras baterai); popup YES/NO baru (pilihan aktif biru) & layar POWER OFF baru (simbol power + bar proses).
   Layar mati bertuliskan "SEE YOU NEXT TIME" (V36.9.91). V36.9.92 (perintah pemilik "kalo dicharger ya tetap charger ... cari solusi
-  selain hardware" -> "kerjakan"): MATI RINGAN -- setelah YES / AUTO SHUTDOWN ESP32 deep sleep + bangun timer tiap 20 s
-  (`softOffKeepV92()`: radio WiFi STA 0,3 s = beban +-100 mA) supaya IP5306 tidak memutus listrik; charger = tetap tidur, tahan
+  selain hardware" -> "kerjakan"): MATI RINGAN -- setelah YES / AUTO SHUTDOWN ESP32 deep sleep + bangun timer tiap 10 s
+  (`softOffKeepV92()`: radio WiFi STA + scan aktif 0,8 s = beban +-120 mA; V36.9.99 diperkuat dari 20 s / 0,3 s, pilihan pemilik "A") supaya IP5306 tidak memutus listrik; charger = tetap tidur, tahan
   POWER = nyala tanpa kedip. GPS tidur cadangan `gpsBackupV92()` (UBX-RXM-PMREQ, pin TX dikunci HIGH, `gpsUnholdV92()` saat nyala).
   BROWNOUT tanpa POWER & BATTERY CRITICAL = deep sleep tanpa penjaga (mati total). V36.9.91 "POWERON langsung nyala" dibatalkan.
   V36.9.95 (pilihan pemilik "A": jalur tombol POWER -> KEY IP5306 diputus di PCB, karena tekan 2x = IP5306 memutus listrik):

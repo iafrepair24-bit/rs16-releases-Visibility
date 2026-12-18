@@ -1,4 +1,7 @@
 /*
+  RS16 V36.9.99 (18 Des 2026, pilihan pemilik "A": "kalo mau normal kayak biasanya" -- KEY IP5306 diputus, alat mati total hanya
+    bisa dihidupkan lewat charger): penahan MATI RINGAN diperkuat, bangun tiap 10 s (dulu 20 s) dengan beban radio 0,8 s + scan
+    WiFi aktif (dulu 0,3 s STA diam) supaya IP5306 tidak memutus listrik selama baterai masih ada. Cara hitung tidak berubah.
   RS16 V36.9.98 (16 Des 2026, perintah pemilik "kerjakan"; diagnosa: LSM6DS3 menjawab I2C, CS & SDO tersambung, SPI FF):
     saat CS HIGH chip LSM6 juga mendengar I2C di kaki SCK/MOSI, jadi lalu lintas LCD bisa menulis register acak (mis. SPI 3 kabel).
     `imuLsmI2cRescueV97()`: SPI gagal -> lewat I2C BOOT + SW_RESET lalu I2C_disable, SPI dicek lagi (saat nyala, diagnosa,
@@ -8584,8 +8587,8 @@ static uint32_t otaLastActivityMsV36=0;
 //   POST /api/update?size=<byte>  -> multipart, field "firmware" = file .bin, header Basic auth
 //                                    (user "rs16", password = password OTA). Balas {"ok":..,"error":".."}
 //   POST /update (lama) & GET /status (lama) tetap ada.
-#define RS16_FW_VERSION "V36.9.98"
-#define RS16_FW_VERSION_NUM "36.9.98"   // dipakai aplikasi (HELLO) untuk membandingkan versi
+#define RS16_FW_VERSION "V36.9.99"
+#define RS16_FW_VERSION_NUM "36.9.99"   // dipakai aplikasi (HELLO) untuk membandingkan versi
 // V36.9.70 (perintah pemilik 2 Des 2026): SETIAP sampel GPS selama DRAG (layar RUNNING & FINISH) direkam ke microSD
 // /LOG_D_YYYYMMDD_HHMMSS.CSV (satu file per masuk DRAG) untuk dibandingkan sampel per sampel dengan CSV RaceBox.
 // Hanya mencatat: cara menghitung waktu (serviceDragV31 [DIKUNCI]) tidak disentuh. Dipanggil dari serviceLoggerV31()
@@ -10934,8 +10937,11 @@ static void serviceCircAutosaveV49(){
 // +-100 mA, layar tetap gelap) supaya IP5306 tetap memberi listrik: charger dicolok = alat tetap tidur (tidak ada reset),
 // tahan POWER = langsung menyala tanpa kedip putih. Modul GPS ditidurkan (UBX-RXM-PMREQ backup, bangun oleh data UART)
 // -> data satelit tetap di modul. BATTERY CRITICAL & boot dari mati total/brownout tanpa POWER = tanpa penjaga (mati total).
-#define SOFTOFF_KEEP_US_V92 20000000ULL   // 20 s (< 32 s batas IP5306)
-#define SOFTOFF_LOAD_MS_V92 300           // lama beban radio WiFi tiap bangun
+// V36.9.99 (pilihan pemilik "A", KEY IP5306 diputus: mati total hanya bisa dihidupkan dengan charger): penahan diperkuat --
+// bangun tiap 10 s (dulu 20 s), beban radio 0,8 s (dulu 0,3 s) dengan scan WiFi aktif (radio memancar, +-120 mA)
+// supaya IP5306 tidak memutus listrik selama baterai masih ada.
+#define SOFTOFF_KEEP_US_V92 10000000ULL   // 10 s (jauh di bawah batas 32 s IP5306)
+#define SOFTOFF_LOAD_MS_V92 800           // lama beban radio WiFi tiap bangun
 RTC_DATA_ATTR static int8_t gpsHeldTxV92=-1;   // pin TX ke GPS yang dikunci HIGH selama tidur (tepi sinyal = GPS bangun)
 static void gpsBackupV92(){   // GPS tidur cadangan: tanpa batas waktu, paksa, bangun oleh UART RX
   static const uint8_t p[16]={0,0,0,0, 0,0,0,0, 0x06,0,0,0, 0x08,0,0,0};
@@ -10958,7 +10964,9 @@ static void sleepArmV92(bool keep){   // pasang pin & sumber bangun lalu tidur
 }
 // bangun karena timer (mati ringan) & tidak ada tombol: beban radio sebentar lalu tidur lagi (dipanggil di awal setup)
 static void softOffKeepV92(){
-  WiFi.persistent(false);WiFi.mode(WIFI_STA);delay(SOFTOFF_LOAD_MS_V92);WiFi.mode(WIFI_OFF);
+  WiFi.persistent(false);WiFi.mode(WIFI_STA);
+  WiFi.scanNetworks(true,false,false,100);   // scan aktif (kirim probe) = beban radio lebih besar dari STA diam
+  delay(SOFTOFF_LOAD_MS_V92);WiFi.scanDelete();WiFi.mode(WIFI_OFF);
   sleepArmV92(true);
 }
 // masuk deep sleep (dipakai POWER OFF & boot tanpa POWER ditahan). Bangun: tahan POWER (tombol lain diabaikan).
@@ -13857,7 +13865,7 @@ static void drawDisplaySettingsV31(){static const char* const o[4]={"25 %","50 %
 static void drawAutoShutdownV31(){drawBaseV31("AUTO SHUTDOWN");const char* o[]={"OFF","1 MIN","3 MIN","5 MIN","10 MIN"};for(uint8_t i=0;i<5;i++){if(i==autoShutdownIndexV31)drawRoundSelectV36(58,68+i*31,204,29,9);drawTextCenteredV31(160,78+i*31,o[i],i==autoShutdownIndexV31?C_V31_BLUE:C_V31_WHITE,1);}drawTextCenteredV31(160,229,"SELECT AUTO SHUTDOWN",C_V31_GRAY,1);}
 static uint8_t soundSelV36=0;   // V36.2 kursor SOUND sendiri (dulu tampil baris 3 tapi OK mengubah baris 1)
 static void drawSoundSettingsV31(){char a[5],b[5],c[5];boolTextV31(soundCountdownV31,a,sizeof(a));boolTextV31(soundFinishV31,b,sizeof(b));boolTextV31(soundLowBatteryV31,c,sizeof(c));const char* lab[]={"START BEEP","FINISH BEEP","LOW BATTERY"};const char* val[]={a,b,c};drawMenuRowsV31("SOUND",lab,val,3,soundSelV36);drawTextCenteredV31(160,203,"MENU NAVIGATION BEEP OFF",C_V31_GRAY,1);}
-static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.98");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
+static void drawSystemInfoV31(){drawBaseV31("SYSTEM INFO","RS16 V36.9.99");char gps[28],imu[28],bat[28],sd[48];snprintf(gps,sizeof(gps),"GPS %.1F HZ SAT %u",gpsActualRateHzV30,gpsSatellitesV30);snprintf(imu,sizeof(imu),"IMU %s %s",imuChipNameV36(),imuConnectedV31?"READY":"NOT FOUND");if(batteryValidV31)snprintf(bat,sizeof(bat),"BAT %.2F V %u%%",batteryVoltageV31,batteryPercentV31);else snprintf(bat,sizeof(bat),"BAT --");sdDataTextV38(sd,sizeof(sd));char xc[30];snprintf(xc,sizeof(xc),"GPS/IMU %s",gpsImuMismatchV36?"MISMATCH":"OK");char fd[48];flashDataTextV38(fd,sizeof(fd));char fp[32];snprintf(fp,sizeof(fp),"FLASH PROGRAM %u%% TERPAKAI",flashProgPctV38());char mc[40];snprintf(mc,sizeof(mc),"MICROCONTROLLER  BOOT R%u%s",(unsigned)bootRstV53,bootBtnV53?" POWER":"");const char* rows[]={"RS16 RACING SPEED - DATA TIMER",mc,gps,imu,bat,xc,sd,fd,fp,"DATA MANAGEMENT"};for(uint8_t i=0;i<10;i++)drawTextV31(30,68+i*16,rows[i],i==0?C_V31_BLUE:(i==1?C_V31_GRAY:(i==9?C_V31_BLUE:C_V31_WHITE)),1);}
 
 static uint8_t dataSelectionV31=0,confirmActionV31=0;
 static void drawDataManagementV31(){const char* lab[]={"DELETE HISTORY","DELETE GPS LOGS","CLEAR ALL DATA","FACTORY RESET","RESTART DEVICE"};const char* val[]={"BEST / LAST / LOG","SD LOG FILES","HISTORY + LOGS","SETTINGS DEFAULT","REBOOT"};drawMenuRowsV31("DATA MANAGEMENT",lab,val,5,dataSelectionV31);}
