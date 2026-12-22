@@ -1,0 +1,85 @@
+========================================================
+  RS16 Marlin ESP32 + WiFi  —  PAKET SIAP COMPILE
+========================================================
+
+SRCHOME sudah di-set ke:  C:/RS16/Marlin_RS16_WiFi/Marlin/src
+Jadi kamu TIDAK perlu edit kode, ASAL ekstrak persis ke lokasi di bawah.
+
+--------------------------------------------------------
+LANGKAH 1 — Ekstrak ke lokasi baku
+--------------------------------------------------------
+Ekstrak isi zip ini sehingga strukturnya jadi:
+
+    C:\RS16\Marlin_RS16_WiFi\Marlin\Marlin.ino
+    C:\RS16\libraries\ESP3DLib\...
+    C:\RS16\libraries\WebSockets\...
+    C:\RS16\libraries\ESP32SSDP\...
+
+(Buat folder C:\RS16 dulu, lalu ekstrak ke situ.)
+
+Kalau kamu PAKAI folder lain, buka file:
+    libraries\ESP3DLib\src\esp3dlibconfig.h
+cari baris:
+    #define SRCHOME C:/RS16/Marlin_RS16_WiFi/Marlin/src
+ganti ke path folder "Marlin\src" milikmu. WAJIB pakai garis miring '/'
+(bukan '\'), dan jangan ada spasi di jalur folder.
+
+--------------------------------------------------------
+LANGKAH 2 — Pasang Arduino IDE + core ESP32 2.0.17
+--------------------------------------------------------
+1. Pasang Arduino IDE (versi 1.8.19 atau 2.x).
+2. File > Preferences > Additional Boards Manager URLs, tambahkan:
+   https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+3. Tools > Board > Boards Manager > cari "esp32" (by Espressif)
+   > pilih versi  2.0.17  > Install.  (JANGAN versi 3.x — tidak cocok.)
+
+--------------------------------------------------------
+LANGKAH 3 — Pasang library
+--------------------------------------------------------
+Salin folder dari "libraries" di paket ini ke folder library Arduino kamu
+(biasanya:  Dokumen\Arduino\libraries ):
+    ESP3DLib   (sudah termasuk SRCHOME yang benar)
+    WebSockets (2.3.4)
+    ESP32SSDP  (1.1.1)
+
+Lalu pasang 1 library lagi yang TIDAK ada di paket ini:
+    U8glib-HAL   -> Tools > Manage Libraries > cari "U8glib-HAL" > Install.
+
+--------------------------------------------------------
+LANGKAH 4 — Buka sketch & setel board
+--------------------------------------------------------
+Buka:  C:\RS16\Marlin_RS16_WiFi\Marlin\Marlin.ino
+
+Setel di menu Tools:
+    Board ............... ESP32 Dev Module
+    Partition Scheme .... Huge APP (3MB No OTA/1MB SPIFFS)
+                          (file partitions.csv di folder sketch otomatis dipakai)
+    Flash Mode .......... DIO
+    Flash Size .......... 4MB (32Mb)
+    PSRAM ............... Disabled
+    Upload Speed ........ 921600  (kalau gagal, turunkan ke 115200)
+    Port ................ COM yang muncul saat ESP32 dicolok
+
+--------------------------------------------------------
+LANGKAH 5 — Compile & upload
+--------------------------------------------------------
+1. Klik Verify (centang) untuk compile.
+2. Klik Upload (panah).  Kalau macet di "Connecting...", tahan tombol BOOT
+   di ESP32 saat mulai upload.
+3. Selesai bila muncul "Hard resetting via RTS pin".
+
+--------------------------------------------------------
+LANGKAH 6 — Cek jalan
+--------------------------------------------------------
+Buka Tools > Serial Monitor, baud 115200, lalu tekan reset ESP32.
+Harus muncul:  start  /  echo:Marlin ...
+WiFi: ESP32 membuat Access Point "RS16-Printer" (hostname rs16printer).
+
+--------------------------------------------------------
+PENTING
+--------------------------------------------------------
+* Compile HANYA lewat Arduino IDE. JANGAN pakai PlatformIO/VSCode —
+  platformio.ini di dalamnya masih "mega2560" dan akan salah build.
+* Chip wajib ESP32-WROOM-32 (classic). BUKAN ESP32-S3.
+* LCD/logika RAMPS diberi 3,3V (bukan 5V) — lihat diagram jumper RS16.
+========================================================
