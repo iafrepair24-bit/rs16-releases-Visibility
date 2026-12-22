@@ -60,6 +60,22 @@
   .warn ul{margin:.4rem 0 0;padding-left:1.1rem}
   .warn li{margin:.4rem 0;font-size:.9rem}
   .warn code{font-family:var(--ff-mono);background:rgba(127,29,29,.12);padding:.05rem .3rem;border-radius:4px}
+  .solder-head{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-bottom:.4rem}
+  .prog{flex:1;min-width:150px;height:9px;background:var(--board);border-radius:99px;overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+  .prog-txt{font-family:var(--ff-mono);font-size:.82rem;color:var(--muted)}
+  .btn{font-family:var(--ff-mono);font-size:.78rem;padding:.4rem .7rem;border:1px solid var(--edge);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}
+  .stage{margin-top:1.1rem}
+  .stage h3{font-family:var(--ff-head);font-size:.92rem;margin:0 0 .5rem;display:flex;align-items:center;gap:.5rem}
+  .stage h3 .sw{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+  .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4rem}
+  .step{display:flex;align-items:center;gap:.55rem;background:var(--surface);border:1px solid var(--edge);border-radius:9px;padding:.5rem .7rem;cursor:pointer}
+  .step input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+  .step .no{font-family:var(--ff-mono);font-size:.78rem;color:var(--muted);min-width:1.4rem}
+  .step .pins{font-family:var(--ff-mono);font-size:.86rem;font-weight:700;min-width:0}
+  .step .fn{font-size:.8rem;color:var(--muted);margin-left:auto;text-align:right;padding-left:.5rem}
+  .step.done{opacity:.5}
+  .step.done .pins{text-decoration:line-through}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
 
@@ -73,6 +89,17 @@
   <section>
     <div class="legend" id="legend"></div>
     <div class="svgwrap"><svg id="pinmap" role="img" aria-label="Peta pin modul ESP32 dengan buck dan resistor"></svg></div>
+  </section>
+
+  <section>
+    <h2>Urutan solder (ikuti nomor)</h2>
+    <div class="solder-head">
+      <div class="prog"><i id="progBar"></i></div>
+      <span class="prog-txt" id="progTxt">0 / 0</span>
+      <button class="btn" id="resetBtn">Reset centang</button>
+    </div>
+    <p class="sub" style="margin-top:0">Solder dari <b>bawah Mega</b>. GND dulu, daya terakhir. Centang tiap selesai — tersimpan otomatis di HP-mu.</p>
+    <div id="stages"></div>
   </section>
 
   <section>
@@ -237,5 +264,59 @@
       var c3=document.createElement("td");c3.className="mono";c3.textContent=r[2];
       var c4=document.createElement("td");c4.textContent=r[3];
       tr.append(c1,c2,c3,c4);tb.appendChild(tr);});
+  })();
+
+  // ---- urutan solder (checklist tersimpan) ----
+  (function(){
+    var STAGES=[
+      {t:"Tahap 1 — GND dulu (titik acuan)",c:"pwr",items:[["GND","GND","Ground ESP32 → GND Mega"]]},
+      {t:"Tahap 2 — Motor stepper",c:"step",items:[
+        ["IO26","A0","X step"],["IO27","A1","X dir"],["IO14","A6","Y step"],["IO13","A7","Y dir"],
+        ["IO2","D46","Z step"],["IO15","D48","Z dir"],["IO4","D26","E step"],["IO16","D28","E dir"],
+        ["IO17","D38·A2·A8·D24","Enable (1 kabel → 4 titik)"]]},
+      {t:"Tahap 3 — Endstop",c:"endstop",items:[["IO32","D3","X-min"],["IO33","D14","Y-min"],["IO25","D18","Z-min"]]},
+      {t:"Tahap 4 — Heater & kipas",c:"heat",items:[["IO21","D10","Heater nozzle"],["IO22","D8","Heater bed"],["IO12","D9","Kipas part"]]},
+      {t:"Tahap 5 — Thermistor",c:"temp",items:[["IO36","A13","Thermistor nozzle (VP)"],["IO39","A14","Thermistor bed (VN)"]]},
+      {t:"Tahap 6 — LCD + encoder + 2 resistor",c:"lcd",items:[
+        ["IO5","D16","LCD CS"],["IO23","D17","LCD DATA"],["IO18","D23","LCD CLOCK"],
+        ["IO34","D31","Enc EN1 + 10k→3V3"],["IO35","D33","Enc EN2 + 10k→3V3"],["IO19","D35","Enc tombol"]]},
+      {t:"Tahap 7 — Daya (TERAKHIR, cek dulu sebelum nyalakan)",c:"pwr",items:[
+        ["3V3","rel 5V RAMPS","Logika 3,3V (BUKAN 5V!)"],["Buck 5V","VIN","Set 5V dulu"],["Buck −","GND","Ground buck"]]}
+    ];
+    var KEY="rs16-solder-v1", state={};
+    try{state=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){state={};}
+    var cont=document.getElementById("stages"), total=0, idx=0, boxes=[];
+    STAGES.forEach(function(st){
+      var wrap=document.createElement("div"); wrap.className="stage";
+      var h=document.createElement("h3");
+      var sw=document.createElement("span"); sw.className="sw"; sw.style.background=WIRE[st.c]||"var(--accent)";
+      h.appendChild(sw); h.appendChild(document.createTextNode(st.t)); wrap.appendChild(h);
+      var ul=document.createElement("ul"); ul.className="steps";
+      st.items.forEach(function(it){
+        idx++; total++; var id="s"+idx;
+        var li=document.createElement("li"); li.className="step";
+        var cb=document.createElement("input"); cb.type="checkbox"; cb.id=id;
+        var no=document.createElement("span"); no.className="no"; no.textContent=idx;
+        var pins=document.createElement("span"); pins.className="pins"; pins.textContent=it[0]+" → "+it[1];
+        var fn=document.createElement("span"); fn.className="fn"; fn.textContent=it[2];
+        li.appendChild(cb); li.appendChild(no); li.appendChild(pins); li.appendChild(fn);
+        function sync(){ li.classList.toggle("done",cb.checked); }
+        cb.checked=!!state[id]; sync();
+        function toggle(){ state[id]=cb.checked; try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} sync(); upd(); }
+        cb.addEventListener("change",toggle);
+        li.addEventListener("click",function(e){ if(e.target!==cb){ cb.checked=!cb.checked; toggle(); } });
+        boxes.push(cb); ul.appendChild(li);
+      });
+      wrap.appendChild(ul); cont.appendChild(wrap);
+    });
+    var bar=document.getElementById("progBar"), txt=document.getElementById("progTxt");
+    function upd(){ var d=0,i; for(i=0;i<boxes.length;i++){ if(boxes[i].checked)d++; }
+      bar.style.width=(total?Math.round(d/total*100):0)+"%"; txt.textContent=d+" / "+total; }
+    upd();
+    document.getElementById("resetBtn").addEventListener("click",function(){
+      for(var i=0;i<boxes.length;i++)boxes[i].checked=false; state={};
+      try{localStorage.removeItem(KEY);}catch(e){}
+      Array.prototype.forEach.call(document.querySelectorAll(".step"),function(s){s.classList.remove("done");}); upd();
+    });
   })();
 </script>
