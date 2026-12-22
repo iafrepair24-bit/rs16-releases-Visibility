@@ -1,0 +1,257 @@
+<title>Jumper RS16 Mega</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Diagram kabel jumper untuk konversi RS16: ESP32-WROOM-32 menggantikan Arduino Mega 2560 di printer 3D Marlin dengan RAMPS 1.4. Menampilkan tiap pin GPIO ESP32 ke pin Mega/RAMPS (motor, endstop, heater, fan, thermistor, LCD ST7920, daya) dilihat dari bawah Mega (sisi solder). Termasuk catatan daya buck 12V ke 5V dan logika LCD 3,3V.">
+<style>
+  /* Layout: satu kolom scroll — hero teknikal, lalu diagram harness SVG (vektor), tabel acuan, panel daya & peringatan */
+  :root{
+    --bg:#eef1f5; --surface:#ffffff; --ink:#192231; --muted:#5a6678;
+    --board:#e7ecf3; --edge:#c3cdda; --accent:#b4642f; --accent-soft:#f0e2d6;
+    --step:#2563eb; --endstop:#16a34a; --heat:#dc2626; --fan:#ea7317;
+    --temp:#9333ea; --lcd:#0d9488; --pwr:#ca8a04;
+    --warn-bg:#fdecec; --warn-edge:#e9a3a3; --warn-ink:#7f1d1d;
+    --ff-head:"Space Grotesk",system-ui,sans-serif;
+    --ff-body:"Inter",system-ui,sans-serif;
+    --ff-mono:"JetBrains Mono",ui-monospace,"Courier New",monospace;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#0d1220; --surface:#141c2c; --ink:#e7edf5; --muted:#93a0b4;
+    --board:#131b2a; --edge:#2b3850; --accent:#e0954f; --accent-soft:#2a2016;
+    --step:#60a5fa; --endstop:#4ade80; --heat:#f87171; --fan:#fb923c;
+    --temp:#c084fc; --lcd:#2dd4bf; --pwr:#facc15;
+    --warn-bg:#2a1414; --warn-edge:#6d2b2b; --warn-ink:#fca5a5;
+    color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#0d1220; --surface:#141c2c; --ink:#e7edf5; --muted:#93a0b4;
+    --board:#131b2a; --edge:#2b3850; --accent:#e0954f; --accent-soft:#2a2016;
+    --step:#60a5fa; --endstop:#4ade80; --heat:#f87171; --fan:#fb923c;
+    --temp:#c084fc; --lcd:#2dd4bf; --pwr:#facc15;
+    --warn-bg:#2a1414; --warn-edge:#6d2b2b; --warn-ink:#fca5a5;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:var(--ff-body);line-height:1.5;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:960px;margin:0 auto;
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+    padding-block:28px 56px}
+  header h1{font-family:var(--ff-head);font-weight:600;font-size:clamp(1.5rem,5vw,2.1rem);
+    letter-spacing:-.02em;margin:0;text-wrap:balance}
+  .sub{color:var(--muted);margin:.35rem 0 0;font-size:.98rem}
+  .eyebrow{font-family:var(--ff-mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--accent);margin:0 0 .5rem}
+  .mirror{display:inline-flex;align-items:center;gap:.5rem;margin-top:1rem;padding:.5rem .8rem;
+    background:var(--accent-soft);border:1px solid var(--edge);border-radius:8px;
+    font-size:.86rem;color:var(--ink)}
+  .mirror b{font-family:var(--ff-mono)}
+  section{margin-top:2.4rem}
+  h2{font-family:var(--ff-head);font-weight:600;font-size:1.2rem;margin:0 0 .9rem;letter-spacing:-.01em}
+  .legend{display:flex;flex-wrap:wrap;gap:.5rem .9rem;margin:0 0 1rem;font-size:.82rem}
+  .legend span{display:inline-flex;align-items:center;gap:.4rem;color:var(--muted)}
+  .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .svgwrap{overflow-x:auto;border:1px solid var(--edge);border-radius:14px;background:var(--surface);
+    padding:10px}
+  svg{display:block}
+  svg text{font-family:var(--ff-mono);fill:var(--ink)}
+  .board-fill{fill:var(--board);stroke:var(--edge)}
+  .mega-lab{fill:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;background:var(--surface);
+    border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--edge);vertical-align:top}
+  th{font-family:var(--ff-head);font-weight:600;font-size:.78rem;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--muted);background:var(--board)}
+  tbody tr:last-child td{border-bottom:none}
+  td.mono,.mono{font-family:var(--ff-mono);font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.45rem;vertical-align:middle}
+  .tblwrap{overflow-x:auto}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.9rem}
+  .card{background:var(--surface);border:1px solid var(--edge);border-radius:12px;padding:1rem 1.1rem}
+  .card h3{font-family:var(--ff-head);font-size:.95rem;margin:0 0 .5rem}
+  .card p{margin:.3rem 0;font-size:.86rem;color:var(--muted)}
+  .card .flow{font-family:var(--ff-mono);font-size:.82rem;color:var(--ink);
+    background:var(--board);border-radius:6px;padding:.35rem .5rem;margin:.3rem 0}
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-edge);border-radius:12px;
+    padding:1rem 1.1rem;color:var(--warn-ink)}
+  .warn h2{color:var(--warn-ink);margin-top:0}
+  .warn ul{margin:.4rem 0 0;padding-left:1.1rem}
+  .warn li{margin:.4rem 0;font-size:.9rem}
+  .warn code{font-family:var(--ff-mono);background:rgba(127,29,29,.12);padding:.05rem .3rem;border-radius:4px}
+  :root[data-theme="dark"] .warn code,
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .warn code{background:rgba(252,165,165,.14)}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">RS16 · ESP32-WROOM-32 → RAMPS 1.4</p>
+    <h1>Peta Jumper RS16</h1>
+    <p class="sub">Semua kabel dari ESP32 ke kaki Mega 2560, sesuai firmware <span class="mono">BOARD_RS16_ESP32_RAMPS</span>.</p>
+    <div class="mirror">🔄 <span>Tampak <b>BAWAH Mega</b> (sisi solder). Cari pin dari <b>nomor</b> yang tercetak — posisi kiri/kanan tercermin dibanding sisi atas.</span></div>
+  </header>
+
+  <section>
+    <h2>Diagram harness</h2>
+    <div class="legend" id="legend"></div>
+    <div class="svgwrap"><svg id="diagram" role="img" aria-label="Diagram jumper ESP32 ke Mega"></svg></div>
+  </section>
+
+  <section>
+    <h2>Tabel sambungan lengkap</h2>
+    <div class="tblwrap"><table id="table">
+      <thead><tr><th>Grup</th><th>ESP32</th><th>Kaki Mega / RAMPS</th><th>Fungsi</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Daya (buck 12V → 5V)</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>1 · PSU → Buck</h3>
+        <div class="flow">PSU 12V+ → Buck IN+</div>
+        <div class="flow">PSU 12V− → Buck IN−</div>
+        <p>Buck step-down (modul biru, panah = arah turun tegangan).</p>
+      </div>
+      <div class="card">
+        <h3>2 · Buck → ESP32</h3>
+        <div class="flow">Buck OUT+ 5V → ESP32 VIN</div>
+        <div class="flow">Buck OUT− → ESP32 GND</div>
+        <p>Setel buck ke <b>5V</b> dulu pakai multimeter sebelum colok ke VIN. Jangan ke pin 3V3.</p>
+      </div>
+      <div class="card">
+        <h3>3 · Logika & ground</h3>
+        <div class="flow">ESP32 3V3 → rel "5V" RAMPS</div>
+        <div class="flow">ESP32 GND → GND RAMPS</div>
+        <p>LCD & logika RAMPS jalan di <b>3,3V</b> biar cocok sinyal ESP32. Semua GND harus satu titik.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="warn">
+    <h2>⚠ Wajib diperhatikan</h2>
+    <ul>
+      <li><b>LCD biru kosong?</b> Jangan kasih <code>5V</code> ke VCC LCD / rel "5V" RAMPS — pakai <code>3V3</code> dari ESP32. Ini penyebab paling sering.</li>
+      <li><b>Pasang resistor 10k</b> dari <code>IO34</code> dan <code>IO35</code> ke <code>3V3</code> (pull-up tombol encoder). Tanpa ini encoder tak jalan.</li>
+      <li><code>IO36 (VP)</code> dan <code>IO39 (VN)</code> hanya input (ADC) — khusus thermistor, tak bisa jadi output.</li>
+      <li>Chip wajib <b>ESP32-WROOM-32 (classic)</b>. Firmware ini <b>tidak</b> mendukung ESP32-S3.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+  // ---- data sambungan (sumber: pins_RS16_ESP32_RAMPS.h, terverifikasi) ----
+  var GROUPS = {
+    step:{name:"Motor stepper",color:"var(--step)"},
+    endstop:{name:"Endstop",color:"var(--endstop)"},
+    heat:{name:"Heater",color:"var(--heat)"},
+    fan:{name:"Kipas",color:"var(--fan)"},
+    temp:{name:"Thermistor",color:"var(--temp)"},
+    lcd:{name:"LCD + encoder",color:"var(--lcd)"},
+    pwr:{name:"Daya",color:"var(--pwr)"}
+  };
+  var MAP = [
+    ["step","IO26","A0","X step"],
+    ["step","IO27","A1","X dir"],
+    ["step","IO14","A6","Y step"],
+    ["step","IO13","A7","Y dir"],
+    ["step","IO2","D46","Z step"],
+    ["step","IO15","D48","Z dir"],
+    ["step","IO4","D26","E0 step"],
+    ["step","IO16","D28","E0 dir"],
+    ["step","IO17","D38 +3","Enable semua driver"],
+    ["endstop","IO32","D3","X-min"],
+    ["endstop","IO33","D14","Y-min"],
+    ["endstop","IO25","D18","Z-min"],
+    ["heat","IO21","D10","Heater nozzle"],
+    ["heat","IO22","D8","Heater bed"],
+    ["fan","IO12","D9","Kipas part"],
+    ["temp","IO36","A13","Thermistor nozzle (T0)"],
+    ["temp","IO39","A14","Thermistor bed (T1)"],
+    ["lcd","IO5","D16","LCD CS"],
+    ["lcd","IO23","D17","LCD DATA"],
+    ["lcd","IO18","D23","LCD CLOCK"],
+    ["lcd","IO34","D31","Encoder EN1 (+10k 3V3)"],
+    ["lcd","IO35","D33","Encoder EN2 (+10k 3V3)"],
+    ["lcd","IO19","D35","Encoder tombol"],
+    ["pwr","3V3","5V","Logika → rel 5V RAMPS (3,3V!)"],
+    ["pwr","GND","GND","Ground bersama"]
+  ];
+  // nama singkat untuk label kanan (Mega) di diagram
+  var SHORT = {
+    "X step":"X step","X dir":"X dir","Y step":"Y step","Y dir":"Y dir","Z step":"Z step",
+    "Z dir":"Z dir","E0 step":"E step","E0 dir":"E dir","Enable semua driver":"Enable (+3)",
+    "X-min":"X-min","Y-min":"Y-min","Z-min":"Z-min","Heater nozzle":"Heater","Heater bed":"Bed",
+    "Kipas part":"Fan","Thermistor nozzle (T0)":"Temp T0","Thermistor bed (T1)":"Temp T1",
+    "LCD CS":"LCD CS","LCD DATA":"LCD data","LCD CLOCK":"LCD clk",
+    "Encoder EN1 (+10k 3V3)":"Enc 1","Encoder EN2 (+10k 3V3)":"Enc 2","Encoder tombol":"Enc btn",
+    "Logika → rel 5V RAMPS (3,3V!)":"Logika 3V3","Ground bersama":"GND"
+  };
+
+  var SVGNS="http://www.w3.org/2000/svg";
+  function el(n,a){var e=document.createElementNS(SVGNS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}
+
+  (function render(){
+    var rowH=27, top=56, n=MAP.length;
+    var padL=262, padR=598, W=860, H=top + n*rowH + 20;
+    var svg=document.getElementById("diagram");
+    svg.setAttribute("viewBox","0 0 "+W+" "+H);
+    svg.setAttribute("width",W); svg.setAttribute("height",H);
+
+    // papan ESP32 (kiri) & Mega (kanan)
+    svg.appendChild(el("rect",{x:40,y:38,width:234,height:H-58,rx:12,class:"board-fill","stroke-width":1.5}));
+    svg.appendChild(el("rect",{x:586,y:38,width:234,height:H-58,rx:12,class:"board-fill","stroke-width":1.5}));
+    function title(x,t,anchor){var e=el("text",{x:x,y:28,"font-size":13,"font-weight":700,"text-anchor":anchor});e.textContent=t;e.setAttribute("fill","var(--accent)");svg.appendChild(e);}
+    title(157,"ESP32-WROOM-32","middle");
+    title(703,"MEGA 2560 · bawah","middle");
+
+    for(var i=0;i<n;i++){
+      var g=MAP[i][0], esp=MAP[i][1], mega=MAP[i][2], fn=MAP[i][3];
+      var y=top + i*rowH + rowH/2;
+      var col=GROUPS[g].color;
+      // kawat jumper
+      var p=el("path",{d:"M "+padL+" "+y+" C "+(padL+70)+" "+y+", "+(padR-70)+" "+y+", "+padR+" "+y,
+        fill:"none",stroke:col,"stroke-width":2.6,"stroke-linecap":"round",opacity:.9});
+      svg.appendChild(p);
+      // pad ESP32
+      svg.appendChild(el("circle",{cx:padL,cy:y,r:4.5,fill:col}));
+      svg.appendChild(el("circle",{cx:padR,cy:y,r:4.5,fill:col}));
+      // label ESP32 (kanan-rata, di dalam papan kiri)
+      var le=el("text",{x:padL-12,y:y+4,"font-size":12.5,"font-weight":700,"text-anchor":"end"});
+      le.textContent=esp; svg.appendChild(le);
+      // label Mega: pin (tebal) + fungsi singkat (redup)
+      var lm=el("text",{x:padR+12,y:y+4,"font-size":12.5,"font-weight":700,"text-anchor":"start"});
+      lm.textContent=mega; svg.appendChild(lm);
+      var lf=el("text",{x:padR+58,y:y+4,"font-size":11,"text-anchor":"start",class:"mega-lab"});
+      lf.textContent=SHORT[fn]||fn; svg.appendChild(lf);
+    }
+  })();
+
+  // ---- legend ----
+  (function(){
+    var box=document.getElementById("legend");
+    for(var k in GROUPS){
+      var s=document.createElement("span");
+      var d=document.createElement("span"); d.className="dot"; d.style.background=GROUPS[k].color;
+      s.appendChild(d); s.appendChild(document.createTextNode(GROUPS[k].name));
+      box.appendChild(s);
+    }
+  })();
+
+  // ---- tabel ----
+  (function(){
+    var tb=document.querySelector("#table tbody");
+    for(var i=0;i<MAP.length;i++){
+      var g=MAP[i][0], esp=MAP[i][1], mega=MAP[i][2], fn=MAP[i][3];
+      var tr=document.createElement("tr");
+      var c1=document.createElement("td");
+      var tag=document.createElement("span"); tag.className="tag"; tag.style.background=GROUPS[g].color;
+      c1.appendChild(tag); c1.appendChild(document.createTextNode(GROUPS[g].name));
+      var c2=document.createElement("td"); c2.className="mono"; c2.textContent=esp;
+      var c3=document.createElement("td"); c3.className="mono"; c3.textContent=mega;
+      var c4=document.createElement("td"); c4.textContent=fn;
+      tr.appendChild(c1);tr.appendChild(c2);tr.appendChild(c3);tr.appendChild(c4);
+      tb.appendChild(tr);
+    }
+  })();
+</script>
