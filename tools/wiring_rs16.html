@@ -448,10 +448,13 @@
     // ===== GARIS JALUR terhubung (hanya tampak atas) =====
     if(opt.wires){
       function jump(a,b,col,wid){ if(!a||!b)return;
-        var mx2=(a.x+b.x)/2;
-        add(svg,"path",{d:"M "+a.x+" "+a.y+" C "+mx2+" "+a.y+" "+mx2+" "+b.y+" "+b.x+" "+b.y,
-          fill:"none",stroke:col,"stroke-width":1.8,"stroke-opacity":.8,"stroke-linecap":"round","class":"w","data-w":wid});
-        add(svg,"circle",{cx:b.x,cy:b.y,r:2.6,fill:col,"class":"w","data-w":wid});
+        var mx2=(a.x+b.x)/2, d="M "+a.x+" "+a.y+" C "+mx2+" "+a.y+" "+mx2+" "+b.y+" "+b.x+" "+b.y;
+        // kabel = garis tebal berinsulasi (outline gelap + inti warna)
+        add(svg,"path",{d:d,fill:"none",stroke:"#0a1a30","stroke-width":5,"stroke-opacity":.5,"stroke-linecap":"round","class":"w","data-w":wid});
+        add(svg,"path",{d:d,fill:"none",stroke:col,"stroke-width":3,"stroke-opacity":.97,"stroke-linecap":"round","class":"w","data-w":wid});
+        // titik solder di KEDUA ujung (pin ESP & kaki Mega)
+        add(svg,"circle",{cx:a.x,cy:a.y,r:3.4,fill:"#d7dbe2",stroke:col,"stroke-width":1.6,"class":"w","data-w":wid});
+        add(svg,"circle",{cx:b.x,cy:b.y,r:3.8,fill:"#d7dbe2",stroke:col,"stroke-width":1.8,"class":"w","data-w":wid});
       }
       for(var iw in DEST){var dw=DEST[iw],cw=WIRE[dw[0]];
         dw[1].split("\u00b7").forEach(function(m){jump(espXY[iw],megaXY[m],cw,iw);});}
