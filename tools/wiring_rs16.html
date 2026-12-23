@@ -338,34 +338,35 @@
     var AN=[];for(var a=0;a<16;a++)AN.push("A"+a);
     hrow(AN, BX+405, BX+905, BY+BH-38);
 
-    // ===== ESP32 breakout DI BADAN MEGA — pin di tepi ATAS & BAWAH (seperti papanmu) =====
-    var EX=BX+285,EW=470,EYm=BY+150,EHm=200;
+    // ===== ESP32 breakout (PCB lubang, tampak ATAS) — pin 3 sisi seperti papanmu =====
+    var EX=BX+300,EW=400,EYm=BY+136,EHm=258;
     add(svg,"rect",{x:EX,y:EYm,width:EW,height:EHm,rx:9,fill:"#15712f",stroke:"#0a3d19","stroke-width":2});
     add(svg,"rect",{x:EX+6,y:EYm+6,width:EW-12,height:EHm-12,rx:6,fill:"none",stroke:"#2a9a4e","stroke-opacity":.5});
-    // grid lubang perfboard (seperti papanmu)
     for(var gx=EX+18;gx<=EX+EW-16;gx+=15){for(var gy=EYm+34;gy<=EYm+EHm-34;gy+=15){
       add(svg,"circle",{cx:gx,cy:gy,r:2.1,fill:"#0c4a21",stroke:"#49b866","stroke-opacity":.5,"stroke-width":.8});}}
-    var shW=150,shH=92,shX=EX+EW/2-shW/2,shY=EYm+EHm/2-shH/2;
+    var shW=120,shH=98,shX=EX+EW/2-shW/2-26,shY=EYm+EHm/2-shH/2;
     add(svg,"rect",{x:shX,y:shY,width:shW,height:shH,rx:5,fill:"#b9bdc6",stroke:"#7c818c"});
-    add(svg,"rect",{x:shX+14,y:shY+24,width:38,height:38,rx:3,fill:"#2c2f36"});
-    add(svg,"text",{x:EX+EW/2,y:EYm+EHm/2+2,"font-family":"var(--ff-mono)","font-size":8,fill:"#4a4e56","text-anchor":"middle"},"ESP32-WROOM-32");
-    add(svg,"text",{x:EX+EW/2,y:EYm+EHm/2+54,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},"breakout ESP32 (pin di tepi atas & bawah)");
-    // pin ESP di 2 baris — PERSIS urutan breakout kamu
+    add(svg,"rect",{x:shX+12,y:shY+28,width:34,height:34,rx:3,fill:"#2c2f36"});
+    add(svg,"text",{x:shX+shW/2,y:shY+shH-8,"font-family":"var(--ff-mono)","font-size":7.5,fill:"#4a4e56","text-anchor":"middle"},"WROOM");
+    add(svg,"text",{x:EX+14,y:EYm+EHm/2,"font-family":"var(--ff-head)","font-size":11,"font-weight":700,fill:"#bfe3c8","text-anchor":"middle","transform":"rotate(-90 "+(EX+14)+" "+(EYm+EHm/2)+")"},"ESP-32");
+    add(svg,"text",{x:EX+EW/2,y:EYm-7,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},"breakout ESP-32 (tampak atas)");
+    // pin 3 sisi — urutan seperti breakout kamu
     var espXY={}, ALIAS={VP:"IO36",VN:"IO39"};
-    var TOPR=["GND","IO23","IO22","TX","RX","IO21","IO19","IO18","IO5","IO17","IO16","IO4","IO0","IO2","IO15"];
-    var BOTR=["GND","3V3","EN","VP","VN","IO34","IO35","IO32","IO33","IO25","IO26","IO27","IO14","IO12","IO13","VIN"];
-    function espRow(toks,y,above){
-      for(var i=0;i<toks.length;i++){
-        var t=toks[i], key=ALIAS[t]||t, x=EX+22+(EW-44)*i/(toks.length-1);
-        add(svg,"rect",{x:x-4,y:y-5,width:8,height:10,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"});
-        espXY[key]={x:x,y:y};
-        var isSig=DEST[key]||key==="3V3"||key==="VIN"||key==="GND";
-        add(svg,"text",{x:x,y:above?y-9:y+13,"font-family":"var(--ff-mono)","font-size":7,"font-weight":isSig?700:400,
-          fill:isSig?"#f2f6f1":"#bfe3c8","text-anchor":"middle"},t);
-      }
+    function pad(key,x,y){
+      add(svg,"rect",{x:x-4,y:y-4,width:8,height:8,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"});
+      var k=ALIAS[key]||key, flash=(k.indexOf("SD")===0||k==="CLK"||k==="CMD");
+      if(!flash)espXY[k]={x:x,y:y};
+      return flash;
     }
-    espRow(TOPR, EYm+22, true);       // tepi ATAS breakout
-    espRow(BOTR, EYm+EHm-22, false);  // tepi BAWAH breakout
+    function lab(t,x,y,anc,flash){var k=ALIAS[t]||t,sig=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
+      add(svg,"text",{x:x,y:y,"font-family":"var(--ff-mono)","font-size":6.6,"font-weight":sig?700:400,
+        fill:flash?"#6f9c7a":(sig?"#f2f6f1":"#bfe3c8"),"text-anchor":anc},t);}
+    var TOPR=["GND","IO23","IO22","TX","RX","IO21","IO19","IO18","IO5","IO17","IO16","IO4","IO0"];
+    TOPR.forEach(function(t,i){var x=EX+22+(EW-110)*i/(TOPR.length-1),y=EYm+20;var f=pad(t,x,y);lab(t,x,y-8,"middle",f);});
+    var BOTR=["GND","3V3","EN","VP","VN","IO34","IO35","IO32","IO33","IO25","IO26","IO27","VIN"];
+    BOTR.forEach(function(t,i){var x=EX+22+(EW-110)*i/(BOTR.length-1),y=EYm+EHm-20;var f=pad(t,x,y);lab(t,x,y+14,"middle",f);});
+    var RGT=["IO2","IO15","SD0","SD1","CLK","CMD","SD3","SD2","IO13","IO12","IO14"];
+    RGT.forEach(function(t,i){var x=EX+EW-18,y=EYm+46+(EHm-104)*i/(RGT.length-1);var f=pad(t,x,y);lab(t,x-9,y+2.4,"end",f);});
 
     // ===== JUMPER berwarna (ESP pin -> kaki Mega) =====
     function jump(a,b,col){ if(!a||!b)return;
