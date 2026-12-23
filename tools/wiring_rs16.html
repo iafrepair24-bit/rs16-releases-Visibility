@@ -119,6 +119,14 @@
   </section>
 
   <section>
+    <h2>Cara pasang resistor 10k &amp; kabel ESP (close-up)</h2>
+    <figure>
+      <div class="svgwrap"><svg id="howto" role="img" aria-label="Close-up cara memasang resistor 10k pull-up berdiri dari pad IO34 dan IO35 ke kabel 3V3, dan cara menyolder kabel jumper ke pad ESP"></svg></div>
+      <figcaption><b>Resistor 10k = pull-up encoder.</b> Kaki bawah resistor masuk ke lubang <code>IO34</code> (dan <code>IO35</code>), kaki atas ke <b>satu kabel 3V3</b>. Langkah: (1) tekuk kedua kaki resistor. (2) masukkan 1 kaki ke lubang IO34 dari atas, solder di bawah. (3) kaki satunya ke kabel 3V3, solder. (4) ulang untuk IO35 (boleh gabung ke kabel 3V3 yang sama). <b>Kabel jumper ke Mega disolder di pad yang sama</b> — IO34→D31, IO35→D33. Jadi di pad IO34 ada 2 solderan: kaki resistor + kabel jumper. Titik perak = solder. Kupas ujung kabel 3-4 mm sebelum solder.</figcaption>
+    </figure>
+  </section>
+
+  <section>
     <h2>Urutan solder (ikuti nomor)</h2>
     <div class="solder-head">
       <div class="prog"><i id="progBar"></i></div>
@@ -484,6 +492,51 @@
   }
   buildBoard("megaboard",{mirror:false,rot180:false, pills:true,  wires:false});   // tampak atas (pill)
   buildBoard("megatop",  {mirror:false,rot180:false, pills:false, wires:true});    // tampak atas (garis jalur)
+
+  // ===== CLOSE-UP: cara pasang resistor 10k + kabel jumper ke pad ESP =====
+  (function(){
+    var svg=document.getElementById("howto"); if(!svg)return;
+    var VW=920,VH=560; svg.setAttribute("viewBox","0 0 "+VW+" "+VH);svg.setAttribute("width",VW);svg.setAttribute("height",VH);
+    add(svg,"text",{x:VW/2,y:34,"font-family":"var(--ff-mono)","font-size":13,fill:"#2b8077","text-anchor":"middle"},
+      "Resistor 10k BERDIRI dari pad IO34/IO35 ke satu kabel 3V3 — kaki ditekuk, ujung disolder (titik perak)");
+    // PCB strip (tepi breakout ESP)
+    add(svg,"rect",{x:40,y:378,width:840,height:122,rx:10,fill:"#15712f",stroke:"#0c4a21","stroke-width":2});
+    for(var gx=70;gx<=860;gx+=27){add(svg,"circle",{cx:gx,cy:476,r:2.4,fill:"#0c4a21",stroke:"#49b866","stroke-opacity":.4});}
+    add(svg,"text",{x:58,y:462,"font-family":"var(--ff-mono)","font-size":12,fill:"#bfe3c8"},"breakout ESP-32 (pad bawah)");
+    var XA=330, XB=600, PY=420, WY=150;
+    // kabel 3V3 (merah, horizontal)
+    add(svg,"path",{d:"M 150 "+WY+" L 770 "+WY,stroke:"#d64545","stroke-width":7,"stroke-linecap":"round",fill:"none"});
+    add(svg,"circle",{cx:150,cy:WY,r:7,fill:"#d64545"});
+    add(svg,"text",{x:150,y:WY-16,"font-family":"var(--ff-mono)","font-size":14,"font-weight":700,fill:"#f0a0a0","text-anchor":"middle"},"kabel 3V3");
+    add(svg,"text",{x:782,y:WY+5,"font-family":"var(--ff-mono)","font-size":11,fill:"#f0a0a0"},"→ ke pin 3V3");
+    // pad encoder + resistor berdiri
+    function pad(cx,label){
+      add(svg,"circle",{cx:cx,cy:PY,r:17,fill:"#d6b65a",stroke:"#8a6d1e","stroke-width":3});
+      add(svg,"circle",{cx:cx,cy:PY,r:6,fill:"#4a3c17"});
+      add(svg,"text",{x:cx,y:PY+34,"font-family":"var(--ff-mono)","font-size":14,"font-weight":700,fill:"#eef5ea","text-anchor":"middle"},label);
+    }
+    function resV(cx){
+      add(svg,"line",{x1:cx,y1:WY,x2:cx,y2:235,stroke:"#9a8558","stroke-width":3});   // kaki atas
+      add(svg,"line",{x1:cx,y1:315,x2:cx,y2:PY,stroke:"#9a8558","stroke-width":3});    // kaki bawah
+      add(svg,"rect",{x:cx-19,y:235,width:38,height:80,rx:10,fill:"#dcc389",stroke:"#8c7238","stroke-width":1.4});
+      var bands=["#6b4a2b","#201a16","#d4791f","#caa52c"], bys=[250,262,274,300];
+      bands.forEach(function(c,i){add(svg,"rect",{x:cx-19,y:bys[i],width:38,height:4,fill:c});});
+      add(svg,"text",{x:cx+32,y:280,"font-family":"var(--ff-mono)","font-size":15,"font-weight":700,fill:"#e9c46a"},"10k");
+      add(svg,"circle",{cx:cx,cy:WY,r:8,fill:"#c9ccd4",stroke:"#8a8f99"});   // solder atas
+      add(svg,"circle",{cx:cx,cy:PY,r:8.5,fill:"#c9ccd4",stroke:"#8a8f99"}); // solder pad
+    }
+    pad(XA,"IO34"); pad(XB,"IO35"); resV(XA); resV(XB);
+    // kabel jumper ke Mega disolder di pad yg sama
+    function jwire(cx,txt,dir){
+      var ex=cx+dir*130, ey=534;
+      add(svg,"path",{d:"M "+cx+" "+(PY+10)+" C "+cx+" 500 "+ex+" 500 "+ex+" "+ey,stroke:"#0e7490","stroke-width":5,fill:"none","stroke-linecap":"round"});
+      add(svg,"text",{x:ex,y:ey-8,"font-family":"var(--ff-mono)","font-size":12.5,"font-weight":700,fill:"#39b0c4","text-anchor":"middle"},txt);
+    }
+    jwire(XA,"kabel → D31",-1); jwire(XB,"kabel → D33",1);
+    // keterangan di pad (outline gelap biar kebaca di PCB hijau)
+    add(svg,"text",{x:XA-30,y:PY-24,"font-family":"var(--ff-mono)","font-size":11.5,"font-weight":700,fill:"#eef7ea","text-anchor":"end","paint-order":"stroke",stroke:"#0a3317","stroke-width":3.2},"1 pad = 2 solder:");
+    add(svg,"text",{x:XA-30,y:PY-8,"font-family":"var(--ff-mono)","font-size":11.5,"font-weight":700,fill:"#eef7ea","text-anchor":"end","paint-order":"stroke",stroke:"#0a3317","stroke-width":3.2},"kaki resistor + kabel");
+  })();
 
   // legend + tabel
   (function(){
