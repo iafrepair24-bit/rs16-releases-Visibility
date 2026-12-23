@@ -450,6 +450,23 @@
       jump(espXY["3V3"],megaXY["5V"],WIRE.pwr,"3V3");
       jump(espXY["VIN"],megaXY["VIN"],WIRE.pwr,"VIN");
       jump(espXY["GND"],megaXY["GND"],WIRE.pwr,"GND");
+
+      // ===== RESISTOR 10k pull-up encoder (IO34->3V3, IO35->3V3) — komponen bergambar, bisa diklik =====
+      function resLead(a,b,wid){var mx=(a.x+b.x)/2;
+        add(svg,"path",{d:"M "+a.x+" "+a.y+" C "+mx+" "+a.y+" "+mx+" "+b.y+" "+b.x+" "+b.y,
+          fill:"none",stroke:"#c2a76a","stroke-width":1.8,"stroke-opacity":.95,"stroke-linecap":"round","class":"w","data-w":wid});}
+      function resistor(src,yoff){
+        var a=espXY[src], b=espXY["3V3"]; if(!a||!b)return;
+        var bw=42,bh=15, bx=(a.x+b.x)/2-bw/2, by=Math.max(a.y,b.y)+yoff;
+        resLead(a,{x:bx+3,y:by+bh/2},src);
+        resLead({x:bx+bw-3,y:by+bh/2},b,src);
+        add(svg,"rect",{x:bx,y:by,width:bw,height:bh,rx:7,fill:"#dcc389",stroke:"#8c7238","stroke-width":1.3,"class":"w","data-w":src});
+        var bands=["#6b4a2b","#201a16","#d4791f","#caa52c"],bxs=[bx+8,bx+13,bx+18,bx+31];
+        bands.forEach(function(c,i){add(svg,"rect",{x:bxs[i],y:by+1,width:2.8,height:bh-2,fill:c,"class":"w","data-w":src});});
+        add(svg,"text",{x:bx+bw/2,y:by-4,"font-family":"var(--ff-mono)","font-size":8.5,"font-weight":700,fill:"#e9c46a","text-anchor":"middle","paint-order":"stroke",stroke:"#143158","stroke-width":2.6,"class":"w","data-w":src},"10k "+src+"\u21923V3");
+      }
+      resistor("IO34",58);
+      resistor("IO35",92);
     }
 
     // ===== interaktif: ketuk jalur -> pin & pasangannya berkedip =====
