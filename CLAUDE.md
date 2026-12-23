@@ -106,6 +106,9 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
 - Kerjakan HANYA yang diperintahkan pemilik; jangan mengubah bagian lain yang tidak diperintahkan (perintah pemilik 30 Nov 2026:
   "kalo saya perintahkan apapun itu jangan otak atik yang tidak saya perintahkan"). Usulan tambahan cukup ditawarkan, tidak dikerjakan.
 - Jangan ubah logo dan bitmap menu utama.
+  (23 Des 2026, pilihan pemilik, V36.9.103: nama produk di ALAT = "RS16 RACING SPEED - LAP TIMER & DATA LOGGER" -- pembuka 2 pita
+  (RACING SPEED biru atas, LAP TIMER & DATA LOGGER putih bawah), SYSTEM INFO & SEE YOU NEXT TIME 2 baris. Aplikasi BELUM diganti
+  (masih "DATA TIMER"; ganti nama aplikasi = APK baru, ditunda pemilik).)
   (30 Nov 2026, pilihan pemilik: nama produk "RS16 RACING SPEED - DATA TIMER" -- juga di SYSTEM INFO, aplikasi, video overlay.
   Pembuka alat V36.9.45 `animOpeningV62()`: tulisan lama di gambar logo dibuang saat tampil (data `RS16_OPENING_RLE` tetap),
   diganti tulisan font Orbitron Black 9 px tajam (V36.9.46; huruf 6 px dari logo = pecah/blur) di atas pita miring biru/putih, garis neon,
@@ -147,7 +150,7 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   IP5306 memutus listrik sendiri (+-32 s) = MATI TOTAL; tahan POWER = nyala (IP5306 dibangunkan lewat KEY).
   Cabut charger saat menyala = listrik putus sesaat (ESP32 restart POWERON, layar kedip lalu menu lewat V36.9.100); perbaikan
   yang disarankan: elko 1000 uF / 10 V di 5V-GND dekat VOUT IP5306. V36.9.102 (detektor brownout dimatikan) tidak menolong
-  (bukan brownout) -> dibatalkan, firmware dipakai = V36.9.101 (pilihan pemilik).
+  (bukan brownout) -> dibatalkan, firmware dipakai = V36.9.101 (pilihan pemilik); V36.9.103 = V36.9.101 + nama produk baru.
   WiFi (V36.9.27, perintah pemilik): status terakhir diingat di NVS "wifi" -- ON tetap ON setelah mati-hidup/restart
   (`wifiRememberV55()`; power off tidak mengubahnya). Layar APPLICATION = kartu berikon `drawApplicationMenuV31()`.
   Kilat putih saat nyala dari mati total = GPIO14 terangkat saat bootloader; perbaikan PCB: R38 100k -> 10k.
