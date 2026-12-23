@@ -103,10 +103,10 @@
   </section>
 
   <section>
-    <h2>Mega + ESP32 di badannya — cocokkan NAMA jalur (tampak bawah)</h2>
+    <h2>Mega + ESP32 di badannya — cocokkan NAMA jalur (tampak atas)</h2>
     <figure>
-      <div class="svgwrap"><svg id="megaboard" role="img" aria-label="Papan Mega 2560 tampak bawah dengan ESP32 di tengah; tiap pin diberi pill nama jalur IOxx-Dxx yang sama di kedua ujung"></svg></div>
-      <figcaption><b>Ketuk/klik satu pill → pasangannya di papan satunya + pin-nya berkedip, yang lain meredup</b> (ketuk lagi / area kosong untuk lepas). <b>Cocokkan nama pill yang SAMA di kedua papan</b> — mis. <code>IO26-A0</code> di ESP disolder ke <code>IO26-A0</code> di Mega. Tidak perlu menelusuri garis. <b>Tampak bawah / sisi solder</b> — kiri-kanan sudah dicermin, USB di kiri. Warna pill = fungsi (lihat legenda). Pin ENABLE <code>IO17</code> → 4 kaki (D38, D24, A2, A8). Pin abu-abu (SD/CLK/CMD) = flash, biarkan kosong. Geser gambar ke samping untuk lihat blok 2×18.</figcaption>
+      <div class="svgwrap"><svg id="megaboard" role="img" aria-label="Papan Mega 2560 tampak atas dengan ESP32 di tengah; tiap pin diberi pill nama jalur IOxx-Dxx yang sama di kedua ujung"></svg></div>
+      <figcaption><b>Ketuk/klik satu pill → pasangannya di papan satunya + pin-nya berkedip, yang lain meredup</b> (ketuk lagi / area kosong untuk lepas). <b>Cocokkan nama pill yang SAMA di kedua papan</b> — mis. <code>IO26-A0</code> di ESP disolder ke <code>IO26-A0</code> di Mega. Tidak perlu menelusuri garis. <b>Tampak atas</b> — USB di kanan, seperti saat papan menghadap kamu. Warna pill = fungsi (lihat legenda). Pin ENABLE <code>IO17</code> → 4 kaki (D38, D24, A2, A8). Pin abu-abu (SD/CLK/CMD) = flash, biarkan kosong. Geser gambar ke samping untuk lihat blok 2×18.</figcaption>
     </figure>
   </section>
 
@@ -125,7 +125,7 @@
       <span class="prog-txt" id="progTxt">0 / 0</span>
       <button class="btn" id="resetBtn">Reset centang</button>
     </div>
-    <p class="sub" style="margin-top:0">Solder dari <b>bawah Mega</b>. GND dulu, daya terakhir. Centang tersimpan otomatis di HP-mu.</p>
+    <p class="sub" style="margin-top:0">Gambar <b>tampak atas</b> — cari pin dari <b>NOMOR tercetak</b>. Fisiknya kabel disolder di bawah Mega (saat dibalik kiri-kanan jadi cermin, patokan tetap nomor pin). GND dulu, daya terakhir. Centang tersimpan otomatis di HP-mu.</p>
     <div id="stages"></div>
   </section>
 
@@ -324,7 +324,7 @@
     add(svg,"text",{x:utx,y:BY+BH-40,"font-family":"var(--ff-mono)","font-size":10,fill:"#9fc0e8"},"USB");
     add(svg,"text",{x:CX+150,y:BY+BH-150,"font-family":"var(--ff-head)","font-size":30,"font-weight":700,fill:"#dbe8fa","fill-opacity":.5,"text-anchor":"middle","letter-spacing":"5"},"MEGA 2560");
     add(svg,"text",{x:BX+BW-120,y:BY+54,"font-family":"var(--ff-head)","font-size":12,"font-weight":700,fill:"#cfe0f5","fill-opacity":.7,"text-anchor":"middle","letter-spacing":"2"},"DIGITAL");
-    add(svg,"text",{x:CX,y:36,"font-family":"var(--ff-mono)","font-size":13,fill:"#2b8077","text-anchor":"middle"},opt.wires?"TAMPAK ATAS — garis = jalur kabel. Ketuk garis/pin \u2192 jalur berkedip, lain meredup":"Cocokkan NAMA pill yang sama di ESP & Mega (mis. IO26-A0 \u2192 IO26-A0) — TAMPAK BAWAH, USB di kiri");
+    add(svg,"text",{x:CX,y:36,"font-family":"var(--ff-mono)","font-size":13,fill:"#2b8077","text-anchor":"middle"},opt.wires?"TAMPAK ATAS — garis = jalur kabel. Ketuk garis/pin \u2192 jalur berkedip, lain meredup":"Cocokkan NAMA pill yang sama di ESP & Mega (mis. IO26-A0 \u2192 IO26-A0) — TAMPAK ATAS, USB di kanan");
 
     // gambar 1 lubang header + simpan posisi
     function hole(name,topx,y){
@@ -482,7 +482,7 @@
       var t=e.target,w=(t&&t.getAttribute)?t.getAttribute("data-w"):null;
       selWire(w);});
   }
-  buildBoard("megaboard",{mirror:true, rot180:true,  pills:true,  wires:false});   // tampak bawah (pill)
+  buildBoard("megaboard",{mirror:false,rot180:false, pills:true,  wires:false});   // tampak atas (pill)
   buildBoard("megatop",  {mirror:false,rot180:false, pills:false, wires:true});    // tampak atas (garis jalur)
 
   // legend + tabel
