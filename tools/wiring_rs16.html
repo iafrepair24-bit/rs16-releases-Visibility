@@ -277,15 +277,16 @@
     used["5V"]=WIRE.pwr; used["VIN"]=WIRE.pwr; used["GND"]=WIRE.pwr;
 
     // PCB teal
-    add(svg,"rect",{x:BX,y:BY,width:BW,height:BH,rx:16,fill:"#0f5f58",stroke:"#073430","stroke-width":2});
-    add(svg,"rect",{x:BX+7,y:BY+7,width:BW-14,height:BH-14,rx:12,fill:"none",stroke:"#0b4a44"});
+    add(svg,"rect",{x:BX,y:BY,width:BW,height:BH,rx:16,fill:"#24528f",stroke:"#143158","stroke-width":2});
+    add(svg,"rect",{x:BX+7,y:BY+7,width:BW-14,height:BH-14,rx:12,fill:"none",stroke:"#3a6aa8"});
     [[BX+26,BY+26],[BX+BW-26,BY+26],[BX+26,BY+BH-26],[BX+BW-26,BY+BH-26]].forEach(function(p){
-      add(svg,"circle",{cx:p[0],cy:p[1],r:8,fill:"#0a403b",stroke:"#cbb26a","stroke-width":2.4});});
+      add(svg,"circle",{cx:p[0],cy:p[1],r:8,fill:"#173a66",stroke:"#cbb26a","stroke-width":2.4});});
     // USB (tampak bawah → kiri)
     add(svg,"rect",{x:BX-10,y:BY+86,width:18,height:48,rx:3,fill:"#c6c9d1",stroke:"#8a8f99"});
     add(svg,"rect",{x:BX-6,y:BY+150,width:14,height:34,rx:4,fill:"#1b1d22",stroke:"#000"});
-    add(svg,"text",{x:BX+24,y:BY+BH-40,"font-family":"var(--ff-mono)","font-size":10,fill:"#2a7d74"},"USB");
-    add(svg,"text",{x:CX+150,y:BY+BH-150,"font-family":"var(--ff-head)","font-size":30,"font-weight":700,fill:"#247168","text-anchor":"middle","letter-spacing":"5"},"MEGA 2560");
+    add(svg,"text",{x:BX+24,y:BY+BH-40,"font-family":"var(--ff-mono)","font-size":10,fill:"#9fc0e8"},"USB");
+    add(svg,"text",{x:CX+150,y:BY+BH-150,"font-family":"var(--ff-head)","font-size":30,"font-weight":700,fill:"#dbe8fa","fill-opacity":.5,"text-anchor":"middle","letter-spacing":"5"},"MEGA 2560");
+    add(svg,"text",{x:BX+BW-120,y:BY+54,"font-family":"var(--ff-head)","font-size":12,"font-weight":700,fill:"#cfe0f5","fill-opacity":.7,"text-anchor":"middle","letter-spacing":"2"},"DIGITAL");
     add(svg,"text",{x:CX,y:36,"font-family":"var(--ff-mono)","font-size":13,fill:"#2b8077","text-anchor":"middle"},"TAMPAK BAWAH (sisi solder) — kiri-kanan sudah dicermin, USB di kiri");
 
     // gambar 1 lubang header + simpan posisi
@@ -296,7 +297,7 @@
       add(svg,"circle",{cx:mx,cy:y,r:uc?6.5:4.2,fill:"#d6b65a",stroke:uc?col:"#7c6a2e","stroke-width":uc?3:1.4});
       if(uc)add(svg,"circle",{cx:mx,cy:y,r:2.2,fill:"#4a3c17"});
       add(svg,"text",{x:mx,y:y-9,"font-family":"var(--ff-mono)","font-size":uc?10:7.5,"font-weight":uc?700:400,
-        fill:uc?"#f2f6f1":"#86b7b0","text-anchor":"middle","paint-order":"stroke",stroke:"#07332f","stroke-width":uc?3:0},label);
+        fill:uc?"#f2f6f1":"#a9c4e6","text-anchor":"middle","paint-order":"stroke",stroke:"#0d2748","stroke-width":uc?3:0},label);
     }
     function hrow(names,x0,x1,y){names.forEach(function(n,i){
       hole(n, names.length>1?x0+(x1-x0)*i/(names.length-1):(x0+x1)/2, y);});}
@@ -327,7 +328,7 @@
       add(svg,"circle",{cx:mx,cy:yy,r:uc?6.5:4.2,fill:"#d6b65a",stroke:uc?col:"#7c6a2e","stroke-width":uc?3:1.4});
       if(uc)add(svg,"circle",{cx:mx,cy:yy,r:2.2,fill:"#4a3c17"});
       add(svg,"text",{x:mx,y:yy+3.3,"font-family":"var(--ff-mono)","font-size":uc?9.5:7,"font-weight":uc?700:400,
-        fill:uc?"#07332f":"#5f8a84","text-anchor":"middle"},num);});}
+        fill:uc?"#0d2748":"#7fa0cc","text-anchor":"middle"},num);});}
     hcolNum(EV, BX+BW-58, BY+80, BY+BH-130);
     hcolNum(OD, BX+BW-34, BY+80, BY+BH-130);
     // power bawah: IOREF RESET 3V3 5V GND GND VIN
@@ -339,7 +340,8 @@
 
     // ===== ESP32 breakout DI BADAN MEGA — pin di tepi ATAS & BAWAH (seperti papanmu) =====
     var EX=BX+285,EW=470,EYm=BY+150,EHm=200;
-    add(svg,"rect",{x:EX,y:EYm,width:EW,height:EHm,rx:9,fill:"#12331f",stroke:"#06160d","stroke-width":2});
+    add(svg,"rect",{x:EX,y:EYm,width:EW,height:EHm,rx:9,fill:"#15712f",stroke:"#0a3d19","stroke-width":2});
+    add(svg,"rect",{x:EX+6,y:EYm+6,width:EW-12,height:EHm-12,rx:6,fill:"none",stroke:"#2a9a4e","stroke-opacity":.5});
     var shW=150,shH=92,shX=EX+EW/2-shW/2,shY=EYm+EHm/2-shH/2;
     add(svg,"rect",{x:shX,y:shY,width:shW,height:shH,rx:5,fill:"#b9bdc6",stroke:"#7c818c"});
     add(svg,"rect",{x:shX+14,y:shY+24,width:38,height:38,rx:3,fill:"#2c2f36"});
@@ -356,7 +358,7 @@
         espXY[key]={x:x,y:y};
         var isSig=DEST[key]||key==="3V3"||key==="VIN"||key==="GND";
         add(svg,"text",{x:x,y:above?y-9:y+13,"font-family":"var(--ff-mono)","font-size":7,"font-weight":isSig?700:400,
-          fill:isSig?"#e7edf5":"#7f8a96","text-anchor":"middle"},t);
+          fill:isSig?"#f2f6f1":"#bfe3c8","text-anchor":"middle"},t);
       }
     }
     espRow(TOPR, EYm+22, true);       // tepi ATAS breakout
