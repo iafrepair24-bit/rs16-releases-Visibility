@@ -133,7 +133,7 @@
       <span class="prog-txt" id="progTxt">0 / 0</span>
       <button class="btn" id="resetBtn">Reset centang</button>
     </div>
-    <p class="sub" style="margin-top:0">Gambar <b>tampak atas</b> — cari pin dari <b>NOMOR tercetak</b>. Fisiknya kabel disolder di bawah Mega (saat dibalik kiri-kanan jadi cermin, patokan tetap nomor pin). GND dulu, daya terakhir. Centang tersimpan otomatis di HP-mu.</p>
+    <p class="sub" style="margin-top:0"><b>ESP di ATAS Mega</b> (seperti papanmu) → gambar <b>tampak atas = posisi papanmu</b>, solder ikut gambar langsung, <b>tidak perlu dibalik/cermin</b>. Karena ESP di atas, <b>RAMPS disambung pakai kabel</b> ke titik pin Mega (bukan ditumpuk). GND dulu, daya terakhir. Centang tersimpan otomatis di HP-mu.</p>
     <div id="stages"></div>
   </section>
 
@@ -153,6 +153,7 @@
       <li>Resistor <b>10k</b>: <code>IO34→3V3</code> dan <code>IO35→3V3</code> (pull-up encoder).</li>
       <li>Buck disetel <b>5V</b> dulu, lalu ke <b>VIN</b>. Jangan ke pin 3V3.</li>
       <li><code>VP=IO36</code>, <code>VN=IO39</code> input saja (thermistor). Chip wajib WROOM-32, bukan S3.</li>
+      <li><b>ESP di atas Mega</b> → <b>RAMPS via kabel</b> ke pin Mega (jangan ditumpuk). Gambar tampak atas = posisi papanmu, tanpa cermin.</li>
     </ul>
   </section>
 </div>
