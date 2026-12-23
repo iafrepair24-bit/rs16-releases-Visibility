@@ -275,6 +275,14 @@
     var used={};
     for(var io in DEST){var d=DEST[io],g=d[0];d[1].split("·").forEach(function(m){used[m]=WIRE[g];});}
     used["5V"]=WIRE.pwr; used["VIN"]=WIRE.pwr; used["GND"]=WIRE.pwr;
+    // fungsi per kaki Mega (untuk label jalur)
+    var megaFn={};
+    for(var io2 in DEST){var dd=DEST[io2];dd[1].split("·").forEach(function(m){megaFn[m]=dd[2];});}
+    megaFn["5V"]="3V3 logika"; megaFn["VIN"]="buck 5V"; megaFn["GND"]="GND";
+    // IO sumber di ESP untuk tiap kaki Mega (label pasangan)
+    var megaSrc={};
+    for(var io3 in DEST){DEST[io3][1].split("·").forEach(function(m){megaSrc[m]=io3;});}
+    megaSrc["5V"]="3V3"; megaSrc["VIN"]="VIN"; megaSrc["GND"]="GND";
 
     // PCB teal
     add(svg,"rect",{x:BX,y:BY,width:BW,height:BH,rx:16,fill:"#24528f",stroke:"#143158","stroke-width":2});
@@ -298,6 +306,10 @@
       if(uc)add(svg,"circle",{cx:mx,cy:y,r:2.2,fill:"#4a3c17"});
       add(svg,"text",{x:mx,y:y-9,"font-family":"var(--ff-mono)","font-size":uc?10:7.5,"font-weight":uc?700:400,
         fill:uc?"#f2f6f1":"#a9c4e6","text-anchor":"middle","paint-order":"stroke",stroke:"#0d2748","stroke-width":uc?3:0},label);
+      if(uc&&megaFn[name]){var sr=megaSrc[name],pw=(name==="5V"||name==="VIN"||name==="GND");
+        var txt=megaFn[name]+((sr&&!pw)?"\u2192"+sr:"");
+        add(svg,"text",{x:mx,y:y+15,"font-family":"var(--ff-mono)","font-size":6.2,"font-weight":700,
+        fill:col,"text-anchor":"middle","paint-order":"stroke",stroke:"#0d2748","stroke-width":2.4},txt);}
     }
     function hrow(names,x0,x1,y){names.forEach(function(n,i){
       hole(n, names.length>1?x0+(x1-x0)*i/(names.length-1):(x0+x1)/2, y);});}
@@ -328,7 +340,9 @@
       add(svg,"circle",{cx:mx,cy:yy,r:uc?6.5:4.2,fill:"#d6b65a",stroke:uc?col:"#7c6a2e","stroke-width":uc?3:1.4});
       if(uc)add(svg,"circle",{cx:mx,cy:yy,r:2.2,fill:"#4a3c17"});
       add(svg,"text",{x:mx,y:yy+3.3,"font-family":"var(--ff-mono)","font-size":uc?9.5:7,"font-weight":uc?700:400,
-        fill:uc?"#0d2748":"#7fa0cc","text-anchor":"middle"},num);});}
+        fill:uc?"#0d2748":"#7fa0cc","text-anchor":"middle"},num);
+      if(uc&&megaFn[key])add(svg,"text",{x:mx-11,y:yy+2.6,"font-family":"var(--ff-mono)","font-size":6.4,"font-weight":700,
+        fill:col,"text-anchor":"end","paint-order":"stroke",stroke:"#0d2748","stroke-width":2.4},megaFn[key]);});}
     hcolNum(EV, BX+BW-58, BY+80, BY+BH-130);
     hcolNum(OD, BX+BW-34, BY+80, BY+BH-130);
     // power bawah: IOREF RESET 3V3 5V GND GND VIN
@@ -351,7 +365,7 @@
     add(svg,"rect",{x:sh.x+shW-46,y:sh.y+28,width:34,height:34,rx:3,fill:"#2c2f36"});
     add(svg,"text",{x:sh.x+shW/2,y:sh.y+16,"font-family":"var(--ff-mono)","font-size":7.5,fill:"#4a4e56","text-anchor":"middle"},"WROOM");
     add(svg,"text",{x:EX+EW-14,y:cy,"font-family":"var(--ff-head)","font-size":11,"font-weight":700,fill:"#bfe3c8","text-anchor":"middle","transform":"rotate(90 "+(EX+EW-14)+" "+cy+")"},"ESP-32");
-    add(svg,"text",{x:EX+EW/2,y:EYm-7,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},"breakout ESP-32 (tampak atas, diputar 180°)");
+    add(svg,"text",{x:EX+EW/2,y:EYm-52,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},"breakout ESP-32 (tampak atas, diputar 180°)");
     // pin 3 sisi — diputar 180° agar sama dengan pemasanganmu
     var espXY={}, ALIAS={VP:"IO36",VN:"IO39"};
     function pad(key,X,Y){var p=R(X,Y);
@@ -360,16 +374,29 @@
       if(!flash)espXY[k]={x:p.x,y:p.y};
       return flash;
     }
-    function lab(t,X,Y,anc0,flash){var p=R(X,Y),k=ALIAS[t]||t,sig=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
-      var anc=anc0==="end"?"start":anc0==="start"?"end":"middle";
-      add(svg,"text",{x:p.x,y:p.y,"font-family":"var(--ff-mono)","font-size":6.6,"font-weight":sig?700:400,
-        fill:flash?"#6f9c7a":(sig?"#f2f6f1":"#bfe3c8"),"text-anchor":anc},t);}
+    function espText(t){var k=ALIAS[t]||t,d=DEST[k];
+      if(d){var tg=d[1].indexOf("\u00b7")>=0?d[1].split("\u00b7")[0]+"+":d[1];return t+"\u2192"+tg;}
+      if(k==="3V3")return "3V3\u2192\"5V\""; if(k==="VIN")return "VIN\u2190buck"; return t;}
+    function espFill(t,flash){var k=ALIAS[t]||t,sig=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
+      return flash?"#6f9c7a":(sig?"#eef5ea":"#bfe3c8");}
+    function espBold(t){var k=ALIAS[t]||t;return !!(DEST[k]||k==="3V3"||k==="VIN"||k==="GND");}
+    // label vertikal (baris atas/bawah yg rapat)
+    function vlab(px,py,down,txt,fill,bold){
+      add(svg,"text",{x:px,y:py,"font-family":"var(--ff-mono)","font-size":6.3,"font-weight":bold?700:400,
+        fill:fill,"text-anchor":"start","transform":"rotate("+(down?90:-90)+" "+px+" "+py+")"},txt);}
+    // label horizontal (kolom kiri flash)
+    function hlab(px,py,txt,fill,bold){
+      add(svg,"text",{x:px,y:py,"font-family":"var(--ff-mono)","font-size":6.3,"font-weight":bold?700:400,
+        fill:fill,"text-anchor":"start"},txt);}
     var TOPR=["GND","IO23","IO22","TX","RX","IO21","IO19","IO18","IO5","IO17","IO16","IO4","IO0"];
-    TOPR.forEach(function(t,i){var x=EX+22+(EW-110)*i/(TOPR.length-1),y=EYm+20;var f=pad(t,x,y);lab(t,x,y-8,"middle",f);});
+    TOPR.forEach(function(t,i){var x=EX+22+(EW-110)*i/(TOPR.length-1),y=EYm+20;var f=pad(t,x,y);var p=R(x,y);
+      vlab(p.x+2.5,p.y+9,true,espText(t),espFill(t,f),espBold(t));});
     var BOTR=["GND","3V3","EN","VP","VN","IO34","IO35","IO32","IO33","IO25","IO26","IO27","VIN"];
-    BOTR.forEach(function(t,i){var x=EX+22+(EW-110)*i/(BOTR.length-1),y=EYm+EHm-20;var f=pad(t,x,y);lab(t,x,y+14,"middle",f);});
+    BOTR.forEach(function(t,i){var x=EX+22+(EW-110)*i/(BOTR.length-1),y=EYm+EHm-20;var f=pad(t,x,y);var p=R(x,y);
+      vlab(p.x-2.5,p.y-9,false,espText(t),espFill(t,f),espBold(t));});
     var RGT=["IO2","IO15","SD0","SD1","CLK","CMD","SD3","SD2","IO13","IO12","IO14"];
-    RGT.forEach(function(t,i){var x=EX+EW-18,y=EYm+46+(EHm-104)*i/(RGT.length-1);var f=pad(t,x,y);lab(t,x-9,y+2.4,"end",f);});
+    RGT.forEach(function(t,i){var x=EX+EW-18,y=EYm+46+(EHm-104)*i/(RGT.length-1);var f=pad(t,x,y);var p=R(x,y);
+      hlab(p.x+9,p.y+2.4,espText(t),espFill(t,f),espBold(t));});
 
     // ===== JUMPER berwarna (ESP pin -> kaki Mega) =====
     function jump(a,b,col){ if(!a||!b)return;
