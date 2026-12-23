@@ -1,11 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rakit ESP32 RS16</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="Peta solder modul ESP32-WROOM-32 DevKit untuk konversi RS16 Marlin RAMPS 1.4: tiap pin GPIO diberi tujuan ke kaki Mega 2560 (tampak bawah), plus posisi buck converter 12V ke 5V dan dua resistor 10k pull-up untuk encoder. Dibuat agar cepat dirakit dan disolder.">
+<meta name="claude:search" content="Ilustrasi wiring realistis untuk rakit RS16: modul ESP32-WROOM-32 (digambar dengan shield logam dan antena), buck converter biru 12V ke 5V, dan resistor 10k, dengan tiap pin GPIO diberi tujuan ke kaki Mega 2560. Termasuk urutan solder bernomor dan tabel sambungan. Dibuat agar perakitan lebih cepat.">
 <style>
-  /* Layout: hero, peta pinout modul ESP32 (SVG) dengan buck + resistor, tabel sambungan, catatan parts & peringatan */
   :root{
     --bg:#eef1f5; --surface:#ffffff; --ink:#192231; --muted:#5a6678;
-    --edge:#c3cdda; --board:#e7ecf3; --accent:#b4642f; --accent-soft:#f0e2d6;
+    --edge:#c3cdda; --board:#e7ecf3; --accent:#b4642f;
     --step:#2563eb; --endstop:#4d8c16; --heat:#dc2626; --fan:#ea7317;
     --temp:#9333ea; --lcd:#0e7490; --pwr:#ca8a04;
     --warn-bg:#fdecec; --warn-edge:#e9a3a3; --warn-ink:#7f1d1d;
@@ -15,19 +18,20 @@
   }
   @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
     --bg:#0d1220; --surface:#141c2c; --ink:#e7edf5; --muted:#93a0b4;
-    --edge:#2b3850; --board:#131b2a; --accent:#e0954f; --accent-soft:#2a2016;
+    --edge:#2b3850; --board:#131b2a; --accent:#e0954f;
     --step:#60a5fa; --endstop:#9bd44f; --heat:#f87171; --fan:#fb923c;
     --temp:#c084fc; --lcd:#22d3ee; --pwr:#facc15;
     --warn-bg:#2a1414; --warn-edge:#6d2b2b; --warn-ink:#fca5a5; color-scheme:dark;
   }}
   :root[data-theme="dark"]{
     --bg:#0d1220; --surface:#141c2c; --ink:#e7edf5; --muted:#93a0b4;
-    --edge:#2b3850; --board:#131b2a; --accent:#e0954f; --accent-soft:#2a2016;
+    --edge:#2b3850; --board:#131b2a; --accent:#e0954f;
     --step:#60a5fa; --endstop:#9bd44f; --heat:#f87171; --fan:#fb923c;
     --temp:#c084fc; --lcd:#22d3ee; --pwr:#facc15;
     --warn-bg:#2a1414; --warn-edge:#6d2b2b; --warn-ink:#fca5a5; color-scheme:dark;
   }
   *{box-sizing:border-box}
+  html,body{margin:0}
   body{background:var(--bg);color:var(--ink);font-family:var(--ff-body);line-height:1.5;-webkit-font-smoothing:antialiased}
   .wrap{max-width:980px;margin:0 auto;
     padding-left:max(16px,env(safe-area-inset-left,0px));
@@ -41,6 +45,8 @@
   .legend{display:flex;flex-wrap:wrap;gap:.5rem .9rem;margin:0 0 1rem;font-size:.82rem}
   .legend span{display:inline-flex;align-items:center;gap:.4rem;color:var(--muted)}
   .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(128,128,128,.4)}
+  figure{margin:0}
+  figcaption{font-size:.82rem;color:var(--muted);margin-top:.5rem}
   .svgwrap{overflow-x:auto;border:1px solid var(--edge);border-radius:14px;background:var(--surface);padding:8px}
   svg{display:block}
   table{width:100%;border-collapse:collapse;font-size:.86rem;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
@@ -50,16 +56,6 @@
   td.mono,.mono{font-family:var(--ff-mono);font-variant-numeric:tabular-nums}
   .tag{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.45rem;vertical-align:middle}
   .tblwrap{overflow-x:auto}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.9rem}
-  .card{background:var(--surface);border:1px solid var(--edge);border-radius:12px;padding:1rem 1.1rem}
-  .card h3{font-family:var(--ff-head);font-size:.95rem;margin:0 0 .5rem}
-  .card p{margin:.3rem 0;font-size:.86rem;color:var(--muted)}
-  .card .flow{font-family:var(--ff-mono);font-size:.82rem;color:var(--ink);background:var(--board);border-radius:6px;padding:.35rem .5rem;margin:.3rem 0}
-  .warn{background:var(--warn-bg);border:1px solid var(--warn-edge);border-radius:12px;padding:1rem 1.1rem;color:var(--warn-ink)}
-  .warn h2{color:var(--warn-ink);margin-top:0}
-  .warn ul{margin:.4rem 0 0;padding-left:1.1rem}
-  .warn li{margin:.4rem 0;font-size:.9rem}
-  .warn code{font-family:var(--ff-mono);background:rgba(127,29,29,.12);padding:.05rem .3rem;border-radius:4px}
   .solder-head{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-bottom:.4rem}
   .prog{flex:1;min-width:150px;height:9px;background:var(--board);border-radius:99px;overflow:hidden}
   .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
@@ -76,19 +72,28 @@
   .step .fn{font-size:.8rem;color:var(--muted);margin-left:auto;text-align:right;padding-left:.5rem}
   .step.done{opacity:.5}
   .step.done .pins{text-decoration:line-through}
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-edge);border-radius:12px;padding:1rem 1.1rem;color:var(--warn-ink)}
+  .warn h2{color:var(--warn-ink);margin-top:0}
+  .warn ul{margin:.4rem 0 0;padding-left:1.1rem}
+  .warn li{margin:.4rem 0;font-size:.9rem}
+  .warn code{font-family:var(--ff-mono);background:rgba(127,29,29,.12);padding:.05rem .3rem;border-radius:4px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
-
+</head>
+<body>
 <div class="wrap">
   <header>
-    <p class="eyebrow">RS16 · modul ESP32-WROOM-32 DevKit</p>
-    <h1>Peta Solder ESP32 RS16</h1>
-    <p class="sub">Tiap kaki modul → kaki Mega (tampak bawah), plus posisi buck & resistor 10k. Cocokkan dari <b>nama pin</b> yang tercetak di modulmu.</p>
+    <p class="eyebrow">RS16 · modul ESP32-WROOM-32 → kaki Mega</p>
+    <h1>Rakit ESP32 RS16</h1>
+    <p class="sub">Komponen digambar mirip aslinya. Tiap pin → kaki Mega (nama pin tercetak), plus buck & resistor 10k.</p>
   </header>
 
   <section>
     <div class="legend" id="legend"></div>
-    <div class="svgwrap"><svg id="pinmap" role="img" aria-label="Peta pin modul ESP32 dengan buck dan resistor"></svg></div>
+    <figure>
+      <div class="svgwrap"><svg id="pinmap" role="img" aria-label="Ilustrasi realistis modul ESP32-WROOM dengan buck dan resistor, tiap pin ke kaki Mega"></svg></div>
+      <figcaption>Modul WROOM (shield + antena), buck 12V→5V, dan 2 resistor 10k. Warna kabel = fungsi (lihat legenda).</figcaption>
+    </figure>
   </section>
 
   <section>
@@ -98,45 +103,26 @@
       <span class="prog-txt" id="progTxt">0 / 0</span>
       <button class="btn" id="resetBtn">Reset centang</button>
     </div>
-    <p class="sub" style="margin-top:0">Solder dari <b>bawah Mega</b>. GND dulu, daya terakhir. Centang tiap selesai — tersimpan otomatis di HP-mu.</p>
+    <p class="sub" style="margin-top:0">Solder dari <b>bawah Mega</b>. GND dulu, daya terakhir. Centang tersimpan otomatis di HP-mu.</p>
     <div id="stages"></div>
   </section>
 
   <section>
     <h2>Tabel sambungan lengkap</h2>
     <div class="tblwrap"><table id="table">
-      <thead><tr><th>Grup</th><th>Pin ESP32</th><th>Kaki Mega / RAMPS</th><th>Fungsi</th></tr></thead>
+      <thead><tr><th>Grup</th><th>Pin ESP32</th><th>Kaki Mega</th><th>Fungsi</th></tr></thead>
       <tbody></tbody>
     </table></div>
-  </section>
-
-  <section>
-    <h2>Komponen tambahan (di luar kabel)</h2>
-    <div class="cards">
-      <div class="card"><h3>Buck 12V → 5V ×1</h3>
-        <div class="flow">IN+ / IN− ← PSU 12V</div>
-        <div class="flow">OUT+ 5V → ESP32 VIN</div>
-        <div class="flow">OUT− → ESP32 GND</div>
-        <p>Setel ke 5V dengan multimeter sebelum colok. Jangan ke pin 3V3.</p></div>
-      <div class="card"><h3>Resistor 10kΩ ×2</h3>
-        <div class="flow">IO34 → 10k → 3V3</div>
-        <div class="flow">IO35 → 10k → 3V3</div>
-        <p>Pull-up tombol encoder. IO34/IO35 tak punya pull-up internal.</p></div>
-      <div class="card"><h3>Daya logika</h3>
-        <div class="flow">ESP32 3V3 → rel "5V" RAMPS</div>
-        <div class="flow">ESP32 GND → GND RAMPS</div>
-        <p>LCD & logika RAMPS jalan di 3,3V. Semua GND satu titik.</p></div>
-    </div>
   </section>
 
   <section class="warn">
     <h2>⚠ Wajib diperhatikan</h2>
     <ul>
-      <li>Pakai <b>DevKit ESP32-WROOM-32</b> (ada USB + pin VIN/5V). Modul WROOM telanjang butuh regulator 3V3 + USB-UART sendiri = lebih lama.</li>
-      <li><b>LCD biru kosong?</b> Beri <code>3V3</code> ke VCC LCD / rel "5V" RAMPS, bukan <code>5V</code>.</li>
+      <li><b>LCD biru kosong?</b> VCC LCD / rel "5V" RAMPS beri <code>3V3</code>, bukan <code>5V</code>.</li>
       <li><code>IO17</code> satu kabel ke <b>4 titik ENABLE</b>: <code>D38 · A2 · A8 · D24</code>.</li>
-      <li><code>VP=IO36</code>, <code>VN=IO39</code> input saja — khusus thermistor.</li>
-      <li>Chip wajib <b>WROOM-32 (classic)</b>, bukan ESP32-S3.</li>
+      <li>Resistor <b>10k</b>: <code>IO34→3V3</code> dan <code>IO35→3V3</code> (pull-up encoder).</li>
+      <li>Buck disetel <b>5V</b> dulu, lalu ke <b>VIN</b>. Jangan ke pin 3V3.</li>
+      <li><code>VP=IO36</code>, <code>VN=IO39</code> input saja (thermistor). Chip wajib WROOM-32, bukan S3.</li>
     </ul>
   </section>
 </div>
@@ -146,8 +132,6 @@
     heat:{name:"Heater",color:"var(--heat)"},fan:{name:"Kipas",color:"var(--fan)"},
     temp:{name:"Thermistor",color:"var(--temp)"},lcd:{name:"LCD + encoder",color:"var(--lcd)"},pwr:{name:"Daya",color:"var(--pwr)"}};
   var WIRE={step:"#2563eb",endstop:"#4d8c16",heat:"#dc2626",fan:"#ea7317",temp:"#9333ea",lcd:"#0e7490",pwr:"#ca8a04"};
-
-  // tujuan tiap GPIO (dari firmware pins_RS16_ESP32_RAMPS.h)
   var DEST={
     IO26:["step","A0","X step"],IO27:["step","A1","X dir"],IO14:["step","A6","Y step"],IO13:["step","A7","Y dir"],
     IO2:["step","D46","Z step"],IO15:["step","D48","Z dir"],IO4:["step","D26","E step"],IO16:["step","D28","E dir"],
@@ -158,85 +142,117 @@
     IO5:["lcd","D16","LCD CS"],IO23:["lcd","D17","LCD DATA"],IO18:["lcd","D23","LCD CLK"],
     IO34:["lcd","D31","Enc EN1"],IO35:["lcd","D33","Enc EN2"],IO19:["lcd","D35","Enc btn"]
   };
-  // kolom pin DevKit 30-pin (DOIT). io=null utk pin tak terpakai; pwr utk daya
   var LEFT=[["EN"],["VP","IO36"],["VN","IO39"],["D34","IO34"],["D35","IO35"],["D32","IO32"],["D33","IO33"],
     ["D25","IO25"],["D26","IO26"],["D27","IO27"],["D14","IO14"],["D12","IO12"],["D13","IO13"],["GND",null,"gnd"],["VIN",null,"vin"]];
   var RIGHT=[["D23","IO23"],["D22","IO22"],["TX0"],["RX0"],["D21","IO21"],["D19","IO19"],["D18","IO18"],["D5","IO5"],
     ["D17","IO17"],["D16","IO16"],["D4","IO4"],["D0"],["D2","IO2"],["D15","IO15"],["3V3",null,"3v3"]];
 
-  var SVGNS="http://www.w3.org/2000/svg";
-  function el(n,a,t){var e=document.createElementNS(SVGNS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
+  var NS="http://www.w3.org/2000/svg";
+  function E(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
+  function add(p,n,a,t){var e=E(n,a,t);p.appendChild(e);return e;}
 
   (function(){
-    var MX=360,MW=150,MY=58,N=15,P0=90,STEP=31, VW=840, VH=760;
     var svg=document.getElementById("pinmap");
-    svg.setAttribute("viewBox","0 0 "+VW+" "+VH); svg.setAttribute("width",VW); svg.setAttribute("height",VH);
-    var py=function(i){return P0+i*STEP;}, MBOT=py(N-1)+34;
+    var VW=900,VH=760; svg.setAttribute("viewBox","0 0 "+VW+" "+VH); svg.setAttribute("width",VW); svg.setAttribute("height",VH);
+    var MX=378,MW=150,MY=66,N=15,P0=104,ST=31;
+    var py=function(i){return P0+i*ST;}, MBOT=py(N-1)+30;
+    var xL=MX, xR=MX+MW;
 
-    // body modul
-    svg.appendChild(el("rect",{x:MX,y:MY,width:MW,height:MBOT-MY+14,rx:10,fill:"#1b2130",stroke:"#0a0e16","stroke-width":2}));
-    svg.appendChild(el("rect",{x:MX+MW/2-42,y:MY+10,width:84,height:52,rx:4,fill:"#c6c9d1",stroke:"#8a8f99"}));
-    svg.appendChild(el("text",{x:MX+MW/2,y:MY+42,"font-family":"var(--ff-head)","font-size":13,"font-weight":700,fill:"#20232c","text-anchor":"middle"},"ESP32"));
-    svg.appendChild(el("text",{x:MX+MW/2,y:MBOT+6,"font-family":"var(--ff-mono)","font-size":10,fill:"#8b93a3","text-anchor":"middle"},"DevKit WROOM-32"));
-    // USB bawah
-    svg.appendChild(el("rect",{x:MX+MW/2-14,y:MBOT+10,width:28,height:12,rx:2,fill:"#c6c9d1",stroke:"#8a8f99"}));
-
-    function drawCol(arr,side){
+    // ===== kabel + chip tujuan (gambar dulu, di belakang modul) =====
+    function fanout(arr,side){
       for(var i=0;i<arr.length;i++){
-        var name=arr[i][0], io=arr[i][1], pwr=arr[i][2];
-        var y=py(i), x=(side==="L")?MX:MX+MW;
-        var padx=(side==="L")?MX-9:MX+MW+9;
-        // kaki/pad
-        svg.appendChild(el("rect",{x:(side==="L")?MX-9:MX+MW-3,y:y-5,width:12,height:10,rx:2,fill:"#caa84f",stroke:"#7a5f1e"}));
-        // nama pin di dalam modul
-        svg.appendChild(el("text",{x:(side==="L")?MX+8:MX+MW-8,y:y+3.5,"font-family":"var(--ff-mono)","font-size":10.5,
-          "font-weight":700,fill:"#dfe4ee","text-anchor":(side==="L")?"start":"end"},name));
-
-        var used=io&&DEST[io];
-        if(used){
-          var g=DEST[io][0], mega=DEST[io][1], fn=DEST[io][2], col=WIRE[g];
-          var cx=(side==="L")?MX-9:MX+MW+9;
-          var cw=(mega.length>8?150:120);
-          var chipx=(side==="L")?(cx-18-cw):(cx+18);
-          // kabel pad->chip
-          var ex=(side==="L")?MX-9:MX+MW+3;
-          var cxEnd=(side==="L")?(chipx+cw):chipx;
-          svg.appendChild(el("line",{x1:ex,y1:y,x2:cxEnd,y2:y,stroke:col,"stroke-width":2.4}));
-          // chip tujuan
-          svg.appendChild(el("rect",{x:chipx,y:y-11,width:cw,height:22,rx:5,fill:col,opacity:.16,stroke:col,"stroke-width":1.2}));
-          svg.appendChild(el("text",{x:chipx+8,y:y+4,"font-family":"var(--ff-mono)","font-size":10.5,"font-weight":700,
-            fill:col,"text-anchor":"start"}, mega+"  "+fn + ((io==="IO34"||io==="IO35")?"  +10k":"")));
-        } else if(pwr){
-          // tangani daya terpisah di bawah
-        }
+        var io=arr[i][1]; if(!io||!DEST[io])continue;
+        var d=DEST[io],g=d[0],mega=d[1],fn=d[2],col=WIRE[g],y=py(i);
+        var pad=(side==="L")?xL:xR;
+        var cw=(mega.length>8?158:120);
+        var chipx=(side==="L")?(pad-30-cw):(pad+30);
+        var ex=(side==="L")?pad-6:pad+6;
+        var cend=(side==="L")?(chipx+cw):chipx;
+        add(svg,"line",{x1:ex,y1:y,x2:cend,y2:y,stroke:col,"stroke-width":2.6,"stroke-linecap":"round"});
+        add(svg,"circle",{cx:ex,cy:y,r:3.2,fill:col});
+        add(svg,"rect",{x:chipx,y:y-11,width:cw,height:22,rx:6,fill:col,"fill-opacity":.15,stroke:col,"stroke-width":1.3});
+        add(svg,"text",{x:chipx+9,y:y+4,"font-family":"var(--ff-mono)","font-size":11,"font-weight":700,fill:col},
+          mega+"  "+fn+((io==="IO34"||io==="IO35")?"  +10k":""));
       }
     }
-    drawCol(LEFT,"L"); drawCol(RIGHT,"R");
+    fanout(LEFT,"L"); fanout(RIGHT,"R");
 
-    // ---- daya: buck + jalur VIN/GND/3V3 ----
-    var yVIN=py(14), yGND=py(13), y3V3=py(14);
-    // Buck box kiri bawah
-    var bx=40,by=MBOT-60,bw=170,bh=96;
-    svg.appendChild(el("rect",{x:bx,y:by,width:bw,height:bh,rx:8,fill:"#1c4ed8",opacity:.12,stroke:"#1c4ed8","stroke-width":1.5}));
-    svg.appendChild(el("text",{x:bx+bw/2,y:by+20,"font-family":"var(--ff-head)","font-size":12,"font-weight":700,fill:"var(--pwr)","text-anchor":"middle"},"BUCK 12V→5V"));
-    svg.appendChild(el("text",{x:bx+10,y:by+42,"font-family":"var(--ff-mono)","font-size":9.5,fill:"var(--ink)"},"IN+ / IN−  ← PSU 12V"));
-    svg.appendChild(el("text",{x:bx+10,y:by+58,"font-family":"var(--ff-mono)","font-size":9.5,fill:"var(--ink)"},"OUT+ 5V → VIN"));
-    svg.appendChild(el("text",{x:bx+10,y:by+74,"font-family":"var(--ff-mono)","font-size":9.5,fill:"var(--ink)"},"OUT− → GND"));
-    // kabel buck -> VIN & GND (pad kiri)
-    svg.appendChild(el("path",{d:"M "+(bx+bw)+" "+(by+54)+" L "+(MX-40)+" "+(by+54)+" L "+(MX-40)+" "+yVIN+" L "+(MX-9)+" "+yVIN,fill:"none",stroke:"#e11d48","stroke-width":2.4}));
-    svg.appendChild(el("path",{d:"M "+(bx+bw)+" "+(by+70)+" L "+(MX-28)+" "+(by+70)+" L "+(MX-28)+" "+yGND+" L "+(MX-9)+" "+yGND,fill:"none",stroke:"#334155","stroke-width":2.4}));
-    // label VIN/GND chip
-    svg.appendChild(el("text",{x:MX-150,y:yVIN-9,"font-family":"var(--ff-mono)","font-size":10,"font-weight":700,fill:"var(--pwr)"},"VIN ← buck 5V"));
-    svg.appendChild(el("text",{x:MX-150,y:yGND+16,"font-family":"var(--ff-mono)","font-size":10,"font-weight":700,fill:"var(--muted)"},"GND bersama"));
+    // ===== MODUL ESP32-WROOM-32 (realistis) =====
+    // PCB DevKit
+    add(svg,"rect",{x:MX,y:MY,width:MW,height:MBOT-MY+12,rx:9,fill:"#13181f",stroke:"#05070a","stroke-width":2});
+    // antena meander (atas)
+    var ay=MY+14, ax=MX+22, aw=MW-44, seg=aw/8, mp="M "+ax+" "+(ay+9);
+    for(var s=0;s<8;s++){var x0=ax+s*seg;mp+=" L "+(x0)+" "+(s%2?ay+9:ay)+" L "+(x0+seg/2)+" "+(s%2?ay+9:ay)+" L "+(x0+seg/2)+" "+(s%2?ay:ay+9);}
+    add(svg,"path",{d:mp,fill:"none",stroke:"#c98a3b","stroke-width":2.2});
+    // shield logam
+    add(svg,"rect",{x:MX+14,y:MY+26,width:MW-28,height:150,rx:5,fill:"#b9bdc6",stroke:"#7c818c","stroke-width":1.6});
+    add(svg,"rect",{x:MX+14,y:MY+26,width:MW-28,height:14,rx:5,fill:"#cdd1d8"});
+    // IC & kristal di shield
+    add(svg,"rect",{x:MX+26,y:MY+70,width:46,height:46,rx:3,fill:"#2c2f36",stroke:"#15171b"});
+    add(svg,"rect",{x:MX+86,y:MY+78,width:34,height:30,rx:4,fill:"#3a3d44",stroke:"#15171b"});
+    add(svg,"text",{x:MX+MW/2,y:MY+150,"font-family":"var(--ff-mono)","font-size":8.5,fill:"#4a4e56","text-anchor":"middle"},"ESP32-WROOM-32");
+    // USB bawah
+    add(svg,"rect",{x:MX+MW/2-16,y:MBOT-2,width:32,height:16,rx:3,fill:"#c6c9d1",stroke:"#8a8f99"});
+    add(svg,"text",{x:MX+MW/2,y:MBOT+26,"font-family":"var(--ff-mono)","font-size":10,fill:"var(--muted)","text-anchor":"middle"},"USB (flash)");
 
-    // 3V3 (kanan) -> rel 5V RAMPS + resistor note
-    svg.appendChild(el("line",{x1:MX+MW+3,y1:y3V3,x2:MX+MW+30,y2:y3V3,stroke:"#ca8a04","stroke-width":2.4}));
-    svg.appendChild(el("rect",{x:MX+MW+30,y:y3V3-11,width:200,height:22,rx:5,fill:"#ca8a04",opacity:.16,stroke:"#ca8a04"}));
-    svg.appendChild(el("text",{x:MX+MW+38,y:y3V3+4,"font-family":"var(--ff-mono)","font-size":10,"font-weight":700,fill:"#ca8a04"},"3V3 → rel 5V RAMPS + 2×10k"));
+    // pin pad + nama
+    function pins(arr,side){
+      for(var i=0;i<arr.length;i++){
+        var name=arr[i][0], io=arr[i][1], y=py(i);
+        var px=(side==="L")?MX-6:MX+MW-6;
+        add(svg,"rect",{x:px,y:y-5,width:12,height:10,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"});
+        add(svg,"text",{x:(side==="L")?MX+10:MX+MW-10,y:y+3.5,"font-family":"var(--ff-mono)","font-size":10.5,
+          "font-weight":700,fill:(io&&DEST[io])?"#eef2f8":"#79818f","text-anchor":(side==="L")?"start":"end"},name);
+      }
+    }
+    pins(LEFT,"L"); pins(RIGHT,"R");
 
-    // simbol resistor kecil dekat 3V3 chip
-    var rx=MX+MW+150, ry=y3V3+24;
-    svg.appendChild(el("text",{x:rx,y:ry,"font-family":"var(--ff-mono)","font-size":9,fill:"var(--muted)"},"⟿ 10k ke IO34 & IO35"));
+    // ===== BUCK converter (realistis) kiri bawah, ke VIN & GND =====
+    var bx=34,by=MBOT-96,bw=150,bh=104;
+    add(svg,"rect",{x:bx,y:by,width:bw,height:bh,rx:7,fill:"#1f52a8",stroke:"#113066","stroke-width":1.6});
+    add(svg,"text",{x:bx+bw/2,y:by+16,"font-family":"var(--ff-head)","font-size":10.5,"font-weight":700,fill:"#dce8ff","text-anchor":"middle"},"BUCK 12V→5V");
+    // induktor (lingkaran gelap)
+    add(svg,"circle",{cx:bx+46,cy:by+56,r:19,fill:"#26282c",stroke:"#0c0d0f","stroke-width":2});
+    add(svg,"circle",{cx:bx+46,cy:by+56,r:9,fill:"#3a3d42"});
+    // IC
+    add(svg,"rect",{x:bx+76,y:by+40,width:26,height:20,rx:2,fill:"#1a1c20",stroke:"#000"});
+    // trimpot (biru + silang kuningan)
+    add(svg,"rect",{x:bx+110,y:by+40,width:26,height:26,rx:3,fill:"#2f74c7",stroke:"#17407a"});
+    add(svg,"line",{x1:bx+116,y1:by+53,x2:bx+130,y2:by+53,stroke:"#d9b24a","stroke-width":2.4});
+    add(svg,"line",{x1:bx+123,y1:by+46,x2:bx+123,y2:by+60,stroke:"#d9b24a","stroke-width":2.4});
+    // panah step-down
+    add(svg,"text",{x:bx+bw/2,y:by+bh-8,"font-family":"var(--ff-mono)","font-size":8.5,fill:"#bcd4ff","text-anchor":"middle"},"IN 12V ▸ OUT 5V");
+    // pad OUT -> VIN & GND
+    var yVIN=py(14), yGND=py(13);
+    add(svg,"circle",{cx:bx+bw,cy:by+40,r:4,fill:"#d8b24a",stroke:"#8a6d1e"});
+    add(svg,"circle",{cx:bx+bw,cy:by+66,r:4,fill:"#444c59",stroke:"#20242b"});
+    add(svg,"path",{d:"M "+(bx+bw)+" "+(by+40)+" L "+(MX-70)+" "+(by+40)+" L "+(MX-70)+" "+yVIN+" L "+(MX-6)+" "+yVIN,fill:"none",stroke:"#e11d48","stroke-width":2.6});
+    add(svg,"path",{d:"M "+(bx+bw)+" "+(by+66)+" L "+(MX-54)+" "+(by+66)+" L "+(MX-54)+" "+yGND+" L "+(MX-6)+" "+yGND,fill:"none",stroke:"#3a4453","stroke-width":2.6});
+    add(svg,"text",{x:bx+bw+8,y:by+43,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"#e11d48"},"OUT+ → VIN");
+    add(svg,"text",{x:bx+bw+8,y:by+69,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"var(--muted)"},"OUT− → GND");
+
+    // ===== 2 RESISTOR 10k (realistis) kanan bawah: IO34/IO35 -> 3V3 =====
+    function resistor(x,y,label){
+      // leads
+      add(svg,"line",{x1:x-22,y1:y,x2:x+54,y2:y,stroke:"#9aa2ad","stroke-width":2});
+      // body tan
+      add(svg,"rect",{x:x,y:y-9,width:44,height:18,rx:7,fill:"#d7c49b",stroke:"#9c8a5f","stroke-width":1});
+      // gelang 10k: coklat, hitam, oranye, emas
+      var bands=["#6b4423","#1a1a1a","#e8721c","#caa227"];
+      for(var b=0;b<4;b++) add(svg,"rect",{x:x+8+b*8,y:y-9,width:3.4,height:18,fill:bands[b]});
+      add(svg,"text",{x:x+22,y:y-14,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"var(--ink)","text-anchor":"middle"},"10kΩ");
+      add(svg,"text",{x:x-26,y:y+3.5,"font-family":"var(--ff-mono)","font-size":9.5,"font-weight":700,fill:"var(--lcd)","text-anchor":"end"},label);
+    }
+    var rx=MX+MW+210, ry0=MBOT-70;
+    add(svg,"rect",{x:rx-70,y:ry0-34,width:230,height:116,rx:10,fill:"var(--board)",stroke:"var(--edge)"});
+    add(svg,"text",{x:rx+45,y:ry0-16,"font-family":"var(--ff-head)","font-size":11,"font-weight":700,fill:"var(--ink)","text-anchor":"middle"},"Pull-up encoder");
+    resistor(rx, ry0+6, "IO34");
+    resistor(rx, ry0+44, "IO35");
+    add(svg,"line",{x1:rx+54,y1:ry0+6,x2:rx+92,y2:ry0+6,stroke:"#9aa2ad","stroke-width":2});
+    add(svg,"line",{x1:rx+54,y1:ry0+44,x2:rx+92,y2:ry0+44,stroke:"#9aa2ad","stroke-width":2});
+    add(svg,"line",{x1:rx+92,y1:ry0+6,x2:rx+92,y2:ry0+44,stroke:"#ca8a04","stroke-width":2.6});
+    add(svg,"circle",{cx:rx+92,cy:ry0+25,r:4,fill:"#ca8a04"});
+    add(svg,"text",{x:rx+100,y:ry0+28,"font-family":"var(--ff-mono)","font-size":10,"font-weight":700,fill:"#ca8a04"},"→ 3V3");
   })();
 
   // legend + tabel
@@ -254,19 +270,18 @@
       var c2=document.createElement("td");c2.className="mono";c2.textContent=io;
       var c3=document.createElement("td");c3.className="mono";c3.textContent=d[1];
       var c4=document.createElement("td");c4.textContent=d[2]+((io==="IO34"||io==="IO35")?" (+10k ke 3V3)":"");
-      tr.append(c1,c2,c3,c4);tb.appendChild(tr);});
-    // baris daya
-    [["pwr","3V3","rel 5V RAMPS","Logika 3,3V"],["pwr","VIN","Buck 5V","Daya ESP32"],["pwr","GND","GND","Ground bersama"]].forEach(function(r){
+      tr.appendChild(c1);tr.appendChild(c2);tr.appendChild(c3);tr.appendChild(c4);tb.appendChild(tr);});
+    [["3V3","rel 5V RAMPS","Logika 3,3V"],["VIN","Buck 5V","Daya ESP32"],["GND","GND","Ground bersama"]].forEach(function(r){
       var tr=document.createElement("tr");
       var c1=document.createElement("td");var tag=document.createElement("span");tag.className="tag";tag.style.background=GROUPS.pwr.color;
       c1.appendChild(tag);c1.appendChild(document.createTextNode("Daya"));
-      var c2=document.createElement("td");c2.className="mono";c2.textContent=r[1];
-      var c3=document.createElement("td");c3.className="mono";c3.textContent=r[2];
-      var c4=document.createElement("td");c4.textContent=r[3];
-      tr.append(c1,c2,c3,c4);tb.appendChild(tr);});
+      var c2=document.createElement("td");c2.className="mono";c2.textContent=r[0];
+      var c3=document.createElement("td");c3.className="mono";c3.textContent=r[1];
+      var c4=document.createElement("td");c4.textContent=r[2];
+      tr.appendChild(c1);tr.appendChild(c2);tr.appendChild(c3);tr.appendChild(c4);tb.appendChild(tr);});
   })();
 
-  // ---- urutan solder (checklist tersimpan) ----
+  // urutan solder (checklist tersimpan)
   (function(){
     var STAGES=[
       {t:"Tahap 1 — GND dulu (titik acuan)",c:"pwr",items:[["GND","GND","Ground ESP32 → GND Mega"]]},
@@ -320,3 +335,5 @@
     });
   })();
 </script>
+</body>
+</html>
