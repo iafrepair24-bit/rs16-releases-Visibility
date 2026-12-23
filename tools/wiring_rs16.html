@@ -345,21 +345,22 @@
     add(svg,"rect",{x:shX+14,y:shY+24,width:38,height:38,rx:3,fill:"#2c2f36"});
     add(svg,"text",{x:EX+EW/2,y:EYm+EHm/2+2,"font-family":"var(--ff-mono)","font-size":8,fill:"#4a4e56","text-anchor":"middle"},"ESP32-WROOM-32");
     add(svg,"text",{x:EX+EW/2,y:EYm+EHm/2+54,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},"breakout ESP32 (pin di tepi atas & bawah)");
-    // pin ESP di 2 baris horizontal + simpan posisi
-    var espXY={};
-    function espRow(arr,y,above){
-      for(var i=0;i<arr.length;i++){
-        var io=arr[i][1],tag=arr[i][2],x=EX+24+(EW-48)*i/(arr.length-1);
+    // pin ESP di 2 baris — PERSIS urutan breakout kamu
+    var espXY={}, ALIAS={VP:"IO36",VN:"IO39"};
+    var TOPR=["GND","IO23","IO22","TX","RX","IO21","IO19","IO18","IO5","IO17","IO16","IO4","IO0","IO2","IO15"];
+    var BOTR=["GND","3V3","EN","VP","VN","IO34","IO35","IO32","IO33","IO25","IO26","IO27","IO14","IO12","IO13","VIN"];
+    function espRow(toks,y,above){
+      for(var i=0;i<toks.length;i++){
+        var t=toks[i], key=ALIAS[t]||t, x=EX+22+(EW-44)*i/(toks.length-1);
         add(svg,"rect",{x:x-4,y:y-5,width:8,height:10,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"});
-        if(io)espXY[io]={x:x,y:y};
-        if(tag)espXY["_"+tag]={x:x,y:y};
-        var lab=io?io.replace("IO",""):arr[i][0];
-        add(svg,"text",{x:x,y:above?y-9:y+13,"font-family":"var(--ff-mono)","font-size":7.5,"font-weight":(io&&DEST[io])?700:400,
-          fill:(io&&DEST[io])?"#e7edf5":"#7f8a96","text-anchor":"middle"},lab);
+        espXY[key]={x:x,y:y};
+        var isSig=DEST[key]||key==="3V3"||key==="VIN"||key==="GND";
+        add(svg,"text",{x:x,y:above?y-9:y+13,"font-family":"var(--ff-mono)","font-size":7,"font-weight":isSig?700:400,
+          fill:isSig?"#e7edf5":"#7f8a96","text-anchor":"middle"},t);
       }
     }
-    espRow(RIGHT, EYm+22, true);      // tepi ATAS (GND IO23 IO22 TX RX IO21 IO19 IO18 IO5 IO17 IO16 IO4 IO0 IO2 IO15)
-    espRow(LEFT, EYm+EHm-22, false);  // tepi BAWAH (EN VP VN IO34 IO35 IO32 IO33 IO25 IO26 IO27 IO14 IO12 IO13 GND VIN)
+    espRow(TOPR, EYm+22, true);       // tepi ATAS breakout
+    espRow(BOTR, EYm+EHm-22, false);  // tepi BAWAH breakout
 
     // ===== JUMPER berwarna (ESP pin -> kaki Mega) =====
     function jump(a,b,col){ if(!a||!b)return;
