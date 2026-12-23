@@ -344,22 +344,25 @@
     add(svg,"rect",{x:EX+6,y:EYm+6,width:EW-12,height:EHm-12,rx:6,fill:"none",stroke:"#2a9a4e","stroke-opacity":.5});
     for(var gx=EX+18;gx<=EX+EW-16;gx+=15){for(var gy=EYm+34;gy<=EYm+EHm-34;gy+=15){
       add(svg,"circle",{cx:gx,cy:gy,r:2.1,fill:"#0c4a21",stroke:"#49b866","stroke-opacity":.5,"stroke-width":.8});}}
-    var shW=120,shH=98,shX=EX+EW/2-shW/2-26,shY=EYm+EHm/2-shH/2;
-    add(svg,"rect",{x:shX,y:shY,width:shW,height:shH,rx:5,fill:"#b9bdc6",stroke:"#7c818c"});
-    add(svg,"rect",{x:shX+12,y:shY+28,width:34,height:34,rx:3,fill:"#2c2f36"});
-    add(svg,"text",{x:shX+shW/2,y:shY+shH-8,"font-family":"var(--ff-mono)","font-size":7.5,fill:"#4a4e56","text-anchor":"middle"},"WROOM");
-    add(svg,"text",{x:EX+14,y:EYm+EHm/2,"font-family":"var(--ff-head)","font-size":11,"font-weight":700,fill:"#bfe3c8","text-anchor":"middle","transform":"rotate(-90 "+(EX+14)+" "+(EYm+EHm/2)+")"},"ESP-32");
-    add(svg,"text",{x:EX+EW/2,y:EYm-7,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},"breakout ESP-32 (tampak atas)");
-    // pin 3 sisi — urutan seperti breakout kamu
+    var cx=EX+EW/2, cy=EYm+EHm/2;
+    function R(x,y){return {x:2*cx-x,y:2*cy-y};}     // putar 180°
+    var shW=120,shH=98, sh=R(cx-shW/2-26+shW, cy-shH/2+shH);
+    add(svg,"rect",{x:sh.x,y:sh.y,width:shW,height:shH,rx:5,fill:"#b9bdc6",stroke:"#7c818c"});
+    add(svg,"rect",{x:sh.x+shW-46,y:sh.y+28,width:34,height:34,rx:3,fill:"#2c2f36"});
+    add(svg,"text",{x:sh.x+shW/2,y:sh.y+16,"font-family":"var(--ff-mono)","font-size":7.5,fill:"#4a4e56","text-anchor":"middle"},"WROOM");
+    add(svg,"text",{x:EX+EW-14,y:cy,"font-family":"var(--ff-head)","font-size":11,"font-weight":700,fill:"#bfe3c8","text-anchor":"middle","transform":"rotate(90 "+(EX+EW-14)+" "+cy+")"},"ESP-32");
+    add(svg,"text",{x:EX+EW/2,y:EYm-7,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},"breakout ESP-32 (tampak atas, diputar 180°)");
+    // pin 3 sisi — diputar 180° agar sama dengan pemasanganmu
     var espXY={}, ALIAS={VP:"IO36",VN:"IO39"};
-    function pad(key,x,y){
-      add(svg,"rect",{x:x-4,y:y-4,width:8,height:8,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"});
+    function pad(key,X,Y){var p=R(X,Y);
+      add(svg,"rect",{x:p.x-4,y:p.y-4,width:8,height:8,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"});
       var k=ALIAS[key]||key, flash=(k.indexOf("SD")===0||k==="CLK"||k==="CMD");
-      if(!flash)espXY[k]={x:x,y:y};
+      if(!flash)espXY[k]={x:p.x,y:p.y};
       return flash;
     }
-    function lab(t,x,y,anc,flash){var k=ALIAS[t]||t,sig=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
-      add(svg,"text",{x:x,y:y,"font-family":"var(--ff-mono)","font-size":6.6,"font-weight":sig?700:400,
+    function lab(t,X,Y,anc0,flash){var p=R(X,Y),k=ALIAS[t]||t,sig=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
+      var anc=anc0==="end"?"start":anc0==="start"?"end":"middle";
+      add(svg,"text",{x:p.x,y:p.y,"font-family":"var(--ff-mono)","font-size":6.6,"font-weight":sig?700:400,
         fill:flash?"#6f9c7a":(sig?"#f2f6f1":"#bfe3c8"),"text-anchor":anc},t);}
     var TOPR=["GND","IO23","IO22","TX","RX","IO21","IO19","IO18","IO5","IO17","IO16","IO4","IO0"];
     TOPR.forEach(function(t,i){var x=EX+22+(EW-110)*i/(TOPR.length-1),y=EYm+20;var f=pad(t,x,y);lab(t,x,y-8,"middle",f);});
