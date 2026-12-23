@@ -62,6 +62,13 @@
   td.mono,.mono{font-family:var(--ff-mono);font-variant-numeric:tabular-nums}
   .tag{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.45rem;vertical-align:middle}
   .tblwrap{overflow-x:auto}
+  .poslist{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+  .posgrp{background:var(--surface);border:1px solid var(--edge);border-radius:12px;padding:.7rem .9rem}
+  .posgrp h3{font-family:var(--ff-head);font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin:.1rem 0 .5rem}
+  .posgrp ul{list-style:none;margin:0;padding:0}
+  .posgrp li{padding:.17rem 0;border-bottom:1px solid var(--edge);font-size:.85rem}
+  .posgrp li:last-child{border-bottom:none}
+  .posgrp .note{color:var(--muted);font-size:.75rem;font-family:var(--ff-head)}
   .solder-head{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-bottom:.4rem}
   .prog{flex:1;min-width:150px;height:9px;background:var(--board);border-radius:99px;overflow:hidden}
   .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
@@ -135,6 +142,59 @@
     </div>
     <p class="sub" style="margin-top:0"><b>ESP di ATAS Mega</b> (seperti papanmu) → gambar <b>tampak atas = posisi papanmu</b>, solder ikut gambar langsung, <b>tidak perlu dibalik/cermin</b>. Karena ESP di atas, <b>RAMPS disambung pakai kabel</b> ke titik pin Mega (bukan ditumpuk). GND dulu, daya terakhir. Centang tersimpan otomatis di HP-mu.</p>
     <div id="stages"></div>
+  </section>
+
+  <section>
+    <h2>Urutan pasang per posisi pin (keliling breakout)</h2>
+    <p class="sub" style="margin-top:0">Format <code>pin ESP &gt; target Mega</code>. Pasang per sisi, berurutan mengikuti posisi pin. Pin <b>(kosong)</b> jangan disolder.</p>
+    <div class="poslist">
+      <div class="posgrp">
+        <h3>DEPAN — baris bawah ESP (mulai sini)</h3>
+        <ul class="mono">
+          <li><code>GND &gt; GND</code></li>
+          <li><code>3V3 &gt; 5V</code> <span class="note">rel RAMPS (3,3V)</span></li>
+          <li><code>EN &gt;</code> <span class="note">kosong</span></li>
+          <li><code>VP &gt; A13</code> <span class="note">thermistor nozzle</span></li>
+          <li><code>VN &gt; A14</code> <span class="note">thermistor bed</span></li>
+          <li><code>IO34 &gt; D31</code> <span class="note">+10k ke 3V3</span></li>
+          <li><code>IO35 &gt; D33</code> <span class="note">+10k ke 3V3</span></li>
+          <li><code>IO32 &gt; D3</code> <span class="note">X-min</span></li>
+          <li><code>IO33 &gt; D14</code> <span class="note">Y-min</span></li>
+          <li><code>IO25 &gt; D18</code> <span class="note">Z-min</span></li>
+          <li><code>IO26 &gt; A0</code> <span class="note">X step</span></li>
+          <li><code>IO27 &gt; A1</code> <span class="note">X dir</span></li>
+          <li><code>VIN &gt; buck 5V</code> <span class="note">daya ESP</span></li>
+        </ul>
+      </div>
+      <div class="posgrp">
+        <h3>KANAN — sisi kanan ESP</h3>
+        <ul class="mono">
+          <li><code>IO2 &gt; D46</code> <span class="note">Z step</span></li>
+          <li><code>IO15 &gt; D48</code> <span class="note">Z dir</span></li>
+          <li><code>SD0 SD1 CLK CMD SD3 SD2 &gt;</code> <span class="note">kosong (flash) — jangan solder</span></li>
+          <li><code>IO13 &gt; A7</code> <span class="note">Y dir</span></li>
+          <li><code>IO12 &gt; D9</code> <span class="note">kipas</span></li>
+          <li><code>IO14 &gt; A6</code> <span class="note">Y step</span></li>
+        </ul>
+      </div>
+      <div class="posgrp">
+        <h3>ATAS — baris atas ESP</h3>
+        <ul class="mono">
+          <li><code>GND &gt; GND</code></li>
+          <li><code>IO23 &gt; D17</code> <span class="note">LCD DATA</span></li>
+          <li><code>IO22 &gt; D8</code> <span class="note">bed</span></li>
+          <li><code>TX RX &gt;</code> <span class="note">kosong (flash)</span></li>
+          <li><code>IO21 &gt; D10</code> <span class="note">heater</span></li>
+          <li><code>IO19 &gt; D35</code> <span class="note">tombol enc</span></li>
+          <li><code>IO18 &gt; D23</code> <span class="note">LCD CLK</span></li>
+          <li><code>IO5 &gt; D16</code> <span class="note">LCD CS</span></li>
+          <li><code>IO17 &gt; D38 + A2 + A8 + D24</code> <span class="note">enable 4 driver</span></li>
+          <li><code>IO16 &gt; D28</code> <span class="note">E dir</span></li>
+          <li><code>IO4 &gt; D26</code> <span class="note">E step</span></li>
+          <li><code>IO0 &gt;</code> <span class="note">kosong</span></li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <section>
