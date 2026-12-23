@@ -306,10 +306,8 @@
       if(uc)add(svg,"circle",{cx:mx,cy:y,r:2.2,fill:"#4a3c17"});
       add(svg,"text",{x:mx,y:y-9,"font-family":"var(--ff-mono)","font-size":uc?10:7.5,"font-weight":uc?700:400,
         fill:uc?"#f2f6f1":"#a9c4e6","text-anchor":"middle","paint-order":"stroke",stroke:"#0d2748","stroke-width":uc?3:0},label);
-      if(uc&&megaFn[name]){var sr=megaSrc[name],pw=(name==="5V"||name==="VIN"||name==="GND");
-        var txt=megaFn[name]+((sr&&!pw)?"\u2192"+sr:"");
-        add(svg,"text",{x:mx,y:y+15,"font-family":"var(--ff-mono)","font-size":6.2,"font-weight":700,
-        fill:col,"text-anchor":"middle","paint-order":"stroke",stroke:"#0d2748","stroke-width":2.4},txt);}
+      if(uc&&megaSrc[name])add(svg,"text",{x:mx,y:y+16,"font-family":"var(--ff-mono)","font-size":7.4,"font-weight":700,
+        fill:col,"text-anchor":"middle","paint-order":"stroke",stroke:"#0d2748","stroke-width":2.8},"\u2192"+megaSrc[name]);
     }
     function hrow(names,x0,x1,y){names.forEach(function(n,i){
       hole(n, names.length>1?x0+(x1-x0)*i/(names.length-1):(x0+x1)/2, y);});}
@@ -341,8 +339,8 @@
       if(uc)add(svg,"circle",{cx:mx,cy:yy,r:2.2,fill:"#4a3c17"});
       add(svg,"text",{x:mx,y:yy+3.3,"font-family":"var(--ff-mono)","font-size":uc?9.5:7,"font-weight":uc?700:400,
         fill:uc?"#0d2748":"#7fa0cc","text-anchor":"middle"},num);
-      if(uc&&megaFn[key])add(svg,"text",{x:mx-11,y:yy+2.6,"font-family":"var(--ff-mono)","font-size":6.4,"font-weight":700,
-        fill:col,"text-anchor":"end","paint-order":"stroke",stroke:"#0d2748","stroke-width":2.4},megaFn[key]);});}
+      if(uc&&megaSrc[key])add(svg,"text",{x:mx-11,y:yy+2.6,"font-family":"var(--ff-mono)","font-size":7.4,"font-weight":700,
+        fill:col,"text-anchor":"end","paint-order":"stroke",stroke:"#0d2748","stroke-width":2.8},"\u2192"+megaSrc[key]);});}
     hcolNum(EV, BX+BW-58, BY+80, BY+BH-130);
     hcolNum(OD, BX+BW-34, BY+80, BY+BH-130);
     // power bawah: IOREF RESET 3V3 5V GND GND VIN
@@ -376,7 +374,7 @@
     }
     function espText(t){var k=ALIAS[t]||t,d=DEST[k];
       if(d){var tg=d[1].indexOf("\u00b7")>=0?d[1].split("\u00b7")[0]+"+":d[1];return t+"\u2192"+tg;}
-      if(k==="3V3")return "3V3\u2192\"5V\""; if(k==="VIN")return "VIN\u2190buck"; return t;}
+      if(k==="3V3")return "3V3\u21925V"; if(k==="VIN")return "VIN\u2192VIN"; if(k==="GND")return "GND\u2192GND"; return t;}
     function espFill(t,flash){var k=ALIAS[t]||t,sig=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
       return flash?"#6f9c7a":(sig?"#eef5ea":"#bfe3c8");}
     function espBold(t){var k=ALIAS[t]||t;return !!(DEST[k]||k==="3V3"||k==="VIN"||k==="GND");}
