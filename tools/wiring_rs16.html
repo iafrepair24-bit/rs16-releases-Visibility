@@ -342,6 +342,9 @@
     var EX=BX+285,EW=470,EYm=BY+150,EHm=200;
     add(svg,"rect",{x:EX,y:EYm,width:EW,height:EHm,rx:9,fill:"#15712f",stroke:"#0a3d19","stroke-width":2});
     add(svg,"rect",{x:EX+6,y:EYm+6,width:EW-12,height:EHm-12,rx:6,fill:"none",stroke:"#2a9a4e","stroke-opacity":.5});
+    // grid lubang perfboard (seperti papanmu)
+    for(var gx=EX+18;gx<=EX+EW-16;gx+=15){for(var gy=EYm+34;gy<=EYm+EHm-34;gy+=15){
+      add(svg,"circle",{cx:gx,cy:gy,r:2.1,fill:"#0c4a21",stroke:"#49b866","stroke-opacity":.5,"stroke-width":.8});}}
     var shW=150,shH=92,shX=EX+EW/2-shW/2,shY=EYm+EHm/2-shH/2;
     add(svg,"rect",{x:shX,y:shY,width:shW,height:shH,rx:5,fill:"#b9bdc6",stroke:"#7c818c"});
     add(svg,"rect",{x:shX+14,y:shY+24,width:38,height:38,rx:3,fill:"#2c2f36"});
