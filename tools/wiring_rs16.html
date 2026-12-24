@@ -162,8 +162,8 @@
           <li><code>IO32 &gt; D3</code> <span class="note">X-min</span></li>
           <li><code>IO33 &gt; D14</code> <span class="note">Y-min</span></li>
           <li><code>IO25 &gt; D18</code> <span class="note">Z-min</span></li>
-          <li><code>IO26 &gt; A0</code> <span class="note">X step</span></li>
-          <li><code>IO27 &gt; A1</code> <span class="note">X dir</span></li>
+          <li><code>IO26 &gt;</code> <span class="note">kosong (jalur putus → pindah ke IO18)</span></li>
+          <li><code>IO27 &gt;</code> <span class="note">kosong (jalur putus → pindah ke IO19)</span></li>
           <li><span class="note">ESP32 DevKit — daya: buck 5V → pin VIN/5V (regulator DevKit beri 3,3V)</span></li>
         </ul>
       </div>
@@ -186,8 +186,8 @@
           <li><code>IO22 &gt; D8</code> <span class="note">bed</span></li>
           <li><code>TX RX &gt;</code> <span class="note">kosong (flash)</span></li>
           <li><code>IO21 &gt; D10</code> <span class="note">heater</span></li>
-          <li><code>IO19 &gt;</code> <span class="note">kosong (dulu tombol enc)</span></li>
-          <li><code>IO18 &gt;</code> <span class="note">kosong (dulu LCD CLK)</span></li>
+          <li><code>IO19 &gt; A1</code> <span class="note">X dir (pindahan dari IO27)</span></li>
+          <li><code>IO18 &gt; A0</code> <span class="note">X step (pindahan dari IO26)</span></li>
           <li><code>IO5 &gt;</code> <span class="note">kosong (dulu LCD CS)</span></li>
           <li><code>IO17 &gt; D38 + A2 + A8 + D24</code> <span class="note">enable 4 driver</span></li>
           <li><code>IO16 &gt; D28</code> <span class="note">E dir</span></li>
@@ -209,7 +209,8 @@
   <section class="warn">
     <h2>⚠ Wajib diperhatikan</h2>
     <ul>
-      <li><b>Tanpa LCD</b> (dikontrol lewat app/WiFi). Jalur LCD &amp; 2 resistor encoder <b>tidak dipakai</b> — pin <code>IO5 IO23 IO18 IO34 IO35 IO19</code> dibiarkan kosong.</li>
+      <li><b>Tanpa LCD</b> (dikontrol lewat app/WiFi). Jalur LCD &amp; 2 resistor encoder <b>tidak dipakai</b> — pin <code>IO5 IO23 IO34 IO35</code> dibiarkan kosong.</li>
+      <li><b>X step/dir pindah</b>: jalur <code>IO26/IO27</code> putus → sekarang <code>IO18 → A0 (X step)</code> dan <code>IO19 → A1 (X dir)</code>. Firmware sudah diubah &amp; dicompile. Pin <code>IO26 IO27</code> jadi kosong.</li>
       <li><code>IO17</code> satu kabel ke <b>4 titik ENABLE</b>: <code>D38 · A2 · A8 · D24</code>.</li>
       <li><b>ESP32 DevKit</b>: setel buck <b>5V</b> → pin <b>VIN/5V</b>. Regulator DevKit sudah beri 3,3V. Pin <code>3V3</code> keluar → rel "5V" RAMPS (logika 3,3V).</li>
       <li><code>VP=IO36</code>, <code>VN=IO39</code> input saja (thermistor). Chip wajib ESP32 classic (WROOM-32), bukan S3.</li>
@@ -224,7 +225,7 @@
     temp:{name:"Thermistor",color:"var(--temp)"},pwr:{name:"Daya",color:"var(--pwr)"}};
   var WIRE={step:"#2563eb",endstop:"#4d8c16",heat:"#dc2626",fan:"#ea7317",temp:"#9333ea",lcd:"#0e7490",pwr:"#ca8a04"};
   var DEST={
-    IO26:["step","A0","X step"],IO27:["step","A1","X dir"],IO14:["step","A6","Y step"],IO13:["step","A7","Y dir"],
+    IO18:["step","A0","X step"],IO19:["step","A1","X dir"],IO14:["step","A6","Y step"],IO13:["step","A7","Y dir"],
     IO2:["step","D46","Z step"],IO15:["step","D48","Z dir"],IO4:["step","D26","E step"],IO16:["step","D28","E dir"],
     IO17:["step","D38·A2·A8·D24","Enable"],
     IO32:["endstop","D3","X-min"],IO33:["endstop","D14","Y-min"],IO25:["endstop","D18","Z-min"],
@@ -563,7 +564,7 @@
     for(var k in GROUPS){var s=document.createElement("span");
       var d=document.createElement("span");d.className="dot";d.style.background=GROUPS[k].color;
       s.appendChild(d);s.appendChild(document.createTextNode(GROUPS[k].name));box.appendChild(s);}
-    var order=["IO26","IO27","IO14","IO13","IO2","IO15","IO4","IO16","IO17","IO32","IO33","IO25",
+    var order=["IO18","IO19","IO14","IO13","IO2","IO15","IO4","IO16","IO17","IO32","IO33","IO25",
       "IO21","IO22","IO12","IO36","IO39"];
     var tb=document.querySelector("#table tbody");
     order.forEach(function(io){var d=DEST[io];var tr=document.createElement("tr");
