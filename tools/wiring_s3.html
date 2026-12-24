@@ -3,154 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wiring Layar RS16 — ESP32-S3-N16R8 (tampak belakang)</title>
+<title>Wiring Layar RS16 — LCD Shield 2.4" ↔ ESP32-S3</title>
 <style>
   :root{
-    --bg:#0f1420; --surface:#161d2b; --edge:#263146; --muted:#8a94a6; --ink:#e8edf5;
-    --data:#3b82f6; --ctrl:#22c55e; --pwr:#ef4444; --btn:#f59e0b;
-    --ff:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --ff-mono:ui-monospace,Menlo,Consolas,monospace;
+    --bg:#0f1420;--surface:#161d2b;--edge:#263146;--muted:#8a94a6;--ink:#e8edf5;
+    --data:#3b82f6;--ctrl:#22c55e;--pwr:#ef4444;
+    --ff:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ff);padding:14px;line-height:1.5}
-  h1{font-size:1.1rem;margin:.2rem 0}
-  h2{font-size:.92rem;margin:1rem 0 .45rem}
+  h1{font-size:1.08rem;margin:.2rem 0}
   p.sub{color:var(--muted);font-size:.84rem;margin:.2rem 0 .7rem}
   .svgwrap{overflow-x:auto;border:1px solid var(--edge);border-radius:14px;background:var(--surface);padding:6px}
   svg{display:block;margin:0 auto;touch-action:manipulation}
   .legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.6rem 0}
-  .legend span{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted)}
-  .dot{width:11px;height:11px;border-radius:50%}
-  table{width:100%;border-collapse:collapse;font-size:.84rem;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:hidden;margin-top:.4rem}
+  .legend b{font-weight:600}
+  .legend span{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);cursor:pointer}
+  .dot{width:12px;height:12px;border-radius:50%}
+  table{width:100%;border-collapse:collapse;font-size:.84rem;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:hidden;margin-top:.5rem}
   th,td{text-align:left;padding:.42rem .6rem;border-bottom:1px solid var(--edge)}
   th{background:#1c2434;color:var(--muted)}
   tbody tr:last-child td{border-bottom:none}
   .tag{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:.4rem;vertical-align:middle}
-  code{font-family:var(--ff-mono);background:#1c2434;padding:.05rem .35rem;border-radius:5px}
+  code{font-family:var(--mono);background:#1c2434;padding:.05rem .35rem;border-radius:5px}
   .warn{background:#2a1d12;border:1px solid #7c4a1d;border-radius:12px;padding:.85rem 1rem;color:#f3d9bf;margin-top:1rem;font-size:.85rem}
 </style>
 </head>
 <body>
-  <h1>Wiring Layar RS16 — ESP32-S3-N16R8 (TAMPAK BELAKANG)</h1>
-  <p class="sub">Sisi solder (dicermin dari tampak atas), USB di bawah — persis seperti papanmu. Pin terpakai disorot warna; abu-abu = tidak dipakai. <b>Ketuk pin/garis → berkedip</b> &amp; muncul tujuannya.</p>
+  <h1>Wiring Layar RS16 — LCD Shield 2.4" ↔ ESP32-S3</h1>
+  <p class="sub">Posisi board &amp; pin sesuai foto. <b>Ketuk jalur / pin → kedua ujung menyala &amp; berkedip.</b> Ketuk latar untuk reset. Warna: <span style="color:var(--data)">biru</span>=data, <span style="color:var(--ctrl)">hijau</span>=kontrol, <span style="color:var(--pwr)">merah</span>=daya.</p>
 
   <div class="legend">
-    <span><span class="dot" style="background:var(--data)"></span>Data D0–D7</span>
-    <span><span class="dot" style="background:var(--ctrl)"></span>Kontrol</span>
-    <span><span class="dot" style="background:var(--pwr)"></span>Daya</span>
-    <span><span class="dot" style="background:var(--btn)"></span>Tombol darurat</span>
-    <span><span class="dot" style="background:#3a4760"></span>Tidak dipakai</span>
+    <span data-g="data"><span class="dot" style="background:var(--data)"></span><b>Data D0–D7</b> (8)</span>
+    <span data-g="ctrl"><span class="dot" style="background:var(--ctrl)"></span><b>Kontrol</b> (5)</span>
+    <span data-g="pwr"><span class="dot" style="background:var(--pwr)"></span><b>Daya</b> (3)</span>
   </div>
 
   <div class="svgwrap">
-    <svg id="svg" width="760" height="860" viewBox="0 0 760 860" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
+    <svg id="svg" width="1000" height="690" viewBox="0 0 1000 690" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
   </div>
 
-  <h2>Tabel sambungan (16 kabel + tombol)</h2>
-  <table>
-    <thead><tr><th>Grup</th><th>Pin S3</th><th>TFT 2.4"</th></tr></thead>
-    <tbody id="tbl"></tbody>
-  </table>
+  <h2 style="font-size:.92rem;margin:1rem 0 .4rem">Tabel 16 sambungan</h2>
+  <table><thead><tr><th>Grup</th><th>LCD Shield</th><th>ESP32-S3</th></tr></thead><tbody id="tbl"></tbody></table>
 
-  <div class="warn">
-    ⚠ Semua kabel data+kontrol keluar dari <b>kolom KIRI</b> S3 (tampak atas) → di tampak belakang jadi di <b>KANAN</b>. Tombol darurat di <code>GPIO21</code> (kolom kanan→belakang jadi kiri). Pasang kapasitor <b>220–470µF</b> di 5V–GND dekat TFT. Patokan solder: <b>nomor tercetak</b>, bukan posisi.
-  </div>
+  <div class="warn">⚠ Data D0–D7 ada di header <b>KANAN</b> shield; kontrol (CS/RS/WR/RD/RST) &amp; daya (GND/5V/3V3) di header <b>KIRI</b> shield. Pasang kapasitor <b>220–470µF</b> di 5V–GND dekat shield biar layar tidak putih. <b>3V3</b> opsional (garis putus) — cukup 5V+GND untuk daya.</div>
 
 <script>
 const SVG="http://www.w3.org/2000/svg";
 const svg=document.getElementById("svg");
-const COL={data:"#3b82f6",ctrl:"#22c55e",pwr:"#ef4444",btn:"#f59e0b",none:"#3a4760"};
-
-// Pinout ESP32-S3-DevKitC-1 (TAMPAK ATAS, antena atas / USB bawah)
-// kiri & kanan = urutan fisik pin
-const KIRI=["3V3","3V3","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5V","GND"];
-const KANAN=["GND","43","44","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","5V","GND"];
-
-// fungsi tiap pin yang dipakai: pin -> {grup, tujuan}
-const PAKAI={
-  "4":["data","D0"],"5":["data","D1"],"6":["data","D2"],"7":["data","D3"],
-  "15":["data","D4"],"16":["data","D5"],"17":["data","D6"],"18":["data","D7"],
-  "11":["ctrl","CS"],"10":["ctrl","RS/DC"],"9":["ctrl","WR"],"13":["ctrl","RD"],"12":["ctrl","RST"],
-  "5V":["pwr","VCC+LED TFT"],"GND":["pwr","GND TFT"],"3V3":["pwr","(cadangan 3V3)"],
-  "21":["btn","Tombol \u2192 GND"]
-};
-
-// TAMPAK BELAKANG = cermin kiri<->kanan. Jadi kolom KIRI(atas) tampil di KANAN gambar.
-const BW=150, BX=(760-BW)/2, BY=40, PITCH=34, N=22;
-const BH=N*PITCH+30;
-
-// papan
-add(svg,"rect",{x:BX,y:BY,width:BW,height:BH,rx:12,fill:"#10151c",stroke:"#39465c","stroke-width":2});
-// modul perak atas
-add(svg,"rect",{x:BX+18,y:BY+10,width:BW-36,height:70,rx:5,fill:"#aeb4bf",stroke:"#7f8794"});
-add(svg,"text",{x:BX+BW/2,y:BY+50,"font-size":10,fill:"#1a1f27","text-anchor":"middle","font-weight":700},"ESP32-S3");
-add(svg,"text",{x:BX+BW/2,y:BY+63,"font-size":8,fill:"#333","text-anchor":"middle"},"N16R8");
-// USB bawah
-add(svg,"rect",{x:BX+BW/2-40,y:BY+BH-14,width:36,height:16,rx:3,fill:"#2b3b52"});
-add(svg,"rect",{x:BX+BW/2+6,y:BY+BH-14,width:36,height:16,rx:3,fill:"#2b3b52"});
-add(svg,"text",{x:BX+BW/2,y:BY+BH+12,"font-size":10,fill:"#8a94a6","text-anchor":"middle"},"USB-C (bawah)");
-add(svg,"text",{x:BX+BW/2,y:BY-14,"font-size":11,fill:"#c6ccd6","text-anchor":"middle","font-weight":700},"TAMPAK BELAKANG");
-
-const rows=[];
-// gambar dua kolom: gambar-kiri = KANAN(fisik) cermin, gambar-kanan = KIRI(fisik)
-drawCol(KANAN, "L");   // tampil di kiri gambar
-drawCol(KIRI, "R");    // tampil di kanan gambar
-
-function drawCol(arr, side){
-  for(let i=0;i<arr.length;i++){
-    const name=arr[i];
-    const y=BY+28+i*PITCH;
-    const px=(side==="L")?BX:BX+BW;         // titik pad di tepi papan
-    const used=PAKAI[name];
-    const col=used?COL[used[0]]:COL.none;
-    const g=add(svg,"g",{style:used?"cursor:pointer":"",class:used?"net":""});
-    if(used){g.setAttribute("data-name",name);g.setAttribute("data-dest",used[1]);g.setAttribute("data-grp",used[0]);}
-    // pad
-    add(g,"circle",{cx:px,cy:y,r:5,fill:col,stroke:"#0a0e14","stroke-width":1});
-    // pill nomor (di dalam tepi papan)
-    const pw=30, pxl=(side==="L")?px+10:px-10-pw;
-    add(g,"rect",{x:pxl,y:y-9,width:pw,height:18,rx:4,fill:"#0c1017",stroke:col,"stroke-width":1.4,class:"pill"});
-    add(g,"text",{x:pxl+pw/2,y:y+4,"font-size":10,fill:used?"#eef2f8":"#6b7687","text-anchor":"middle","font-weight":700},name);
-    // callout fungsi (di luar papan) untuk pin dipakai
-    if(used){
-      const ox=(side==="L")?BX-14:BX+BW+14;
-      const anchor=(side==="L")?"end":"start";
-      const lx=(side==="L")?px-5:px+5;
-      add(g,"line",{x1:lx,y1:y,x2:ox+(side==="L"?8:-8),y2:y,stroke:col,"stroke-width":2.5,class:"wire"});
-      const tw=Math.max(54, used[1].length*7+16);
-      const rx=(side==="L")?ox-tw:ox;
-      add(g,"rect",{x:rx,y:y-11,width:tw,height:22,rx:6,fill:"#0c1017",stroke:col,"stroke-width":1.5,class:"callout"});
-      add(g,"text",{x:(side==="L")?ox-8:ox+8,y:y+4,"font-size":11,fill:"#eef2f8","text-anchor":anchor,"font-weight":700},used[1]);
-      rows.push({name,dest:used[1],grp:used[0]});
-    }
-  }
-}
-
+const C={data:"#3b82f6",ctrl:"#22c55e",pwr:"#ef4444"};
 function add(p,t,a,txt){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e;}
 
-// interaksi
-let on=null;
-svg.querySelectorAll(".net").forEach(g=>{
-  g.addEventListener("click",e=>{
-    e.stopPropagation();
-    if(on===g){clearAll();return;}
-    clearAll(); on=g;
-    svg.querySelectorAll(".net").forEach(o=>{if(o!==g)o.style.opacity=.2;});
-    g.style.animation="blink .9s steps(2) infinite";
-    const w=g.querySelector(".wire"); if(w)w.setAttribute("stroke-width",5);
-  });
+/* ---------- LCD SHIELD (kiri) ---------- */
+const SBx=120,SBy=55,SBw=210,SBh=450;
+add(svg,"rect",{x:SBx,y:SBy,width:SBw,height:SBh,rx:10,fill:"#b5202a",stroke:"#7c1620","stroke-width":2});
+add(svg,"rect",{x:SBx+40,y:SBy+SBh-96,width:SBw-80,height:70,rx:5,fill:"#c9ccd1",stroke:"#8f949c"});
+add(svg,"text",{x:SBx+SBw/2,y:SBy+SBh-56,"font-size":8,fill:"#333","text-anchor":"middle"},"SD CARD");
+add(svg,"text",{x:SBx+8,y:SBy+SBh-8,"font-size":9,fill:"#ffd7da","font-weight":700},"2.4\" TFT LCD SHIELD");
+
+const Lhdr=["LCD_RST","LCD_CS","LCD_RS","LCD_WR","LCD_RD","","GND","5V","3V3"];
+const Rhdr=["LCD_D2","LCD_D3","LCD_D4","LCD_D5","LCD_D6","LCD_D7","LCD_D0","LCD_D1","SD_SS","SD_DI","SD_DO","SD_SCK"];
+const LT=95,LP=30,RT=95,RP=29;
+const spos={};
+const Lx=SBx+6,Rx=SBx+SBw-6;
+Lhdr.forEach((n,i)=>{const y=LT+i*LP; if(!n)return;
+  spos[n]={x:Lx,y,side:"L"};
+  add(svg,"circle",{cx:Lx,cy:y,r:4.5,fill:"#e4c74d",stroke:"#111"});
+  add(svg,"text",{x:Lx+12,y:y+4,"font-size":10,fill:"#ffe9ea","text-anchor":"start","font-weight":700},n);
 });
-function clearAll(){on=null;svg.querySelectorAll(".net").forEach(o=>{o.style.opacity=1;o.style.animation="";const w=o.querySelector(".wire");if(w)w.setAttribute("stroke-width",2.5);});}
-svg.addEventListener("click",()=>clearAll());
+Rhdr.forEach((n,i)=>{const y=RT+i*RP;
+  spos[n]={x:Rx,y,side:"R"};
+  add(svg,"circle",{cx:Rx,cy:y,r:4.5,fill:"#e4c74d",stroke:"#111"});
+  add(svg,"text",{x:Rx-12,y:y+4,"font-size":10,fill:"#ffe9ea","text-anchor":"end","font-weight":700},n);
+});
+
+/* ---------- ESP32-S3 (kanan) ---------- */
+const EBx=680,EBy=55,EBw=170,EBh=575;
+add(svg,"rect",{x:EBx,y:EBy,width:EBw,height:EBh,rx:10,fill:"#12171f",stroke:"#39465c","stroke-width":2});
+add(svg,"rect",{x:EBx+22,y:EBy+8,width:EBw-44,height:62,rx:4,fill:"#aeb4bf",stroke:"#7f8794"});
+add(svg,"text",{x:EBx+EBw/2,y:EBy+36,"font-size":9,fill:"#1a1f27","text-anchor":"middle","font-weight":700},"ESP32-S3");
+add(svg,"text",{x:EBx+EBw/2,y:EBy+49,"font-size":7,fill:"#333","text-anchor":"middle"},"WROOM-1 N16R8");
+add(svg,"rect",{x:EBx+EBw/2-40,y:EBy+EBh-12,width:36,height:14,rx:3,fill:"#2b3b52"});
+add(svg,"rect",{x:EBx+EBw/2+6,y:EBy+EBh-12,width:36,height:14,rx:3,fill:"#2b3b52"});
+add(svg,"text",{x:EBx+EBw/2,y:EBy+EBh+12,"font-size":9,fill:"#8a94a6","text-anchor":"middle"},"USB-C");
+
+const Lcol=["3V3","3V3b","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5V","GND"];
+const Rcol=["GNDa","43","44","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","GNDb","GNDc"];
+const ET=85,EP=25;
+const epos={};
+const ELx=EBx+6,ERx=EBx+EBw-6;
+Lcol.forEach((n,i)=>{const y=ET+i*EP; epos[n]={x:ELx,y};
+  const used=["4","5","6","7","15","16","17","18","9","10","11","12","13","5V","GND","3V3"].includes(n);
+  add(svg,"circle",{cx:ELx,cy:y,r:4.5,fill:used?"#cfd6e2":"#3a4760",stroke:"#111"});
+  const lbl=/^[0-9]+$/.test(n)?n:(n==="3V3b"?"3V3":n);
+  add(svg,"text",{x:ELx+11,y:y+4,"font-size":9.5,fill:used?"#eef2f8":"#6b7687","text-anchor":"start","font-weight":used?700:400},lbl);
+});
+Rcol.forEach((n,i)=>{const y=ET+i*EP; epos[n]={x:ERx,y};
+  add(svg,"circle",{cx:ERx,cy:y,r:4.5,fill:"#3a4760",stroke:"#111"});
+  const lbl=/^[0-9]+$/.test(n)?n:"GND";
+  add(svg,"text",{x:ERx-11,y:y+4,"font-size":9.5,fill:"#6b7687","text-anchor":"end"},lbl);
+});
+
+/* ---------- NET (jalur) ---------- */
+const NETS=[
+  ["LCD_D0","4","data"],["LCD_D1","5","data"],["LCD_D2","6","data"],["LCD_D3","7","data"],
+  ["LCD_D4","15","data"],["LCD_D5","16","data"],["LCD_D6","17","data"],["LCD_D7","18","data"],
+  ["LCD_CS","11","ctrl"],["LCD_RS","10","ctrl"],["LCD_WR","9","ctrl"],["LCD_RD","13","ctrl"],["LCD_RST","12","ctrl"],
+  ["5V","5V","pwr"],["GND","GND","pwr"],["3V3","3V3","pwr"]
+];
+const Lorder=["LCD_WR","LCD_RS","LCD_CS","LCD_RST","LCD_RD","5V","GND","3V3"];
+const laneOf={};Lorder.forEach((n,i)=>laneOf[n]=i);
+
+const rows=[];
+NETS.forEach(net=>{
+  const [sn,en,grp]=net; const col=C[grp];
+  const s=spos[sn],e=epos[en];
+  const g=add(svg,"g",{class:"net",style:"cursor:pointer","data-grp":grp});
+  let d;
+  if(s.side==="R"){
+    d=`M ${s.x} ${s.y} C ${(s.x+e.x)/2} ${s.y}, ${(s.x+e.x)/2} ${e.y}, ${e.x} ${e.y}`;
+  }else{
+    const L=laneOf[sn];
+    const xd=104-L*9;
+    const yb=525+L*13;
+    d=`M ${s.x} ${s.y} L ${xd} ${s.y} L ${xd} ${yb} L 360 ${yb} C 520 ${yb}, 560 ${e.y}, ${e.x} ${e.y}`;
+  }
+  const dash=(sn==="3V3")?"6 5":"";
+  add(g,"path",{d,fill:"none",stroke:col,"stroke-width":2.6,"stroke-linejoin":"round","stroke-linecap":"round",class:"wire",opacity:.92,"stroke-dasharray":dash});
+  add(g,"path",{d,fill:"none",stroke:"transparent","stroke-width":14});
+  add(g,"circle",{cx:s.x,cy:s.y,r:5,fill:col,class:"end"});
+  add(g,"circle",{cx:e.x,cy:e.y,r:5,fill:col,class:"end"});
+  rows.push({sn,en,grp});
+});
+
+/* ---------- interaksi ---------- */
+const nets=[...svg.querySelectorAll(".net")];
+let active=null;
+function clear(){active=null;nets.forEach(o=>{o.style.opacity=1;o.style.animation="";o.querySelector(".wire").setAttribute("stroke-width",2.6);o.querySelectorAll(".end").forEach(c=>c.setAttribute("r",5));});}
+function focus(g){clear();active=g;nets.forEach(o=>{if(o!==g)o.style.opacity=.12;});g.style.animation="blink .85s steps(2) infinite";g.querySelector(".wire").setAttribute("stroke-width",5);g.querySelectorAll(".end").forEach(c=>c.setAttribute("r",8));}
+nets.forEach(g=>g.addEventListener("click",e=>{e.stopPropagation();active===g?clear():focus(g);}));
+svg.addEventListener("click",clear);
+document.querySelectorAll(".legend span").forEach(s=>s.addEventListener("click",()=>{
+  const grp=s.getAttribute("data-g");clear();nets.forEach(o=>{if(o.getAttribute("data-grp")!==grp)o.style.opacity=.12;else o.querySelector(".wire").setAttribute("stroke-width",4);});
+}));
 const st=document.createElement("style");st.textContent="@keyframes blink{50%{opacity:.3}}";document.head.appendChild(st);
 
-// tabel (urut grup)
-const order={data:0,ctrl:1,pwr:2,btn:3};
-const GN={data:"Data",ctrl:"Kontrol",pwr:"Daya",btn:"Tombol"};
-rows.sort((a,b)=>order[a.grp]-order[b.grp]);
+/* ---------- tabel ---------- */
+const GN={data:"Data",ctrl:"Kontrol",pwr:"Daya"};
 const tb=document.getElementById("tbl");
 rows.forEach(r=>{const tr=document.createElement("tr");
-  const pinLbl=/^[0-9]+$/.test(r.name)?("GPIO"+r.name):r.name;
-  tr.innerHTML=`<td><span class="tag" style="background:${COL[r.grp]}"></span>${GN[r.grp]}</td><td><code>${pinLbl}</code></td><td>${r.dest}</td>`;
+  const esp=/^[0-9]+$/.test(r.en)?("GPIO"+r.en):r.en;
+  tr.innerHTML=`<td><span class="tag" style="background:${C[r.grp]}"></span>${GN[r.grp]}</td><td>${r.sn}</td><td><code>${esp}</code></td>`;
   tb.appendChild(tr);});
 </script>
 </body>
