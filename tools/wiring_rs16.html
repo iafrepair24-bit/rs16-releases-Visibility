@@ -152,7 +152,7 @@
         <h3>DEPAN — baris bawah ESP (mulai sini)</h3>
         <ul class="mono">
           <li><code>GND &gt; GND</code></li>
-          <li><code>3V3 &gt; 5V</code> <span class="note">rel RAMPS (3,3V)</span></li>
+          <li><code>3V3 &gt; 5V</code> <span class="note">buck 3,3V MASUK sini + ke rel RAMPS</span></li>
           <li><code>EN &gt;</code> <span class="note">kosong</span></li>
           <li><code>VP &gt; A13</code> <span class="note">thermistor nozzle</span></li>
           <li><code>VN &gt; A14</code> <span class="note">thermistor bed</span></li>
@@ -163,7 +163,7 @@
           <li><code>IO25 &gt; D18</code> <span class="note">Z-min</span></li>
           <li><code>IO26 &gt; A0</code> <span class="note">X step</span></li>
           <li><code>IO27 &gt; A1</code> <span class="note">X dir</span></li>
-          <li><code>VIN &gt; buck 5V</code> <span class="note">daya ESP</span></li>
+          <li><span class="note">(modul WROOM polos — TIDAK ada pin VIN; daya lewat 3V3)</span></li>
         </ul>
       </div>
       <div class="posgrp">
@@ -211,7 +211,7 @@
       <li><b>LCD biru kosong?</b> VCC LCD / rel "5V" RAMPS beri <code>3V3</code>, bukan <code>5V</code>.</li>
       <li><code>IO17</code> satu kabel ke <b>4 titik ENABLE</b>: <code>D38 · A2 · A8 · D24</code>.</li>
       <li>Resistor <b>10k</b>: <code>IO34→3V3</code> dan <code>IO35→3V3</code> (pull-up encoder).</li>
-      <li>Buck disetel <b>5V</b> dulu, lalu ke <b>VIN</b>. Jangan ke pin 3V3.</li>
+      <li><b>Modul WROOM polos TIDAK punya pin VIN.</b> Setel buck <b>3,3V</b> → pin <b>3V3</b>. ⚠ Kasih 5V ke 3V3 = ESP mati.</li>
       <li><code>VP=IO36</code>, <code>VN=IO39</code> input saja (thermistor). Chip wajib WROOM-32, bukan S3.</li>
       <li><b>ESP di atas Mega</b> → <b>RAMPS via kabel</b> ke pin Mega (jangan ditumpuk). Gambar tampak atas = posisi papanmu, tanpa cermin.</li>
     </ul>
@@ -234,7 +234,7 @@
     IO34:["lcd","D31","Enc EN1"],IO35:["lcd","D33","Enc EN2"],IO19:["lcd","D35","Enc btn"]
   };
   var LEFT=[["EN"],["VP","IO36"],["VN","IO39"],["D34","IO34"],["D35","IO35"],["D32","IO32"],["D33","IO33"],
-    ["D25","IO25"],["D26","IO26"],["D27","IO27"],["D14","IO14"],["D12","IO12"],["D13","IO13"],["GND",null,"gnd"],["VIN",null,"vin"]];
+    ["D25","IO25"],["D26","IO26"],["D27","IO27"],["D14","IO14"],["D12","IO12"],["D13","IO13"],["GND",null,"gnd"]];
   var RIGHT=[["D23","IO23"],["D22","IO22"],["TX0"],["RX0"],["D21","IO21"],["D19","IO19"],["D18","IO18"],["D5","IO5"],
     ["D17","IO17"],["D16","IO16"],["D4","IO4"],["D0"],["D2","IO2"],["D15","IO15"],["3V3",null,"3v3"]];
 
@@ -301,7 +301,7 @@
     // ===== BUCK converter (realistis) kiri bawah, ke VIN & GND =====
     var bx=34,by=MBOT-96,bw=150,bh=104;
     add(svg,"rect",{x:bx,y:by,width:bw,height:bh,rx:7,fill:"#1f52a8",stroke:"#113066","stroke-width":1.6});
-    add(svg,"text",{x:bx+bw/2,y:by+16,"font-family":"var(--ff-head)","font-size":10.5,"font-weight":700,fill:"#dce8ff","text-anchor":"middle"},"BUCK 12V→5V");
+    add(svg,"text",{x:bx+bw/2,y:by+16,"font-family":"var(--ff-head)","font-size":10.5,"font-weight":700,fill:"#dce8ff","text-anchor":"middle"},"BUCK 12V→3.3V");
     // induktor (lingkaran gelap)
     add(svg,"circle",{cx:bx+46,cy:by+56,r:19,fill:"#26282c",stroke:"#0c0d0f","stroke-width":2});
     add(svg,"circle",{cx:bx+46,cy:by+56,r:9,fill:"#3a3d42"});
@@ -312,14 +312,11 @@
     add(svg,"line",{x1:bx+116,y1:by+53,x2:bx+130,y2:by+53,stroke:"#d9b24a","stroke-width":2.4});
     add(svg,"line",{x1:bx+123,y1:by+46,x2:bx+123,y2:by+60,stroke:"#d9b24a","stroke-width":2.4});
     // panah step-down
-    add(svg,"text",{x:bx+bw/2,y:by+bh-8,"font-family":"var(--ff-mono)","font-size":8.5,fill:"#bcd4ff","text-anchor":"middle"},"IN 12V ▸ OUT 5V");
-    // pad OUT -> VIN & GND
-    var yVIN=py(14), yGND=py(13);
+    add(svg,"text",{x:bx+bw/2,y:by+bh-8,"font-family":"var(--ff-mono)","font-size":8.5,fill:"#bcd4ff","text-anchor":"middle"},"IN 12V ▸ OUT 3.3V");
+    // pad OUT -> 3V3 & GND (modul polos, TANPA VIN)
     add(svg,"circle",{cx:bx+bw,cy:by+40,r:4,fill:"#d8b24a",stroke:"#8a6d1e"});
     add(svg,"circle",{cx:bx+bw,cy:by+66,r:4,fill:"#444c59",stroke:"#20242b"});
-    add(svg,"path",{d:"M "+(bx+bw)+" "+(by+40)+" L "+(MX-70)+" "+(by+40)+" L "+(MX-70)+" "+yVIN+" L "+(MX-6)+" "+yVIN,fill:"none",stroke:"#e11d48","stroke-width":2.6});
-    add(svg,"path",{d:"M "+(bx+bw)+" "+(by+66)+" L "+(MX-54)+" "+(by+66)+" L "+(MX-54)+" "+yGND+" L "+(MX-6)+" "+yGND,fill:"none",stroke:"#3a4453","stroke-width":2.6});
-    add(svg,"text",{x:bx+bw+8,y:by+43,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"#e11d48"},"OUT+ → VIN");
+    add(svg,"text",{x:bx+bw+8,y:by+43,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"#e11d48"},"OUT+ → 3V3 (3,3V!)");
     add(svg,"text",{x:bx+bw+8,y:by+69,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"var(--muted)"},"OUT− → GND");
 
     // ===== 2 RESISTOR 10k (realistis) kanan bawah: IO34/IO35 -> 3V3 =====
@@ -357,15 +354,15 @@
     // peta Mega yg dipakai -> warna fungsi (dari DEST, IO17 dipecah 4)
     var used={};
     for(var io in DEST){var d=DEST[io],g=d[0];d[1].split("·").forEach(function(m){used[m]=WIRE[g];});}
-    used["5V"]=WIRE.pwr; used["VIN"]=WIRE.pwr; used["GND"]=WIRE.pwr;
+    used["5V"]=WIRE.pwr; used["GND"]=WIRE.pwr;
     // fungsi per kaki Mega (untuk label jalur)
     var megaFn={};
     for(var io2 in DEST){var dd=DEST[io2];dd[1].split("·").forEach(function(m){megaFn[m]=dd[2];});}
-    megaFn["5V"]="3V3 logika"; megaFn["VIN"]="buck 5V"; megaFn["GND"]="GND";
+    megaFn["5V"]="3V3 (buck 3,3V)"; megaFn["GND"]="GND";
     // IO sumber di ESP untuk tiap kaki Mega (label pasangan)
     var megaSrc={};
     for(var io3 in DEST){DEST[io3][1].split("·").forEach(function(m){megaSrc[m]=io3;});}
-    megaSrc["5V"]="3V3"; megaSrc["VIN"]="VIN"; megaSrc["GND"]="GND";
+    megaSrc["5V"]="3V3"; megaSrc["GND"]="GND";
     // ===== label PILL: nama jalur gabungan, SAMA di kedua ujung =====
     function wireColor(io){var d=DEST[io];return d?WIRE[d[0]]:WIRE.pwr;}
     function espName(io){var d=DEST[io];if(d)return io+"-"+d[1].replace(/\u00b7/g,",");
@@ -442,7 +439,7 @@
     hcolNum(EV, BX+BW-58, BY+80, BY+BH-130, 86);
     hcolNum(OD, BX+BW-34, BY+80, BY+BH-130, 34);
     // power bawah: IOREF RESET 3V3 5V GND GND VIN
-    var BP=["IOREF","RESET","3V3","5V","GND2","GND","VIN"];
+    var BP=["IOREF","RESET","3V3","5V","GND2","GND"];
     hrow(BP, BX+140, BX+350, BY+BH-38);
     // analog bawah A0..A15
     var AN=[];for(var a=0;a<16;a++)AN.push("A"+a);
@@ -501,7 +498,7 @@
     }
     var TOPR=["GND","IO23","IO22","TX","RX","IO21","IO19","IO18","IO5","IO17","IO16","IO4","IO0"];
     TOPR.forEach(function(t,i){espPad(t, EX+22+(EW-110)*i/(TOPR.length-1), EYm+20, "down");});
-    var BOTR=["GND","3V3","EN","VP","VN","IO34","IO35","IO32","IO33","IO25","IO26","IO27","VIN"];
+    var BOTR=["GND","3V3","EN","VP","VN","IO34","IO35","IO32","IO33","IO25","IO26","IO27","GND"];
     BOTR.forEach(function(t,i){espPad(t, EX+22+(EW-110)*i/(BOTR.length-1), EYm+EHm-20, "up");});
     var RGT=["IO2","IO15","SD0","SD1","CLK","CMD","SD3","SD2","IO13","IO12","IO14"];
     RGT.forEach(function(t,i){espPad(t, EX+EW-18, EYm+46+(EHm-104)*i/(RGT.length-1), "left");});
@@ -520,7 +517,6 @@
       for(var iw in DEST){var dw=DEST[iw],cw=WIRE[dw[0]];
         dw[1].split("\u00b7").forEach(function(m){jump(espXY[iw],megaXY[m],cw,iw);});}
       jump(espXY["3V3"],megaXY["5V"],WIRE.pwr,"3V3");
-      jump(espXY["VIN"],megaXY["VIN"],WIRE.pwr,"VIN");
       jump(espXY["GND"],megaXY["GND"],WIRE.pwr,"GND");
 
       // ===== RESISTOR 10k pull-up encoder (IO34->3V3, IO35->3V3) — komponen bergambar, bisa diklik =====
@@ -618,7 +614,7 @@
       var c3=document.createElement("td");c3.className="mono";c3.textContent=d[1];
       var c4=document.createElement("td");c4.textContent=d[2]+((io==="IO34"||io==="IO35")?" (+10k ke 3V3)":"");
       tr.appendChild(c1);tr.appendChild(c2);tr.appendChild(c3);tr.appendChild(c4);tb.appendChild(tr);});
-    [["3V3","rel 5V RAMPS","Logika 3,3V"],["VIN","Buck 5V","Daya ESP32"],["GND","GND","Ground bersama"]].forEach(function(r){
+    [["3V3","Buck 3,3V IN + rel 5V RAMPS","Daya ESP + logika 3,3V"],["GND","GND","Ground bersama"]].forEach(function(r){
       var tr=document.createElement("tr");
       var c1=document.createElement("td");var tag=document.createElement("span");tag.className="tag";tag.style.background=GROUPS.pwr.color;
       c1.appendChild(tag);c1.appendChild(document.createTextNode("Daya"));
@@ -643,7 +639,7 @@
         ["IO5","D16","LCD CS"],["IO23","D17","LCD DATA"],["IO18","D23","LCD CLOCK"],
         ["IO34","D31","Enc EN1 + 10k→3V3"],["IO35","D33","Enc EN2 + 10k→3V3"],["IO19","D35","Enc tombol"]]},
       {t:"Tahap 7 — Daya (TERAKHIR, cek dulu sebelum nyalakan)",c:"pwr",items:[
-        ["3V3","rel 5V RAMPS","Logika 3,3V (BUKAN 5V!)"],["Buck 5V","VIN","Set 5V dulu"],["Buck −","GND","Ground buck"]]}
+        ["3V3","rel 5V RAMPS","Logika 3,3V (BUKAN 5V!)"],["Buck 3,3V","3V3","Set 3,3V dulu — tanpa VIN"],["Buck −","GND","Ground buck"]]}
     ];
     var KEY="rs16-solder-v1", state={};
     try{state=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){state={};}
