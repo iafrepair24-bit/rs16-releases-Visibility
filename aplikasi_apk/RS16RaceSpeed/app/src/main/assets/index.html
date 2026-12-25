@@ -175,6 +175,13 @@ table.t .r{text-align:right}
 .mapzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:2}
 .mapzoom button{width:42px;height:42px;border-radius:12px;background:rgba(6,14,34,.88);color:#fff;font-size:24px;font-weight:600;line-height:1;border:1px solid rgba(124,192,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.5);padding:0}
 .mapzoom button:active{background:#2f7bff}
+.mapspd{position:absolute;right:10px;bottom:10px;width:78px;height:78px;border-radius:50%;background:rgba(6,14,34,.82);border:3px solid #2f7bff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.mapspd b{font-size:26px;font-weight:800;line-height:1}.mapspd small{font-size:10px;color:var(--dim)}
+.playbar{display:flex;gap:8px;align-items:center;margin-top:10px}.playbar>.btn{flex:0 0 auto;padding:10px 14px}.playbar .seg.mini{flex:1;margin:0}
+.seg.mini{padding:3px}.seg.mini button{padding:7px 4px;font-size:12px;letter-spacing:.5px}
+.condf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}.condf label{color:var(--dim);font-size:13px}.condf input{width:120px;text-align:right}
+.condsub{display:flex;gap:8px;align-items:center}.condsub input{flex:1;min-width:0;text-align:right}.condsub span{color:var(--dim);font-size:13px}
+table.sess td{padding:8px}table.sess tr{cursor:pointer}
 .scrubvals{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin-top:12px}
 .dhead{text-align:center;margin:4px 0 2px}.dhead .big{font-size:40px;font-weight:800;letter-spacing:1px}.dhead .note{margin-top:2px}
 .vidbox{margin-top:12px;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
@@ -672,7 +679,7 @@ if (false) module.exports = { parseLine, Proc, DragRun, Sim, makeDemoTrack, fmtL
 // ================= APP =================
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 // ---------- versi & jembatan APK ----------
-const APP_VER = '1.3.17';               // versi tampilan aplikasi (naikkan setiap update)
+const APP_VER = '1.3.18';               // versi tampilan aplikasi (naikkan setiap update)
 const NATIVE = window.RS16Native || null; // ada kalau dibuka dari APK RS16
 function nat(fn, ...a) { try { return NATIVE && typeof NATIVE[fn] === 'function' ? NATIVE[fn](...a) : undefined; } catch (e) { console.log('native', fn, e); } }
 function verCmp(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
@@ -1070,19 +1077,23 @@ const SCRUB_HTML = `<div class="scrubvals num" id="scVals"></div><input type="ra
 function detTab(t) {
   D.tab = t; $$('#detSeg button').forEach(b => b.classList.toggle('on', b.dataset.d === t));
   const b = $('#detBody'), s = D.s, pr = D.proc;
-  if (t === 'drag') {   // 1.3.7: susunan seperti RaceBox -- waktu, peta, video, grafik, Summary / Video overlay
-    const hasMap = s.trace.length && s.trace[0].length >= 5;
+  if (t === 'drag') {   // 1.3.7: susunan seperti RaceBox; 1.3.18 + sesi, replay, speed vs jarak, Sector / Split / Kondisi (seperti Qstarz)
+    const hasMap = s.trace.length && s.trace[0].length >= 5; D.prof = null; dragStop(); if (!s.trace.length) { b.innerHTML = '<div class="empty">Run ini tidak punya data jalur.</div>'; return; }
     b.innerHTML = `<div class="pad"><div class="dhead"><div class="big num">${(s.time / 1000).toFixed(2)}</div><div class="note">${esc(s.label || '')} · ${fmtDate(s.date)}</div></div>
-    ${hasMap ? `<div class="mapwrap"><canvas id="detMap" class="satmap" style="height:32vh"></canvas></div>` : ''}
+    ${dragSessHtml()}
+    ${hasMap ? `<div class="mapwrap"><canvas id="detMap" class="satmap" style="height:32vh"></canvas><div class="mapspd num" id="mapSpd"><b>0</b><small>km/h</small></div></div>` : ''}
+    <div class="playbar"><button class="btn" id="btnPlay" onclick="dragPlay()">▶ Play</button><button class="btn sm" id="btnRate" onclick="dragRate()">${S.set.playRate || 1}x</button>
+    <div class="seg mini"><button data-g="t" class="${S.set.dragGx === 'd' ? '' : 'on'}" onclick="dragGx('t')">Waktu</button><button data-g="d" class="${S.set.dragGx === 'd' ? 'on' : ''}" onclick="dragGx('d')">Jarak</button></div></div>
     <div class="vidbox" id="vidBox"></div>
     <div class="scrubvals num" id="scVals"></div>
     <canvas class="cv gr" id="grDrag" style="height:220px;touch-action:none;margin-top:10px"></canvas>
-    <div class="btns" style="margin-top:12px"><button class="btn" id="btnSum" onclick="dragSummary()">Summary</button><button class="btn" onclick="vidOverlay()">Video overlay</button></div>
-    <div id="dragSum" style="display:none">${dragResultHtml(s)}
-    <h3>Titik waktu</h3><table class="t num">${s.ms.length ? '<tr><th>Titik</th><th class="r">Waktu</th><th class="r">Speed/Jarak</th></tr>' : ''}${s.ms.map(m => `<tr><td>${m.label}</td><td class="r">${(m.t / 1000).toFixed(2)} s</td><td class="r">${m.v != null ? m.v.toFixed(1) + ' km/h' : Math.round(m.d) + ' m'}</td></tr>`).join('')}</table></div></div>`;
-    const tr = s.trace; D.ser = { x: tr.map(v => v[0]), v: tr.map(v => v[1]), d: tr.map(v => v[2]) };
+    <div class="seg" id="dragTabs" style="margin:14px 0 10px">${[['sum', 'Ringkas'], ['sec', 'Sector'], ['spl', 'Split'], ['cond', 'Kondisi']].map(([k, n]) => `<button data-k="${k}" onclick="dragSub('${k}')">${n}</button>`).join('')}</div>
+    <div id="dragTabBody"></div>
+    <div class="btns" style="margin-top:12px"><button class="btn" onclick="vidOverlay()">Video overlay</button></div></div>`;
+    dragSub(D.dsub || 'sum');
+    const tr = s.trace, P = dragProf(), dOf = t => interp(P.t, P.d, t); D.ser = { x: tr.map(v => v[0]), v: tr.map(v => v[1]), d: tr.map(v => dOf(v[0])) };
     D.xMax = D.ser.x[D.ser.x.length - 1] || 1; if (D.cursorD == null) D.cursorD = D.xMax;
-    if (hasMap) { D.mapPts = tr.map(v => ({ lat: v[3], lon: v[4], spd: v[1], t: v[0], d: v[2] })); D.map = mapFor($('#detMap')); D.map.draw = drawDetMap; D.map.onTap = i => setCursor(D.mapPts[i].t); }
+    if (hasMap) { D.mapPts = tr.map(v => ({ lat: v[3], lon: v[4], spd: v[1], t: v[0], d: dOf(v[0]) })); D.map = mapFor($('#detMap')); D.map.draw = drawDetMap; D.map.onTap = i => setCursor(D.mapPts[i].t); }
     vidInit(); bindChartScrub(); requestAnimationFrame(redrawDetail); return;
   }
   if (t === 'lap') {
@@ -1143,7 +1154,8 @@ function bindScrub() {
   sl.oninput = () => setCursor(+sl.value, true);
 }
 function bindChartScrub() {
-  $$('.gr').forEach(cv => { const f = e => { const r = cv.getBoundingClientRect(); setCursor(Math.max(0, Math.min(1, (e.clientX - r.left - CH.L) / (r.width - CH.L - CH.R))) * D.xMax); }; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); f(e); }); cv.addEventListener('pointermove', e => e.buttons && f(e)); });
+  $$('.gr').forEach(cv => { const f = e => { const r = cv.getBoundingClientRect(), q = Math.max(0, Math.min(1, (e.clientX - r.left - CH.L) / (r.width - CH.L - CH.R)));
+    if (D.s.kind === 'drag' && S.set.dragGx === 'd') { const P = dragProf(); setCursor(interp(P.d, P.t, q * (P.d[P.d.length - 1] || 1))); } else setCursor(q * D.xMax); }; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); f(e); }); cv.addEventListener('pointermove', e => e.buttons && f(e)); });
 }
 function setCursor(x, fromSlider) { D.cursorD = Math.max(0, Math.min(D.xMax, x)); if (!fromSlider && $('#scrub')) $('#scrub').value = Math.round(D.cursorD); if (!fromSlider) vidFollow(); redrawDetail(); }
 function redrawDetail() {
@@ -1152,7 +1164,9 @@ function redrawDetail() {
   const x = D.cursorD, S2 = D.ser;
   if (D.s.kind === 'drag') {
     $('#scVals').innerHTML = valBox('Timer', (x / 1000).toFixed(2) + ' s') + valBox('Speed', interp(S2.x, S2.v, x).toFixed(1) + ' km/h') + valBox('Jarak', Math.round(interp(S2.x, S2.d, x)) + ' m');
-    drawChart($('#grDrag'), [{ x: S2.x, y: S2.v, c: '#4da3ff', name: 'Speed', fill: 1 }], { xMax: D.xMax, cursor: x, xUnit: 's', unit: 'km/h', yMin0: 1, marks: D.s.ms.map(m => ({ x: m.t, label: m.label })) });
+    const ms = $('#mapSpd'); if (ms) ms.firstChild.textContent = Math.round(interp(S2.x, S2.v, x));
+    if (S.set.dragGx === 'd') { const P = dragProf(); drawChart($('#grDrag'), [{ x: P.d, y: P.v, c: '#4da3ff', name: 'Speed', fill: 1 }], { xMax: P.d[P.d.length - 1] || 1, cursor: interp(P.t, P.d, x), unit: 'km/h', yMin0: 1, marks: dragMarks(true) }); }
+    else drawChart($('#grDrag'), [{ x: S2.x, y: S2.v, c: '#4da3ff', name: 'Speed', fill: 1 }], { xMax: D.xMax, cursor: x, xUnit: 's', unit: 'km/h', yMin0: 1, marks: dragMarks(false) });
     return;
   }
   const t = interp(S2.x, S2.t, x), v = interp(S2.x, S2.v, x), dl = S2.dl ? interp(S2.x, S2.dl, x) : null;
@@ -1179,7 +1193,119 @@ function vidDb(op, key, val) {   // video disimpan di IndexedDB HP (bukan di loc
     };
   });
 }
-function dragSummary() { const el = $('#dragSum'), on = el.style.display === 'none'; el.style.display = on ? '' : 'none'; $('#btnSum').textContent = on ? 'Tutup summary' : 'Summary'; if (on) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+// ================= 1.3.18 ANALISIS DRAG seperti aplikasi Qstarz =================
+// Sector / Split per 10 m, ubah kondisi (target & titik antara) setelah run, replay di peta, grafik speed vs jarak, tabel sesi.
+// Dihitung dari jalur run di HP; profil waktu-jarak dikoreksi supaya tepat di titik waktu resmi alat (hasil resmi tidak berubah).
+function msDist(m) {   // jarak titik waktu mode jarak dari labelnya
+  if (m.v == null) return null; const l = String(m.label).toLowerCase();
+  if (l === '1/4 mile') return 402.336; if (l === '1/8 mile') return 201.168; if (l === '60 ft') return 18.288;
+  const a = l.match(/^([\d.]+)\s*m$/); return a ? +a[1] : null;
+}
+function dragProf() {   // koreksi jarak per waktu: di tiap titik waktu resmi alat jarak = jarak titik itu
+  if (D.prof) return D.prof;
+  const T = [], X = [], V = []; D.s.trace.forEach(p => { if (!T.length || p[0] > T[T.length - 1]) { T.push(p[0]); X.push(p[2]); V.push(p[1]); } });
+  const an = [[0, 0]]; (D.s.ms || []).forEach(m => { const d = msDist(m); if (d != null && m.t > 0) an.push([m.t, d - interp(T, X, m.t)]); });
+  if (D.s.trap != null && D.s.target > 0 && D.s.time > 0 && !(D.s.ms || []).some(m => { const d = msDist(m); return d != null && Math.abs(d - D.s.target) < 0.5; })) an.push([D.s.time, D.s.target - interp(T, X, D.s.time)]);
+  an.sort((a, b) => a[0] - b[0]); const at = an.map(a => a[0]), ac = an.map(a => a[1]);
+  const Xc = T.map((t, i) => Math.max(0, X[i] + interp(at, ac, t))); for (let i = 1; i < Xc.length; i++) if (Xc[i] < Xc[i - 1] + 1e-3) Xc[i] = Xc[i - 1] + 1e-3;
+  return D.prof = { t: T, d: Xc, v: V };
+}
+function dragAtV(P, kmh) {   // saat kecepatan pertama kali mencapai kmh (diinterpolasi)
+  if (kmh <= 0) return { t: 0, d: 0 };
+  for (let i = 1; i < P.v.length; i++) if (P.v[i] >= kmh && P.v[i - 1] < kmh) { const f = (kmh - P.v[i - 1]) / ((P.v[i] - P.v[i - 1]) || 1); return { t: P.t[i - 1] + f * (P.t[i] - P.t[i - 1]), d: P.d[i - 1] + f * (P.d[i] - P.d[i - 1]) }; }
+  return null;
+}
+function dragEndD() { const P = dragProf(), dm = P.d[P.d.length - 1] || 0; return D.s.trap != null && D.s.target > 0 ? Math.min(D.s.target, dm) : dm; }
+const f3 = ms => (ms / 1000).toFixed(3);
+function dragSub(k) {
+  D.dsub = k; $$('#dragTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const el = $('#dragTabBody'), s = D.s; if (!el) return;
+  if (k === 'sum') {
+    el.innerHTML = dragResultHtml(s) + `<h3>Titik waktu</h3><table class="t num">${s.ms.length ? '<tr><th>Titik</th><th class="r">Waktu</th><th class="r">Speed/Jarak</th></tr>' : ''}${s.ms.map(m => `<tr><td>${m.label}</td><td class="r">${(m.t / 1000).toFixed(2)} s</td><td class="r">${m.v != null ? m.v.toFixed(1) + ' km/h' : Math.round(m.d) + ' m'}</td></tr>`).join('')}</table>`;
+    return;
+  }
+  if (k === 'sec' || k === 'spl') {
+    const P = dragProf(), st = S.set.secStep || 10, dE = dragEndD(), rows = [];
+    for (let d = st, tp = 0; d < dE + st - 1e-6; d += st) { const dd = Math.min(d, dE), t = interp(P.d, P.t, dd); rows.push({ a: k === 'sec' ? d - st : 0, b: dd, t: k === 'sec' ? t - tp : t, v: interp(P.d, P.v, dd) }); tp = t; if (dd >= dE) break; }
+    el.innerHTML = `<div class="seg mini" style="margin:0 0 10px">${[10, 20, 50, 100].map(v => `<button class="${st === v ? 'on' : ''}" onclick="S.set.secStep=${v};store.set('settings',S.set);dragSub('${k}')">${v} m</button>`).join('')}</div>
+    ${rows.length ? `<table class="t num"><tr><th>Jarak (m)</th><th class="r">Waktu</th><th class="r">Speed (km/h)</th></tr>${rows.map(r => `<tr><td>${fmtM(r.a)} ~ ${fmtM(r.b)}</td><td class="r">${f3(r.t)}</td><td class="r">${r.v.toFixed(2)}</td></tr>`).join('')}</table>` : '<div class="empty">Data jalur run terlalu pendek.</div>'}
+    <p class="note" style="margin-top:8px">${k === 'sec' ? 'Sector = waktu tiap potongan jarak.' : 'Split = waktu dari start sampai jarak itu.'} Dihitung dari jalur run (${s.trace.length} titik), disesuaikan dengan titik waktu resmi alat.</p>`;
+    return;
+  }
+  // k === 'cond' : ubah kondisi setelah run (seperti "Change condition" Qstarz)
+  const c = s.cond || (s.mode === 'dist' || s.trap != null ? { ty: 'd', a: 0, b: s.target || 1000, sub: [20, 201, 500].filter(x => x < (s.target || 1000)) } : { ty: 'v', a: 0, b: s.target || 100, sub: [] });
+  const subs = [0, 1, 2].map(i => c.sub[i] != null ? c.sub[i] : '');
+  el.innerHTML = `<div class="seg mini" style="margin:0 0 10px"><button id="cTyD" class="${c.ty === 'd' ? 'on' : ''}" onclick="condTy('d')">Jarak</button><button id="cTyV" class="${c.ty === 'v' ? 'on' : ''}" onclick="condTy('v')">Speed</button></div>
+    <div class="condf"><label>Start speed (km/h)</label><input id="cA" type="number" inputmode="decimal" value="${c.a}"></div>
+    <div class="condf"><label id="cBl">${c.ty === 'd' ? 'Finish (m)' : 'Finish speed (km/h)'}</label><input id="cB" type="number" inputmode="decimal" value="${c.b}"></div>
+    <div class="note" style="margin:8px 0 4px">Titik antara (kosongkan kalau tidak dipakai)</div>
+    <div class="condsub">${subs.map((v, i) => `<input id="cS${i}" type="number" inputmode="decimal" value="${v}">`).join('')}<span id="cSu">${c.ty === 'd' ? 'm' : 'km/h'}</span></div>
+    <div class="btns" style="margin-top:12px"><button class="btn red" onclick="condSave()">Hitung & simpan</button>${s.cond ? '<button class="btn" onclick="condClear()">Kembali ke hasil alat</button>' : ''}</div>
+    <div id="condRes" style="margin-top:12px">${s.cond ? condResHtml(s.cond) : ''}</div>`;
+}
+function cLab(x) { return Math.abs(x - 201.168) < 0.01 ? '1/8 mile' : Math.abs(x - 402.336) < 0.01 ? '1/4 mile' : fmtM(x) + ' m'; }
+function fmtM(d) { return Math.abs(d - Math.round(d)) < 0.01 ? String(Math.round(d)) : d.toFixed(1); }
+function condTy(ty) { $('#cTyD').classList.toggle('on', ty === 'd'); $('#cTyV').classList.toggle('on', ty === 'v'); $('#cBl').textContent = ty === 'd' ? 'Finish (m)' : 'Finish speed (km/h)'; $('#cSu').textContent = ty === 'd' ? 'm' : 'km/h'; }
+function condRead() {
+  const ty = $('#cTyD').classList.contains('on') ? 'd' : 'v', a = Math.max(0, +$('#cA').value || 0), b = +$('#cB').value || 0;
+  const sub = [0, 1, 2].map(i => +$('#cS' + i).value).filter(v => v > 0 && v < b && (ty === 'v' ? v > a : true)).sort((x, y) => x - y);
+  return { ty, a, b, sub };
+}
+function condCalc(c) {   // -> [{label, t, d, v, ok}]
+  const P = dragProf(), out = [], A = dragAtV(P, c.a);
+  if (!A) return { err: 'Speed ' + c.a + ' km/h tidak tercapai di run ini.' };
+  const pts = c.sub.concat([c.b]);
+  pts.forEach((x, i) => {
+    const fin = i === pts.length - 1;
+    if (c.ty === 'd') { const dd = A.d + x; if (dd > P.d[P.d.length - 1] + 0.01) { out.push({ label: cLab(x), ok: false, fin }); return; } const t = interp(P.d, P.t, dd); out.push({ label: cLab(x), t: t - A.t, v: interp(P.d, P.v, dd), d: x, ok: true, fin }); }
+    else { const B = dragAtV(P, x); if (!B || B.t < A.t) { out.push({ label: (c.a ? c.a : 0) + '-' + x + ' km/h', ok: false, fin }); return; } out.push({ label: (c.a ? c.a : 0) + '-' + x + ' km/h', t: B.t - A.t, d: B.d - A.d, ok: true, fin }); }
+  });
+  return { rows: out, a: A };
+}
+function condResHtml(c) {
+  const r = condCalc(c); if (r.err) return `<div class="empty">${r.err}</div>`;
+  return `<table class="t num"><tr><th>Titik</th><th class="r">Waktu</th><th class="r">${c.ty === 'd' ? 'Speed' : 'Jarak'}</th></tr>${r.rows.map(x => `<tr${x.fin ? ' class="sel"' : ''}><td>${x.label}</td><td class="r">${x.ok ? f3(x.t) + ' s' : 'tidak tercapai'}</td><td class="r">${x.ok ? (c.ty === 'd' ? x.v.toFixed(2) + ' km/h' : x.d.toFixed(1) + ' m') : '--'}</td></tr>`).join('')}</table>
+    <p class="note" style="margin-top:8px">Start ${c.a > 0 ? 'saat speed ' + c.a + ' km/h' : 'dari diam (sama dengan start alat)'}. Hitungan aplikasi dari jalur run; waktu resmi alat tetap ${(D.s.time / 1000).toFixed(2)} s.</p>`;
+}
+function condSave() {
+  const c = condRead(); if (!(c.b > 0) || (c.ty === 'v' && c.b <= c.a)) { toast('Finish belum benar'); return; }
+  D.s.cond = c; store.set('h_' + D.s.id, D.s); dragSub('cond'); redrawDetail(); toast('Kondisi disimpan');
+}
+function condClear() { delete D.s.cond; store.set('h_' + D.s.id, D.s); dragSub('cond'); redrawDetail(); }
+function dragMarks(byDist) {   // garis titik waktu di grafik: kondisi (kalau ada) atau titik resmi alat
+  const P = dragProf();
+  if (D.s.cond) { const r = condCalc(D.s.cond); if (!r.err) return r.rows.filter(x => x.ok).map(x => ({ x: byDist ? r.a.d + x.d : r.a.t + x.t, label: x.label })); }
+  return D.s.ms.map(m => { const d = msDist(m); return { x: byDist ? (d != null ? d : m.d != null ? m.d : interp(P.t, P.d, m.t)) : m.t, label: m.label }; });
+}
+// ---- sesi: semua run DRAG dengan mode sama di hari yang sama (seperti tabel Lap Qstarz) ----
+function dragSessHtml() {
+  const day = new Date(D.s.date).toDateString(), base = String(D.s.label || '').replace(/ \(tidak selesai\)$/, '');
+  const runs = store.get('hist', []).filter(x => x.kind === 'drag' && new Date(x.date).toDateString() === day).map(x => ({ x, s: store.get('h_' + x.id, null) }))
+    .filter(o => o.s && String(o.s.label || '').replace(/ \(tidak selesai\)$/, '') === base).sort((a, b) => a.x.date - b.x.date || (a.s.run || 0) - (b.s.run || 0));
+  if (runs.length < 2) return '';
+  const ok = runs.filter(o => !/tidak selesai/.test(o.s.label || '')), best = ok.length ? Math.min(...ok.map(o => o.s.time)) : null;
+  return `<h3>Sesi ${esc(base)} · ${runs.length} run</h3><table class="t num sess"><tr><th>#</th><th class="r">Waktu</th><th class="r">Selisih</th><th class="r">Top</th></tr>${runs.map((o, i) => { const df = best != null ? o.s.time - best : null, nf = /tidak selesai/.test(o.s.label || '');
+    return `<tr class="${o.s.id === D.s.id ? 'sel' : ''}" onclick="openSib('${o.s.id}')"><td>${o.s.run ? 'RUN ' + o.s.run : i + 1}</td><td class="r ${!nf && o.s.time === best ? 'best' : ''}">${f3(o.s.time)}${nf ? ' *' : ''}</td><td class="r">${df == null || nf ? '--' : df === 0 ? 'best' : '+' + f3(df)}</td><td class="r">${(o.s.vmax || 0).toFixed(2)}</td></tr>`; }).join('')}</table>`;
+}
+function openSib(id) { if (id === D.s.id) return; const s = store.get('h_' + id, null); if (!s) return; dragStop(); D = { s, tab: 'drag', sel: null, cursorD: null, map: null, dsub: D.dsub }; $('#detTitle').textContent = s.label; detTab('drag'); }
+// ---- replay di peta & grafik ----
+function dragPlay() {
+  if (D.vid && D.s.vOff != null) { if (D.vid.paused) { if (D.cursorD >= D.xMax - 1) setCursor(0); D.vid.play(); } else D.vid.pause(); return; }   // video tersinkron: video yang menggerakkan
+  if (D.play) { dragStop(); return; }
+  if (D.cursorD >= D.xMax - 1) D.cursorD = 0;
+  D.play = { last: performance.now() }; updPlayBtn();
+  const step = now => {
+    if (!D || !D.play) return; if (S.stack[S.stack.length - 1] !== 's-detail') { dragStop(); return; }
+    const x = D.cursorD + (now - D.play.last) * (S.set.playRate || 1); D.play.last = now;
+    if (x >= D.xMax) { D.play = null; setCursor(D.xMax, true); updPlayBtn(); return; }
+    setCursor(x, true); requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function dragStop() { if (D && D.play) { D.play = null; updPlayBtn(); } }
+function updPlayBtn() { const b = $('#btnPlay'); if (b) b.textContent = D && D.play ? '❚❚ Pause' : '▶ Play'; }
+function dragRate() { const r = { 1: 2, 2: 4, 4: 0.5, 0.5: 1 }[S.set.playRate || 1] || 1; S.set.playRate = r; store.set('settings', S.set); $('#btnRate').textContent = r + 'x'; }
+function dragGx(g) { S.set.dragGx = g; store.set('settings', S.set); $$('.playbar .seg button').forEach(b => b.classList.toggle('on', b.dataset.g === g)); redrawDetail(); }
 async function vidInit() {
   if (D.vidUrl) { URL.revokeObjectURL(D.vidUrl); D.vidUrl = null; }
   D.vid = null; const box = $('#vidBox'); if (!box) return;

@@ -269,3 +269,8 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   Detail run DRAG (1.3.7, pilihan pemilik 30 Nov 2026, seperti RaceBox): waktu besar, peta, kotak video, grafik, Summary.
   Video dari galeri disimpan di IndexedDB HP ('rs16video', kunci = id run), sinkron lewat `vOff` (detik video = start run);
   video overlay dibuat MediaRecorder dan disimpan ke galeri Movies/RS16 (bridge vidBegin/vidChunk/vidEnd). Compare belum dibuat.
+  Aplikasi 1.3.18 + firmware V36.9.105 (25 Des 2026, perintah pemilik "kerjakan semua", seperti aplikasi Qstarz): detail run DRAG =
+  tabel sesi (run mode sama di hari yang sama, selisih vs best, ketuk = buka run), tombol Play (replay di peta + grafik, 0,5/1/2/4x,
+  angka speed di peta), grafik WAKTU / JARAK, tab Ringkas / Sector / Split (10/20/50/100 m) / Kondisi (start speed, finish jarak/speed,
+  3 titik antara; disimpan di run `cond`, "Kembali ke hasil alat"). Hitungan di HP dari jalur run (alat kirim 60 titik), jarak dikoreksi
+  supaya tepat di titik waktu resmi alat (`dragProf()`); waktu resmi alat tidak berubah. Firmware V36.9.105 = V36.9.104 + aplikasi tertanam.
