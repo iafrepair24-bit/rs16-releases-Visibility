@@ -56,13 +56,13 @@ const C={data:"#3b82f6",sd:"#a855f7",ctrl:"#22c55e",pwr:"#ef4444",fcs:"#f59e0b"}
 function add(p,t,a,txt){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e;}
 
 const KIRI=[
-  ["SD_SCK","GPIO1","sd"],["SD_DO","GPIO2","sd"],["SD_DI","GPIO42","sd"],["SD_SS","GPIO41","sd"],
-  ["LCD_D1","GPIO40","data"],["LCD_D0","GPIO37","data"],
-  ["LCD_D7","GPIO35","data"],["LCD_D6","GPIO0","data"],["LCD_D5","GPIO45","data"],
+  ["SD_SCK","GPIO42","sd"],["SD_DO","GPIO41","sd"],["SD_DI","GPIO40","sd"],["SD_SS","GPIO39","sd"],
+  ["LCD_D1","GPIO38","data"],["LCD_D0","GPIO37","data"],
+  ["LCD_D7","GPIO35","data"],["LCD_D6","GPIO0","data"],["LCD_D5","GPIO15","data"],
   ["LCD_D4","GPIO48","data"],["LCD_D3","GPIO47","data"],["LCD_D2","GPIO21","data"]
 ];
 const KANAN=[
-  ["3.3V","3V3","pwr"],["5V","5V","pwr"],["GND","GND","pwr"],
+  ["5V","VIN","pwr"],["GND","GND","pwr"],
   ["LCD_RD","GPIO9","ctrl"],["LCD_WR","GPIO10","ctrl"],["LCD_RS","GPIO11","ctrl"],
   ["LCD_CS","GPIO12","ctrl"],["LCD_RST","GPIO13","ctrl"],["F_CS","GPIO14","fcs"]
 ];
