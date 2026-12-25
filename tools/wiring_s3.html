@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wiring Layar RS16 — jalur lurus (cepat solder)</title>
+<title>Wiring Layar RS16 — pin BARU (jalur lurus)</title>
 <style>
   :root{
     --bg:#0f1420;--surface:#161d2b;--edge:#263146;--muted:#8a94a6;--ink:#e8edf5;
-    --data:#3b82f6;--ctrl:#22c55e;--pwr:#ef4444;
+    --data:#3b82f6;--sd:#a855f7;--ctrl:#22c55e;--pwr:#ef4444;--fcs:#f59e0b;
     --ff:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
@@ -29,70 +29,67 @@
 </style>
 </head>
 <body>
-  <h1>Wiring Layar RS16 — jalur LURUS (cepat solder)</h1>
-  <p class="sub">Tiap pasang disusun sejajar ke bawah = kabel lurus, tidak menyilang. Kiri = kontrol+daya, kanan = data. <b>Ketuk baris / pin → berkedip.</b></p>
+  <h1>Wiring Layar RS16 — PIN BARU (jalur lurus, firmware sudah diubah)</h1>
+  <p class="sub">Sesuai foto back-shield: KIRI = J1/J2 (SD+Data), KANAN = J4/J3 (Daya+Kontrol). Urut lurus ke bawah. <b>Ketuk baris/pin → berkedip.</b></p>
 
   <div class="legend">
-    <span data-g="data"><span class="dot" style="background:var(--data)"></span><b>Data D0–D7</b></span>
+    <span data-g="data"><span class="dot" style="background:var(--data)"></span><b>Data</b></span>
+    <span data-g="sd"><span class="dot" style="background:var(--sd)"></span><b>SD card</b></span>
     <span data-g="ctrl"><span class="dot" style="background:var(--ctrl)"></span><b>Kontrol</b></span>
     <span data-g="pwr"><span class="dot" style="background:var(--pwr)"></span><b>Daya</b></span>
+    <span data-g="fcs"><span class="dot" style="background:var(--fcs)"></span><b>F_CS</b></span>
   </div>
 
   <div class="svgwrap">
-    <svg id="svg" width="980" height="520" viewBox="0 0 980 520" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
+    <svg id="svg" width="980" height="560" viewBox="0 0 980 560" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
   </div>
 
-  <h2 style="font-size:.92rem;margin:1rem 0 .4rem">Tabel 16 sambungan</h2>
+  <h2 style="font-size:.92rem;margin:1rem 0 .4rem">Tabel sambungan (mapping firmware baru)</h2>
   <table><thead><tr><th>Grup</th><th>TFT</th><th>ESP32-S3</th></tr></thead><tbody id="tbl"></tbody></table>
 
-  <div class="warn">⚠ Urutan di gambar disusun biar <b>lurus</b> (cepat solder) — bukan posisi fisik pin. Patokan solder = <b>nama pin</b> (LCD_… dan GPIO…). Mapping sama dengan firmware (tidak diubah). <b>3V3</b> opsional. Pasang kapasitor <b>220–470µF</b> di 5V–GND.</div>
+  <div class="warn">⚠ <b>GPIO0</b> (=D6) itu pin BOOT — kalau ESP susah nyala/nyangkut saat start, itu penyebabnya (kabari saya untuk pindah D6). <b>PSRAM wajib Disabled</b> (GPIO35/37 dipakai data) — default sudah. SD (SCK/DO/DI/SS) &amp; F_CS terpasang tapi belum dipakai firmware. Kapasitor <b>220–470µF</b> di 5V–GND.</div>
 
 <script>
 const SVG="http://www.w3.org/2000/svg";
 const svg=document.getElementById("svg");
-const C={data:"#3b82f6",ctrl:"#22c55e",pwr:"#ef4444"};
+const C={data:"#3b82f6",sd:"#a855f7",ctrl:"#22c55e",pwr:"#ef4444",fcs:"#f59e0b"};
 function add(p,t,a,txt){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e;}
 
-/* dua tangga: KIRI (kontrol+daya), KANAN (data). Urut biar lurus. */
 const KIRI=[
-  ["LCD_WR","GPIO9","ctrl"],["LCD_RS","GPIO10","ctrl"],["LCD_CS","GPIO11","ctrl"],
-  ["LCD_RST","GPIO12","ctrl"],["LCD_RD","GPIO13","ctrl"],
-  ["GND","GND","pwr"],["5V","5V","pwr"],["3V3","3V3","pwr"]
+  ["SD_SCK","GPIO1","sd"],["SD_DO","GPIO2","sd"],["SD_DI","GPIO42","sd"],["SD_SS","GPIO41","sd"],
+  ["LCD_D1","GPIO40","data"],["LCD_D0","GPIO37","data"],
+  ["LCD_D7","GPIO35","data"],["LCD_D6","GPIO0","data"],["LCD_D5","GPIO45","data"],
+  ["LCD_D4","GPIO48","data"],["LCD_D3","GPIO47","data"],["LCD_D2","GPIO21","data"]
 ];
 const KANAN=[
-  ["LCD_D0","GPIO4","data"],["LCD_D1","GPIO5","data"],["LCD_D2","GPIO6","data"],["LCD_D3","GPIO7","data"],
-  ["LCD_D4","GPIO15","data"],["LCD_D5","GPIO16","data"],["LCD_D6","GPIO17","data"],["LCD_D7","GPIO18","data"]
+  ["3.3V","3V3","pwr"],["5V","5V","pwr"],["GND","GND","pwr"],
+  ["LCD_RD","GPIO9","ctrl"],["LCD_WR","GPIO10","ctrl"],["LCD_RS","GPIO11","ctrl"],
+  ["LCD_CS","GPIO12","ctrl"],["LCD_RST","GPIO13","ctrl"],["F_CS","GPIO14","fcs"]
 ];
 
 function ladder(list,x0,title){
-  const tx=x0, ex=x0+200;      // TFT pad x, ESP pad x
-  const top=70, pitch=48;
+  const tx=x0, ex=x0+200, top=72, pitch=39;
   add(svg,"text",{x:(tx+ex)/2,y:40,"font-size":12,fill:"#c6ccd6","text-anchor":"middle","font-weight":700},title);
   add(svg,"text",{x:tx,y:58,"font-size":10,fill:"#8a94a6","text-anchor":"middle"},"TFT");
   add(svg,"text",{x:ex,y:58,"font-size":10,fill:"#8a94a6","text-anchor":"middle"},"ESP32-S3");
   list.forEach((r,i)=>{
     const [sn,en,grp]=r; const col=C[grp]; const y=top+i*pitch;
     const g=add(svg,"g",{class:"net",style:"cursor:pointer","data-grp":grp});
-    const dash=(sn==="3V3")?"6 5":"";
-    add(g,"line",{x1:tx,y1:y,x2:ex,y2:y,stroke:col,"stroke-width":3,class:"wire",opacity:.9,"stroke-dasharray":dash});
-    add(g,"line",{x1:tx,y1:y,x2:ex,y2:y,stroke:"transparent","stroke-width":16});
-    // pill TFT
-    pill(g,tx,y,sn,col,"L");
-    // pill ESP
-    pill(g,ex,y,en,col,"R");
+    add(g,"line",{x1:tx,y1:y,x2:ex,y2:y,stroke:col,"stroke-width":3,class:"wire",opacity:.9});
+    add(g,"line",{x1:tx,y1:y,x2:ex,y2:y,stroke:"transparent","stroke-width":15});
+    pill(g,tx,y,sn,col,"L"); pill(g,ex,y,en,col,"R");
     add(g,"circle",{cx:tx,cy:y,r:4,fill:col,class:"end"});
     add(g,"circle",{cx:ex,cy:y,r:4,fill:col,class:"end"});
   });
 }
 function pill(g,cx,y,label,col,side){
-  const w=Math.max(58,label.length*8.4+14), h=24;
+  const w=Math.max(56,label.length*8.4+14), h=22;
   const x=(side==="L")?cx-w-6:cx+6;
-  add(g,"rect",{x,y:y-h/2,width:w,height:h,rx:6,fill:"#0c1017",stroke:col,"stroke-width":1.5,class:"pill"});
-  add(g,"text",{x:x+w/2,y:y+4,"font-size":11.5,fill:"#eef2f8","text-anchor":"middle","font-weight":700},label);
+  add(g,"rect",{x,y:y-h/2,width:w,height:h,rx:6,fill:"#0c1017",stroke:col,"stroke-width":1.5});
+  add(g,"text",{x:x+w/2,y:y+4,"font-size":11,fill:"#eef2f8","text-anchor":"middle","font-weight":700},label);
 }
-
-ladder(KIRI,150,"KIRI — Kontrol + Daya");
-ladder(KANAN,600,"KANAN — Data D0–D7");
+ladder(KIRI,150,"KIRI (J1/J2) — SD + Data");
+ladder(KANAN,600,"KANAN (J4/J3) — Daya + Kontrol");
 
 /* interaksi */
 const nets=[...svg.querySelectorAll(".net")];
@@ -105,9 +102,9 @@ document.querySelectorAll(".legend span").forEach(s=>s.addEventListener("click",
 const st=document.createElement("style");st.textContent="@keyframes blink{50%{opacity:.3}}";document.head.appendChild(st);
 
 /* tabel */
-const GN={data:"Data",ctrl:"Kontrol",pwr:"Daya"};
+const GN={data:"Data",sd:"SD",ctrl:"Kontrol",pwr:"Daya",fcs:"F_CS"};
 const tb=document.getElementById("tbl");
-[...KANAN,...KIRI].forEach(r=>{const tr=document.createElement("tr");
+[...KIRI,...KANAN].forEach(r=>{const tr=document.createElement("tr");
   tr.innerHTML=`<td><span class="tag" style="background:${C[r[2]]}"></span>${GN[r[2]]}</td><td>${r[0]}</td><td><code>${r[1]}</code></td>`;
   tb.appendChild(tr);});
 </script>
