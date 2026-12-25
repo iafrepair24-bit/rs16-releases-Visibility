@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wiring Layar RS16 — TFT ditumpuk di atas ESP32-S3 (sandwich)</title>
+<title>Wiring Layar RS16 — jalur lurus (cepat solder)</title>
 <style>
   :root{
     --bg:#0f1420;--surface:#161d2b;--edge:#263146;--muted:#8a94a6;--ink:#e8edf5;
@@ -29,23 +29,23 @@
 </style>
 </head>
 <body>
-  <h1>Wiring Layar RS16 — TFT ditumpuk di atas ESP32-S3 (sandwich)</h1>
-  <p class="sub">Sesuai video: perfboard TFT <b>nempel di atas</b> perfboard ESP. Gambar di-<i>offset</i> biar dua board kelihatan. <b>Ketuk jalur / pin → kedua ujung menyala &amp; berkedip.</b> Ketuk latar untuk reset.</p>
+  <h1>Wiring Layar RS16 — jalur LURUS (cepat solder)</h1>
+  <p class="sub">Tiap pasang disusun sejajar ke bawah = kabel lurus, tidak menyilang. Kiri = kontrol+daya, kanan = data. <b>Ketuk baris / pin → berkedip.</b></p>
 
   <div class="legend">
-    <span data-g="data"><span class="dot" style="background:var(--data)"></span><b>Data D0–D7</b> (8)</span>
-    <span data-g="ctrl"><span class="dot" style="background:var(--ctrl)"></span><b>Kontrol</b> (5)</span>
-    <span data-g="pwr"><span class="dot" style="background:var(--pwr)"></span><b>Daya</b> (3)</span>
+    <span data-g="data"><span class="dot" style="background:var(--data)"></span><b>Data D0–D7</b></span>
+    <span data-g="ctrl"><span class="dot" style="background:var(--ctrl)"></span><b>Kontrol</b></span>
+    <span data-g="pwr"><span class="dot" style="background:var(--pwr)"></span><b>Daya</b></span>
   </div>
 
   <div class="svgwrap">
-    <svg id="svg" width="820" height="760" viewBox="0 0 820 760" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
+    <svg id="svg" width="980" height="520" viewBox="0 0 980 520" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
   </div>
 
   <h2 style="font-size:.92rem;margin:1rem 0 .4rem">Tabel 16 sambungan</h2>
-  <table><thead><tr><th>Grup</th><th>TFT (atas)</th><th>ESP32-S3 (bawah)</th></tr></thead><tbody id="tbl"></tbody></table>
+  <table><thead><tr><th>Grup</th><th>TFT</th><th>ESP32-S3</th></tr></thead><tbody id="tbl"></tbody></table>
 
-  <div class="warn">⚠ Dua board <b>ditumpuk</b> (sandwich): TFT di atas, ESP di bawah — di gambar digeser biar kelihatan. Jalur disolder lewat lubang perfboard yang bertemu. Data D0–D7 = biru, kontrol = hijau, daya = merah (<b>3V3</b> opsional, garis putus). Pasang kapasitor <b>220–470µF</b> di 5V–GND.</div>
+  <div class="warn">⚠ Urutan di gambar disusun biar <b>lurus</b> (cepat solder) — bukan posisi fisik pin. Patokan solder = <b>nama pin</b> (LCD_… dan GPIO…). Mapping sama dengan firmware (tidak diubah). <b>3V3</b> opsional. Pasang kapasitor <b>220–470µF</b> di 5V–GND.</div>
 
 <script>
 const SVG="http://www.w3.org/2000/svg";
@@ -53,109 +53,62 @@ const svg=document.getElementById("svg");
 const C={data:"#3b82f6",ctrl:"#22c55e",pwr:"#ef4444"};
 function add(p,t,a,txt){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e;}
 
-/* ===== lapisan bawah: ESP32-S3 (digeser kanan-bawah) ===== */
-const EBx=360,EBy=250,EBw=250,EBh=470;
-add(svg,"rect",{x:EBx,y:EBy,width:EBw,height:EBh,rx:10,fill:"#12171f",stroke:"#39465c","stroke-width":2});
-add(svg,"rect",{x:EBx+EBw/2-55,y:EBy+8,width:110,height:46,rx:4,fill:"#aeb4bf",stroke:"#7f8794"});
-add(svg,"text",{x:EBx+EBw/2,y:EBy+30,"font-size":8.5,fill:"#1a1f27","text-anchor":"middle","font-weight":700},"ESP32-S3");
-add(svg,"text",{x:EBx+EBw/2,y:EBy+42,"font-size":6.5,fill:"#333","text-anchor":"middle"},"WROOM-1 N16R8");
-add(svg,"rect",{x:EBx+EBw/2-34,y:EBy+EBh-11,width:30,height:12,rx:3,fill:"#2b3b52"});
-add(svg,"rect",{x:EBx+EBw/2+5,y:EBy+EBh-11,width:30,height:12,rx:3,fill:"#2b3b52"});
-add(svg,"text",{x:EBx+EBw/2,y:EBy+EBh+12,"font-size":8.5,fill:"#8a94a6","text-anchor":"middle"},"ESP (bawah) · USB-C");
-
-/* back view: kolom kanan = pin terpakai */
-const Ecol_kiri=["GNDa","43","44","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","GNDb","GNDc"];
-const Ecol_kanan=["3V3","3V3b","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5V","GND"];
-const used=["4","5","6","7","15","16","17","18","9","10","11","12","13","5V","GND","3V3"];
-const epos={};
-const ELx=EBx+6,ERx=EBx+EBw-6;
-Ecol_kiri.forEach((n,i)=>{const y=EBy+24+i*19.6; epos[n]={x:ELx,y};
-  add(svg,"circle",{cx:ELx,cy:y,r:3.6,fill:"#3a4760",stroke:"#111"});
-  add(svg,"text",{x:ELx+9,y:y+3.5,"font-size":8,fill:"#5d6677","text-anchor":"start"},/^[0-9]+$/.test(n)?n:"GND");});
-Ecol_kanan.forEach((n,i)=>{const y=EBy+24+i*19.6; epos[n]={x:ERx,y};
-  const u=used.includes(n);
-  add(svg,"circle",{cx:ERx,cy:y,r:4.4,fill:u?"#cfd6e2":"#3a4760",stroke:"#111"});
-  const lbl=/^[0-9]+$/.test(n)?n:(n==="3V3b"?"3V3":n);
-  add(svg,"text",{x:ERx-9,y:y+3.5,"font-size":9,fill:u?"#eef2f8":"#5d6677","text-anchor":"end","font-weight":u?700:400},lbl);});
-
-/* ===== lapisan atas: TFT shield (digeser kiri-atas, semi-transparan) ===== */
-const SBx=120,SBy=40,SBw=250,SBh=400;
-add(svg,"rect",{x:SBx,y:SBy,width:SBw,height:SBh,rx:10,fill:"#b5202a",stroke:"#7c1620","stroke-width":2,"fill-opacity":.95});
-add(svg,"rect",{x:SBx+65,y:SBy+SBh-84,width:SBw-130,height:58,rx:5,fill:"#c9ccd1",stroke:"#8f949c"});
-add(svg,"text",{x:SBx+SBw/2,y:SBy+SBh-50,"font-size":7.5,fill:"#333","text-anchor":"middle"},"SD CARD");
-add(svg,"text",{x:SBx+8,y:SBy+SBh-8,"font-size":8.5,fill:"#ffd7da","font-weight":700},"TFT 2.4\" (atas)");
-
-const Lhdr=["LCD_RST","LCD_CS","LCD_RS","LCD_WR","LCD_RD","","GND","5V","3V3"];
-const Rhdr=["LCD_D2","LCD_D3","LCD_D4","LCD_D5","LCD_D6","LCD_D7","LCD_D0","LCD_D1","SD_SS","SD_DI","SD_DO","SD_SCK"];
-const spos={};
-const SLx=SBx+6,SRx=SBx+SBw-6;
-Lhdr.forEach((n,i)=>{const y=SBy+46+i*30; if(!n)return; spos[n]={x:SLx,y,side:"L"};
-  add(svg,"circle",{cx:SLx,cy:y,r:4.4,fill:"#e4c74d",stroke:"#111"});
-  add(svg,"text",{x:SLx+11,y:y+3.5,"font-size":9,fill:"#ffe9ea","text-anchor":"start","font-weight":700},n);});
-Rhdr.forEach((n,i)=>{const y=SBy+42+i*28; spos[n]={x:SRx,y,side:"R"};
-  add(svg,"circle",{cx:SRx,cy:y,r:4.4,fill:"#e4c74d",stroke:"#111"});
-  add(svg,"text",{x:SRx-11,y:y+3.5,"font-size":9,fill:"#ffe9ea","text-anchor":"end","font-weight":700},n);});
-
-/* penanda tumpuk */
-add(svg,"text",{x:640,y:40,"font-size":10,fill:"#8a94a6","text-anchor":"end"},"↓ TFT nempel di atas ESP (sandwich)");
-
-/* ===== NET ===== */
-const NETS=[
-  ["LCD_D0","4","data"],["LCD_D1","5","data"],["LCD_D2","6","data"],["LCD_D3","7","data"],
-  ["LCD_D4","15","data"],["LCD_D5","16","data"],["LCD_D6","17","data"],["LCD_D7","18","data"],
-  ["LCD_CS","11","ctrl"],["LCD_RS","10","ctrl"],["LCD_WR","9","ctrl"],["LCD_RD","13","ctrl"],["LCD_RST","12","ctrl"],
-  ["5V","5V","pwr"],["GND","GND","pwr"],["3V3","3V3","pwr"]
+/* dua tangga: KIRI (kontrol+daya), KANAN (data). Urut biar lurus. */
+const KIRI=[
+  ["LCD_WR","GPIO9","ctrl"],["LCD_RS","GPIO10","ctrl"],["LCD_CS","GPIO11","ctrl"],
+  ["LCD_RST","GPIO12","ctrl"],["LCD_RD","GPIO13","ctrl"],
+  ["GND","GND","pwr"],["5V","5V","pwr"],["3V3","3V3","pwr"]
 ];
-const rows=[];
-NETS.forEach((net,idx)=>{
-  const [sn,en,grp]=net; const col=C[grp];
-  const s=spos[sn],e=epos[en];
-  const g=add(svg,"g",{class:"net",style:"cursor:pointer","data-grp":grp});
-  let d;
-  if(s.side==="R"){ // data: dari sisi kanan TFT → kanan ESP, lewat celah kanan
-    const mx=Math.max(s.x,e.x)+40+idx*7;
-    d=`M ${s.x} ${s.y} C ${mx} ${s.y}, ${mx} ${e.y}, ${e.x} ${e.y}`;
-  }else{ // kontrol/daya: dari kiri TFT, turun, lalu ke kanan ESP
-    d=`M ${s.x} ${s.y} C ${s.x-30} ${s.y+30}, ${e.x-90} ${e.y}, ${e.x} ${e.y}`;
-  }
-  const dash=(sn==="3V3")?"6 5":"";
-  add(g,"path",{d,fill:"none",stroke:col,"stroke-width":2.4,"stroke-linejoin":"round","stroke-linecap":"round",class:"wire",opacity:.9,"stroke-dasharray":dash});
-  add(g,"path",{d,fill:"none",stroke:"transparent","stroke-width":13});
-  add(g,"circle",{cx:s.x,cy:s.y,r:5,fill:col,class:"end"});
-  add(g,"circle",{cx:e.x,cy:e.y,r:5,fill:col,class:"end"});
-  rows.push({sn,en,grp});
-});
+const KANAN=[
+  ["LCD_D0","GPIO4","data"],["LCD_D1","GPIO5","data"],["LCD_D2","GPIO6","data"],["LCD_D3","GPIO7","data"],
+  ["LCD_D4","GPIO15","data"],["LCD_D5","GPIO16","data"],["LCD_D6","GPIO17","data"],["LCD_D7","GPIO18","data"]
+];
 
-/* ===== penampang samping (sandwich) ===== */
-const ix=655,iy=430,iw=150;
-add(svg,"text",{x:ix,y:iy-10,"font-size":9.5,fill:"#aeb9cc","font-weight":700},"Penampang (tumpuk):");
-function layer(yy,h,fill,txt,tc){add(svg,"rect",{x:ix,y:yy,width:iw,height:h,rx:3,fill,stroke:"#0a0e14"});add(svg,"text",{x:ix+iw/2,y:yy+h/2+3.5,"font-size":8,fill:tc||"#111","text-anchor":"middle","font-weight":700},txt);}
-layer(iy,16,"#1b1f27","Kaca sentuh","#cfd6e2");
-layer(iy+17,20,"#b5202a","PCB TFT merah","#ffe9ea");
-layer(iy+38,16,"#c08a4a","Perfboard TFT");
-// pin header
-for(let k=0;k<10;k++)add(svg,"line",{x1:ix+14+k*14,y1:iy+54,x2:ix+14+k*14,y2:iy+70,stroke:"#d9c07a","stroke-width":3});
-add(svg,"text",{x:ix+iw+6,y:iy+65,"font-size":7.5,fill:"#8a94a6"},"pin");
-layer(iy+70,16,"#c08a4a","Perfboard ESP");
-layer(iy+91,22,"#12171f","ESP32-S3","#cfd6e2");
-add(svg,"text",{x:ix,y:iy+128,"font-size":8,fill:"#8a94a6"},"disolder di lubang yg ketemu");
+function ladder(list,x0,title){
+  const tx=x0, ex=x0+200;      // TFT pad x, ESP pad x
+  const top=70, pitch=48;
+  add(svg,"text",{x:(tx+ex)/2,y:40,"font-size":12,fill:"#c6ccd6","text-anchor":"middle","font-weight":700},title);
+  add(svg,"text",{x:tx,y:58,"font-size":10,fill:"#8a94a6","text-anchor":"middle"},"TFT");
+  add(svg,"text",{x:ex,y:58,"font-size":10,fill:"#8a94a6","text-anchor":"middle"},"ESP32-S3");
+  list.forEach((r,i)=>{
+    const [sn,en,grp]=r; const col=C[grp]; const y=top+i*pitch;
+    const g=add(svg,"g",{class:"net",style:"cursor:pointer","data-grp":grp});
+    const dash=(sn==="3V3")?"6 5":"";
+    add(g,"line",{x1:tx,y1:y,x2:ex,y2:y,stroke:col,"stroke-width":3,class:"wire",opacity:.9,"stroke-dasharray":dash});
+    add(g,"line",{x1:tx,y1:y,x2:ex,y2:y,stroke:"transparent","stroke-width":16});
+    // pill TFT
+    pill(g,tx,y,sn,col,"L");
+    // pill ESP
+    pill(g,ex,y,en,col,"R");
+    add(g,"circle",{cx:tx,cy:y,r:4,fill:col,class:"end"});
+    add(g,"circle",{cx:ex,cy:y,r:4,fill:col,class:"end"});
+  });
+}
+function pill(g,cx,y,label,col,side){
+  const w=Math.max(58,label.length*8.4+14), h=24;
+  const x=(side==="L")?cx-w-6:cx+6;
+  add(g,"rect",{x,y:y-h/2,width:w,height:h,rx:6,fill:"#0c1017",stroke:col,"stroke-width":1.5,class:"pill"});
+  add(g,"text",{x:x+w/2,y:y+4,"font-size":11.5,fill:"#eef2f8","text-anchor":"middle","font-weight":700},label);
+}
 
-/* ===== interaksi ===== */
+ladder(KIRI,150,"KIRI — Kontrol + Daya");
+ladder(KANAN,600,"KANAN — Data D0–D7");
+
+/* interaksi */
 const nets=[...svg.querySelectorAll(".net")];
 let active=null;
-function clear(){active=null;nets.forEach(o=>{o.style.opacity=1;o.style.animation="";o.querySelector(".wire").setAttribute("stroke-width",2.4);o.querySelectorAll(".end").forEach(c=>c.setAttribute("r",5));});}
-function focus(g){clear();active=g;nets.forEach(o=>{if(o!==g)o.style.opacity=.1;});g.style.animation="blink .85s steps(2) infinite";g.querySelector(".wire").setAttribute("stroke-width",5);g.querySelectorAll(".end").forEach(c=>c.setAttribute("r",8));}
-nets.forEach(g=>g.addEventListener("click",e=>{e.stopPropagation();active===g?clear():focus(g);}));
-svg.addEventListener("click",clear);
-document.querySelectorAll(".legend span").forEach(s=>s.addEventListener("click",()=>{const grp=s.getAttribute("data-g");clear();nets.forEach(o=>{if(o.getAttribute("data-grp")!==grp)o.style.opacity=.1;else o.querySelector(".wire").setAttribute("stroke-width",4);});}));
+function clr(){active=null;nets.forEach(o=>{o.style.opacity=1;o.style.animation="";o.querySelector(".wire").setAttribute("stroke-width",3);o.querySelectorAll(".end").forEach(c=>c.setAttribute("r",4));});}
+function foc(g){clr();active=g;nets.forEach(o=>{if(o!==g)o.style.opacity=.12;});g.style.animation="blink .85s steps(2) infinite";g.querySelector(".wire").setAttribute("stroke-width",6);g.querySelectorAll(".end").forEach(c=>c.setAttribute("r",7));}
+nets.forEach(g=>g.addEventListener("click",e=>{e.stopPropagation();active===g?clr():foc(g);}));
+svg.addEventListener("click",clr);
+document.querySelectorAll(".legend span").forEach(s=>s.addEventListener("click",()=>{const grp=s.getAttribute("data-g");clr();nets.forEach(o=>{if(o.getAttribute("data-grp")!==grp)o.style.opacity=.12;else o.querySelector(".wire").setAttribute("stroke-width",5);});}));
 const st=document.createElement("style");st.textContent="@keyframes blink{50%{opacity:.3}}";document.head.appendChild(st);
 
-/* ===== tabel ===== */
+/* tabel */
 const GN={data:"Data",ctrl:"Kontrol",pwr:"Daya"};
 const tb=document.getElementById("tbl");
-rows.forEach(r=>{const tr=document.createElement("tr");
-  const esp=/^[0-9]+$/.test(r.en)?("GPIO"+r.en):r.en;
-  tr.innerHTML=`<td><span class="tag" style="background:${C[r.grp]}"></span>${GN[r.grp]}</td><td>${r.sn}</td><td><code>${esp}</code></td>`;
+[...KANAN,...KIRI].forEach(r=>{const tr=document.createElement("tr");
+  tr.innerHTML=`<td><span class="tag" style="background:${C[r[2]]}"></span>${GN[r[2]]}</td><td>${r[0]}</td><td><code>${r[1]}</code></td>`;
   tb.appendChild(tr);});
 </script>
 </body>
