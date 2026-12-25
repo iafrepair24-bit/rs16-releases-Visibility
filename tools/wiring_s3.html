@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wiring Layar RS16 — LCD Shield 2.4" ↔ ESP32-S3</title>
+<title>Wiring Layar RS16 — LCD atas / ESP32-S3 bawah (tampak belakang)</title>
 <style>
   :root{
     --bg:#0f1420;--surface:#161d2b;--edge:#263146;--muted:#8a94a6;--ink:#e8edf5;
@@ -12,12 +12,11 @@
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ff);padding:14px;line-height:1.5}
-  h1{font-size:1.08rem;margin:.2rem 0}
+  h1{font-size:1.05rem;margin:.2rem 0}
   p.sub{color:var(--muted);font-size:.84rem;margin:.2rem 0 .7rem}
   .svgwrap{overflow-x:auto;border:1px solid var(--edge);border-radius:14px;background:var(--surface);padding:6px}
   svg{display:block;margin:0 auto;touch-action:manipulation}
   .legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.6rem 0}
-  .legend b{font-weight:600}
   .legend span{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);cursor:pointer}
   .dot{width:12px;height:12px;border-radius:50%}
   table{width:100%;border-collapse:collapse;font-size:.84rem;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:hidden;margin-top:.5rem}
@@ -30,8 +29,8 @@
 </style>
 </head>
 <body>
-  <h1>Wiring Layar RS16 — LCD Shield 2.4" ↔ ESP32-S3</h1>
-  <p class="sub">Posisi board &amp; pin sesuai foto. <b>Ketuk jalur / pin → kedua ujung menyala &amp; berkedip.</b> Ketuk latar untuk reset. Warna: <span style="color:var(--data)">biru</span>=data, <span style="color:var(--ctrl)">hijau</span>=kontrol, <span style="color:var(--pwr)">merah</span>=daya.</p>
+  <h1>Wiring Layar RS16 — LCD (atas) ↕ ESP32-S3 (bawah)</h1>
+  <p class="sub">Kedua board <b>TAMPAK BELAKANG</b> (sisi solder/mirror), ESP di bawah LCD. <b>Ketuk jalur / pin → kedua ujung menyala &amp; berkedip.</b> Ketuk latar untuk reset.</p>
 
   <div class="legend">
     <span data-g="data"><span class="dot" style="background:var(--data)"></span><b>Data D0–D7</b> (8)</span>
@@ -40,13 +39,13 @@
   </div>
 
   <div class="svgwrap">
-    <svg id="svg" width="1000" height="690" viewBox="0 0 1000 690" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
+    <svg id="svg" width="780" height="1270" viewBox="0 0 780 1270" font-family="ui-monospace,Menlo,Consolas,monospace"></svg>
   </div>
 
   <h2 style="font-size:.92rem;margin:1rem 0 .4rem">Tabel 16 sambungan</h2>
   <table><thead><tr><th>Grup</th><th>LCD Shield</th><th>ESP32-S3</th></tr></thead><tbody id="tbl"></tbody></table>
 
-  <div class="warn">⚠ Data D0–D7 ada di header <b>KANAN</b> shield; kontrol (CS/RS/WR/RD/RST) &amp; daya (GND/5V/3V3) di header <b>KIRI</b> shield. Pasang kapasitor <b>220–470µF</b> di 5V–GND dekat shield biar layar tidak putih. <b>3V3</b> opsional (garis putus) — cukup 5V+GND untuk daya.</div>
+  <div class="warn">⚠ TAMPAK BELAKANG: posisi pin dicermin kiri↔kanan dari tampak depan. Patokan solder = <b>nama/nomor tercetak</b>, bukan posisi. Data D0–D7 turun di sisi kanan; kontrol &amp; daya memutar lewat kiri–bawah. <b>3V3</b> opsional (garis putus). Pasang kapasitor <b>220–470µF</b> di 5V–GND.</div>
 
 <script>
 const SVG="http://www.w3.org/2000/svg";
@@ -54,101 +53,94 @@ const svg=document.getElementById("svg");
 const C={data:"#3b82f6",ctrl:"#22c55e",pwr:"#ef4444"};
 function add(p,t,a,txt){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e;}
 
-/* ---------- LCD SHIELD (kiri) ---------- */
-const SBx=120,SBy=55,SBw=210,SBh=450;
+/* ===== LCD SHIELD (atas, tampak belakang = seperti foto) ===== */
+const SBx=250,SBy=40,SBw=280,SBh=430;
 add(svg,"rect",{x:SBx,y:SBy,width:SBw,height:SBh,rx:10,fill:"#b5202a",stroke:"#7c1620","stroke-width":2});
-add(svg,"rect",{x:SBx+40,y:SBy+SBh-96,width:SBw-80,height:70,rx:5,fill:"#c9ccd1",stroke:"#8f949c"});
-add(svg,"text",{x:SBx+SBw/2,y:SBy+SBh-56,"font-size":8,fill:"#333","text-anchor":"middle"},"SD CARD");
-add(svg,"text",{x:SBx+8,y:SBy+SBh-8,"font-size":9,fill:"#ffd7da","font-weight":700},"2.4\" TFT LCD SHIELD");
+add(svg,"rect",{x:SBx+70,y:SBy+SBh-92,width:SBw-140,height:64,rx:5,fill:"#c9ccd1",stroke:"#8f949c"});
+add(svg,"text",{x:SBx+SBw/2,y:SBy+SBh-55,"font-size":8,fill:"#333","text-anchor":"middle"},"SD CARD");
+add(svg,"text",{x:SBx+8,y:SBy+SBh-8,"font-size":9,fill:"#ffd7da","font-weight":700},"2.4\" TFT LCD SHIELD (belakang)");
 
 const Lhdr=["LCD_RST","LCD_CS","LCD_RS","LCD_WR","LCD_RD","","GND","5V","3V3"];
 const Rhdr=["LCD_D2","LCD_D3","LCD_D4","LCD_D5","LCD_D6","LCD_D7","LCD_D0","LCD_D1","SD_SS","SD_DI","SD_DO","SD_SCK"];
-const LT=95,LP=30,RT=95,RP=29;
 const spos={};
-const Lx=SBx+6,Rx=SBx+SBw-6;
-Lhdr.forEach((n,i)=>{const y=LT+i*LP; if(!n)return;
-  spos[n]={x:Lx,y,side:"L"};
-  add(svg,"circle",{cx:Lx,cy:y,r:4.5,fill:"#e4c74d",stroke:"#111"});
-  add(svg,"text",{x:Lx+12,y:y+4,"font-size":10,fill:"#ffe9ea","text-anchor":"start","font-weight":700},n);
-});
-Rhdr.forEach((n,i)=>{const y=RT+i*RP;
-  spos[n]={x:Rx,y,side:"R"};
-  add(svg,"circle",{cx:Rx,cy:y,r:4.5,fill:"#e4c74d",stroke:"#111"});
-  add(svg,"text",{x:Rx-12,y:y+4,"font-size":10,fill:"#ffe9ea","text-anchor":"end","font-weight":700},n);
-});
+const SLx=SBx+6,SRx=SBx+SBw-6;
+Lhdr.forEach((n,i)=>{const y=SBy+50+i*33; if(!n)return; spos[n]={x:SLx,y,side:"L"};
+  add(svg,"circle",{cx:SLx,cy:y,r:4.5,fill:"#e4c74d",stroke:"#111"});
+  add(svg,"text",{x:SLx+12,y:y+4,"font-size":10,fill:"#ffe9ea","text-anchor":"start","font-weight":700},n);});
+Rhdr.forEach((n,i)=>{const y=SBy+45+i*30; spos[n]={x:SRx,y,side:"R"};
+  add(svg,"circle",{cx:SRx,cy:y,r:4.5,fill:"#e4c74d",stroke:"#111"});
+  add(svg,"text",{x:SRx-12,y:y+4,"font-size":10,fill:"#ffe9ea","text-anchor":"end","font-weight":700},n);});
 
-/* ---------- ESP32-S3 (kanan) ---------- */
-const EBx=680,EBy=55,EBw=170,EBh=575;
+/* ===== ESP32-S3 (bawah, tampak belakang = mirror kiri↔kanan) ===== */
+const EBx=250,EBy=610,EBw=280,EBh=515;
 add(svg,"rect",{x:EBx,y:EBy,width:EBw,height:EBh,rx:10,fill:"#12171f",stroke:"#39465c","stroke-width":2});
-add(svg,"rect",{x:EBx+22,y:EBy+8,width:EBw-44,height:62,rx:4,fill:"#aeb4bf",stroke:"#7f8794"});
-add(svg,"text",{x:EBx+EBw/2,y:EBy+36,"font-size":9,fill:"#1a1f27","text-anchor":"middle","font-weight":700},"ESP32-S3");
-add(svg,"text",{x:EBx+EBw/2,y:EBy+49,"font-size":7,fill:"#333","text-anchor":"middle"},"WROOM-1 N16R8");
+add(svg,"rect",{x:EBx+SBw/2-100,y:EBy+8,width:120,height:52,rx:4,fill:"#aeb4bf",stroke:"#7f8794"});
+add(svg,"text",{x:EBx+EBw/2,y:EBy+32,"font-size":9,fill:"#1a1f27","text-anchor":"middle","font-weight":700},"ESP32-S3 (belakang)");
+add(svg,"text",{x:EBx+EBw/2,y:EBy+45,"font-size":7,fill:"#333","text-anchor":"middle"},"WROOM-1 N16R8");
 add(svg,"rect",{x:EBx+EBw/2-40,y:EBy+EBh-12,width:36,height:14,rx:3,fill:"#2b3b52"});
 add(svg,"rect",{x:EBx+EBw/2+6,y:EBy+EBh-12,width:36,height:14,rx:3,fill:"#2b3b52"});
-add(svg,"text",{x:EBx+EBw/2,y:EBy+EBh+12,"font-size":9,fill:"#8a94a6","text-anchor":"middle"},"USB-C");
+add(svg,"text",{x:EBx+EBw/2,y:EBy+EBh+12,"font-size":9,fill:"#8a94a6","text-anchor":"middle"},"USB-C (bawah)");
 
-const Lcol=["3V3","3V3b","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5V","GND"];
-const Rcol=["GNDa","43","44","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","GNDb","GNDc"];
-const ET=85,EP=25;
+/* back view: kolom kiri = pin fisik-kanan, kolom kanan = pin fisik-kiri (tempat pin terpakai) */
+const Ecol_kiri=["GNDa","43","44","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","GNDb","GNDc"];
+const Ecol_kanan=["3V3","3V3b","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5V","GND"];
+const used=["4","5","6","7","15","16","17","18","9","10","11","12","13","5V","GND","3V3"];
 const epos={};
 const ELx=EBx+6,ERx=EBx+EBw-6;
-Lcol.forEach((n,i)=>{const y=ET+i*EP; epos[n]={x:ELx,y};
-  const used=["4","5","6","7","15","16","17","18","9","10","11","12","13","5V","GND","3V3"].includes(n);
-  add(svg,"circle",{cx:ELx,cy:y,r:4.5,fill:used?"#cfd6e2":"#3a4760",stroke:"#111"});
+Ecol_kiri.forEach((n,i)=>{const y=EBy+25+i*22; epos[n]={x:ELx,y};
+  add(svg,"circle",{cx:ELx,cy:y,r:4,fill:"#3a4760",stroke:"#111"});
+  add(svg,"text",{x:ELx+10,y:y+4,"font-size":9,fill:"#6b7687","text-anchor":"start"},/^[0-9]+$/.test(n)?n:"GND");});
+Ecol_kanan.forEach((n,i)=>{const y=EBy+25+i*22; epos[n]={x:ERx,y};
+  const u=used.includes(n);
+  add(svg,"circle",{cx:ERx,cy:y,r:4.5,fill:u?"#cfd6e2":"#3a4760",stroke:"#111"});
   const lbl=/^[0-9]+$/.test(n)?n:(n==="3V3b"?"3V3":n);
-  add(svg,"text",{x:ELx+11,y:y+4,"font-size":9.5,fill:used?"#eef2f8":"#6b7687","text-anchor":"start","font-weight":used?700:400},lbl);
-});
-Rcol.forEach((n,i)=>{const y=ET+i*EP; epos[n]={x:ERx,y};
-  add(svg,"circle",{cx:ERx,cy:y,r:4.5,fill:"#3a4760",stroke:"#111"});
-  const lbl=/^[0-9]+$/.test(n)?n:"GND";
-  add(svg,"text",{x:ERx-11,y:y+4,"font-size":9.5,fill:"#6b7687","text-anchor":"end"},lbl);
-});
+  add(svg,"text",{x:ERx-10,y:y+4,"font-size":9.5,fill:u?"#eef2f8":"#6b7687","text-anchor":"end","font-weight":u?700:400},lbl);});
 
-/* ---------- NET (jalur) ---------- */
+/* ===== NET ===== */
 const NETS=[
   ["LCD_D0","4","data"],["LCD_D1","5","data"],["LCD_D2","6","data"],["LCD_D3","7","data"],
   ["LCD_D4","15","data"],["LCD_D5","16","data"],["LCD_D6","17","data"],["LCD_D7","18","data"],
   ["LCD_CS","11","ctrl"],["LCD_RS","10","ctrl"],["LCD_WR","9","ctrl"],["LCD_RD","13","ctrl"],["LCD_RST","12","ctrl"],
   ["5V","5V","pwr"],["GND","GND","pwr"],["3V3","3V3","pwr"]
 ];
-const Lorder=["LCD_WR","LCD_RS","LCD_CS","LCD_RST","LCD_RD","5V","GND","3V3"];
+const Lorder=["LCD_WR","LCD_RS","LCD_CS","LCD_RST","LCD_RD","GND","5V","3V3"];
 const laneOf={};Lorder.forEach((n,i)=>laneOf[n]=i);
 
 const rows=[];
-NETS.forEach(net=>{
+NETS.forEach((net,idx)=>{
   const [sn,en,grp]=net; const col=C[grp];
   const s=spos[sn],e=epos[en];
   const g=add(svg,"g",{class:"net",style:"cursor:pointer","data-grp":grp});
   let d;
-  if(s.side==="R"){
-    d=`M ${s.x} ${s.y} C ${(s.x+e.x)/2} ${s.y}, ${(s.x+e.x)/2} ${e.y}, ${e.x} ${e.y}`;
-  }else{
+  if(s.side==="R"){ // data: koridor kanan, turun ke ESP kolom-kanan
+    const cx=560+idx*9;
+    d=`M ${s.x} ${s.y} C ${cx} ${s.y}, ${cx} ${e.y}, ${e.x} ${e.y}`;
+  }else{ // kontrol/daya: keluar kiri → turun margin kiri → bawah → naik koridor kanan-jauh → ke pad ESP kanan
     const L=laneOf[sn];
-    const xd=104-L*9;
-    const yb=525+L*13;
-    d=`M ${s.x} ${s.y} L ${xd} ${s.y} L ${xd} ${yb} L 360 ${yb} C 520 ${yb}, 560 ${e.y}, ${e.x} ${e.y}`;
+    const lx=228-L*7;
+    const by=1150+L*11;
+    const rx=662+L*9;
+    d=`M ${s.x} ${s.y} L ${lx} ${s.y} L ${lx} ${by} L ${rx} ${by} L ${rx} ${e.y} L ${e.x} ${e.y}`;
   }
   const dash=(sn==="3V3")?"6 5":"";
-  add(g,"path",{d,fill:"none",stroke:col,"stroke-width":2.6,"stroke-linejoin":"round","stroke-linecap":"round",class:"wire",opacity:.92,"stroke-dasharray":dash});
+  add(g,"path",{d,fill:"none",stroke:col,"stroke-width":2.4,"stroke-linejoin":"round","stroke-linecap":"round",class:"wire",opacity:.9,"stroke-dasharray":dash});
   add(g,"path",{d,fill:"none",stroke:"transparent","stroke-width":14});
   add(g,"circle",{cx:s.x,cy:s.y,r:5,fill:col,class:"end"});
   add(g,"circle",{cx:e.x,cy:e.y,r:5,fill:col,class:"end"});
   rows.push({sn,en,grp});
 });
 
-/* ---------- interaksi ---------- */
+/* ===== interaksi ===== */
 const nets=[...svg.querySelectorAll(".net")];
 let active=null;
-function clear(){active=null;nets.forEach(o=>{o.style.opacity=1;o.style.animation="";o.querySelector(".wire").setAttribute("stroke-width",2.6);o.querySelectorAll(".end").forEach(c=>c.setAttribute("r",5));});}
-function focus(g){clear();active=g;nets.forEach(o=>{if(o!==g)o.style.opacity=.12;});g.style.animation="blink .85s steps(2) infinite";g.querySelector(".wire").setAttribute("stroke-width",5);g.querySelectorAll(".end").forEach(c=>c.setAttribute("r",8));}
+function clear(){active=null;nets.forEach(o=>{o.style.opacity=1;o.style.animation="";o.querySelector(".wire").setAttribute("stroke-width",2.4);o.querySelectorAll(".end").forEach(c=>c.setAttribute("r",5));});}
+function focus(g){clear();active=g;nets.forEach(o=>{if(o!==g)o.style.opacity=.1;});g.style.animation="blink .85s steps(2) infinite";g.querySelector(".wire").setAttribute("stroke-width",5);g.querySelectorAll(".end").forEach(c=>c.setAttribute("r",8));}
 nets.forEach(g=>g.addEventListener("click",e=>{e.stopPropagation();active===g?clear():focus(g);}));
 svg.addEventListener("click",clear);
-document.querySelectorAll(".legend span").forEach(s=>s.addEventListener("click",()=>{
-  const grp=s.getAttribute("data-g");clear();nets.forEach(o=>{if(o.getAttribute("data-grp")!==grp)o.style.opacity=.12;else o.querySelector(".wire").setAttribute("stroke-width",4);});
-}));
+document.querySelectorAll(".legend span").forEach(s=>s.addEventListener("click",()=>{const grp=s.getAttribute("data-g");clear();nets.forEach(o=>{if(o.getAttribute("data-grp")!==grp)o.style.opacity=.1;else o.querySelector(".wire").setAttribute("stroke-width",4);});}));
 const st=document.createElement("style");st.textContent="@keyframes blink{50%{opacity:.3}}";document.head.appendChild(st);
 
-/* ---------- tabel ---------- */
+/* ===== tabel ===== */
 const GN={data:"Data",ctrl:"Kontrol",pwr:"Daya"};
 const tb=document.getElementById("tbl");
 rows.forEach(r=>{const tr=document.createElement("tr");
