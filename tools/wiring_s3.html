@@ -34,10 +34,8 @@
 
   <div class="legend">
     <span data-g="data"><span class="dot" style="background:var(--data)"></span><b>Data</b></span>
-    <span data-g="sd"><span class="dot" style="background:var(--sd)"></span><b>SD card</b></span>
     <span data-g="ctrl"><span class="dot" style="background:var(--ctrl)"></span><b>Kontrol</b></span>
     <span data-g="pwr"><span class="dot" style="background:var(--pwr)"></span><b>Daya</b></span>
-    <span data-g="fcs"><span class="dot" style="background:var(--fcs)"></span><b>F_CS</b></span>
   </div>
 
   <div class="svgwrap">
@@ -47,7 +45,7 @@
   <h2 style="font-size:.92rem;margin:1rem 0 .4rem">Tabel sambungan (mapping firmware baru)</h2>
   <table><thead><tr><th>Grup</th><th>TFT</th><th>ESP32-S3</th></tr></thead><tbody id="tbl"></tbody></table>
 
-  <div class="warn">⚠ <b>GPIO0</b> (=D6) itu pin BOOT — kalau ESP susah nyala/nyangkut saat start, itu penyebabnya (kabari saya untuk pindah D6). <b>PSRAM wajib Disabled</b> (GPIO35/37 dipakai data) — default sudah. SD (SCK/DO/DI/SS) &amp; F_CS terpasang tapi belum dipakai firmware. Kapasitor <b>220–470µF</b> di 5V–GND.</div>
+  <div class="warn">✅ Versi ASLI (pin 4–18, sebelum perfboard — sudah terbukti nampilkan layar). Semua pin AMAN (tidak ada PSRAM/boot). SD &amp; F_CS tidak dipakai. Kapasitor <b>220–470µF</b> di 5V–GND dekat TFT.</div>
 
 <script>
 const SVG="http://www.w3.org/2000/svg";
@@ -56,15 +54,13 @@ const C={data:"#3b82f6",sd:"#a855f7",ctrl:"#22c55e",pwr:"#ef4444",fcs:"#f59e0b"}
 function add(p,t,a,txt){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e;}
 
 const KIRI=[
-  ["SD_SCK","GPIO42","sd"],["SD_DO","GPIO41","sd"],["SD_DI","GPIO40","sd"],["SD_SS","GPIO39","sd"],
-  ["LCD_D1","GPIO38","data"],["LCD_D0","GPIO16","data"],
-  ["LCD_D7","GPIO18","data"],["LCD_D6","GPIO17","data"],["LCD_D5","GPIO15","data"],
-  ["LCD_D4","GPIO48","data"],["LCD_D3","GPIO47","data"],["LCD_D2","GPIO21","data"]
+  ["LCD_D0","GPIO4","data"],["LCD_D1","GPIO5","data"],["LCD_D2","GPIO6","data"],["LCD_D3","GPIO7","data"],
+  ["LCD_D4","GPIO15","data"],["LCD_D5","GPIO16","data"],["LCD_D6","GPIO17","data"],["LCD_D7","GPIO18","data"]
 ];
 const KANAN=[
   ["5V","VIN","pwr"],["GND","GND","pwr"],
-  ["LCD_RD","GPIO9","ctrl"],["LCD_WR","GPIO10","ctrl"],["LCD_RS","GPIO11","ctrl"],
-  ["LCD_CS","GPIO12","ctrl"],["LCD_RST","GPIO13","ctrl"],["F_CS","GPIO14","fcs"]
+  ["LCD_RD","GPIO13","ctrl"],["LCD_WR","GPIO9","ctrl"],["LCD_RS","GPIO10","ctrl"],
+  ["LCD_CS","GPIO11","ctrl"],["LCD_RST","GPIO12","ctrl"]
 ];
 
 function ladder(list,x0,title){
@@ -88,8 +84,8 @@ function pill(g,cx,y,label,col,side){
   add(g,"rect",{x,y:y-h/2,width:w,height:h,rx:6,fill:"#0c1017",stroke:col,"stroke-width":1.5});
   add(g,"text",{x:x+w/2,y:y+4,"font-size":11,fill:"#eef2f8","text-anchor":"middle","font-weight":700},label);
 }
-ladder(KIRI,150,"KIRI (J1/J2) — SD + Data");
-ladder(KANAN,600,"KANAN (J4/J3) — Daya + Kontrol");
+ladder(KIRI,150,"DATA (D0–D7)");
+ladder(KANAN,600,"DAYA + KONTROL");
 
 /* interaksi */
 const nets=[...svg.querySelectorAll(".net")];
