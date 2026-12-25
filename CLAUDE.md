@@ -274,3 +274,6 @@ Setelah setiap perubahan, pastikan isi fungsi-fungsi di atas identik dengan comm
   angka speed di peta), grafik WAKTU / JARAK, tab Ringkas / Sector / Split (10/20/50/100 m) / Kondisi (start speed, finish jarak/speed,
   3 titik antara; disimpan di run `cond`, "Kembali ke hasil alat"). Hitungan di HP dari jalur run (alat kirim 60 titik), jarak dikoreksi
   supaya tepat di titik waktu resmi alat (`dragProf()`); waktu resmi alat tidak berubah. Firmware V36.9.105 = V36.9.104 + aplikasi tertanam.
+  Aplikasi 1.3.19 + V36.9.106 (pilihan pemilik "A", perintah "jangan pernah ubah cara baca grafik dan cara pengukuran"): kotak Jarak
+  grafik, peta & video overlay kembali persis 1.3.17 (jarak jalur run tanpa koreksi; dites identik); `dragProf()` hanya untuk tab
+  Sector / Split / Kondisi & grafik JARAK.
