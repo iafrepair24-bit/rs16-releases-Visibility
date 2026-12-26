@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rakit ESP32 RS16</title>
+<meta name="claude:search" content="Ilustrasi wiring realistis untuk rakit RS16: modul ESP32-WROOM-32 (digambar dengan shield logam dan antena), buck converter biru 12V ke 5V, dan resistor 10k, dengan tiap pin GPIO diberi tujuan ke kaki Mega 2560. Termasuk urutan solder bernomor dan tabel sambungan. Dibuat agar perakitan lebih cepat.">
+<style>
+  :root{
+    --bg:#eef1f5; --surface:#ffffff; --ink:#192231; --muted:#5a6678;
+    --edge:#c3cdda; --board:#e7ecf3; --accent:#b4642f;
+    --step:#2563eb; --endstop:#4d8c16; --heat:#dc2626; --fan:#ea7317;
+    --temp:#9333ea; --lcd:#0e7490; --pwr:#ca8a04;
+    --warn-bg:#fdecec; --warn-edge:#e9a3a3; --warn-ink:#7f1d1d;
+    --ff-head:"Space Grotesk",system-ui,sans-serif;
+    --ff-body:"Inter",system-ui,sans-serif;
+    --ff-mono:"JetBrains Mono",ui-monospace,"Courier New",monospace;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#0d1220; --surface:#141c2c; --ink:#e7edf5; --muted:#93a0b4;
+    --edge:#2b3850; --board:#131b2a; --accent:#e0954f;
+    --step:#60a5fa; --endstop:#9bd44f; --heat:#f87171; --fan:#fb923c;
+    --temp:#c084fc; --lcd:#22d3ee; --pwr:#facc15;
+    --warn-bg:#2a1414; --warn-edge:#6d2b2b; --warn-ink:#fca5a5; color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#0d1220; --surface:#141c2c; --ink:#e7edf5; --muted:#93a0b4;
+    --edge:#2b3850; --board:#131b2a; --accent:#e0954f;
+    --step:#60a5fa; --endstop:#9bd44f; --heat:#f87171; --fan:#fb923c;
+    --temp:#c084fc; --lcd:#22d3ee; --pwr:#facc15;
+    --warn-bg:#2a1414; --warn-edge:#6d2b2b; --warn-ink:#fca5a5; color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--ff-body);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+    padding-block:28px 56px}
+  header h1{font-family:var(--ff-head);font-weight:600;font-size:clamp(1.5rem,5vw,2.1rem);letter-spacing:-.02em;margin:0;text-wrap:balance}
+  .sub{color:var(--muted);margin:.35rem 0 0;font-size:.98rem}
+  .eyebrow{font-family:var(--ff-mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0 0 .5rem}
+  section{margin-top:2.3rem}
+  h2{font-family:var(--ff-head);font-weight:600;font-size:1.2rem;margin:0 0 .9rem;letter-spacing:-.01em}
+  .legend{display:flex;flex-wrap:wrap;gap:.5rem .9rem;margin:0 0 1rem;font-size:.82rem}
+  .legend span{display:inline-flex;align-items:center;gap:.4rem;color:var(--muted)}
+  .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(128,128,128,.4)}
+  figure{margin:0}
+  figcaption{font-size:.82rem;color:var(--muted);margin-top:.5rem}
+  .svgwrap{overflow-x:auto;border:1px solid var(--edge);border-radius:14px;background:var(--surface);padding:8px}
+  svg{display:block}
+  @keyframes wblink{0%,100%{opacity:1}50%{opacity:.2}}
+  #megaboard .w,#megatop .w{cursor:pointer}
+  #megaboard.sel .w,#megatop.sel .w{opacity:.12;transition:opacity .12s}
+  #megaboard.sel .w.on,#megatop.sel .w.on{opacity:1}
+  #megaboard .w.on,#megatop .w.on{animation:wblink .65s ease-in-out infinite}
+  #megatop.sel .w.on{stroke-width:3.2}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;background:var(--surface);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--edge);vertical-align:top}
+  th{font-family:var(--ff-head);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--board)}
+  tbody tr:last-child td{border-bottom:none}
+  td.mono,.mono{font-family:var(--ff-mono);font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.45rem;vertical-align:middle}
+  .tblwrap{overflow-x:auto}
+  .poslist{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+  .posgrp{background:var(--surface);border:1px solid var(--edge);border-radius:12px;padding:.7rem .9rem}
+  .posgrp h3{font-family:var(--ff-head);font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin:.1rem 0 .5rem}
+  .posgrp ul{list-style:none;margin:0;padding:0}
+  .posgrp li{padding:.17rem 0;border-bottom:1px solid var(--edge);font-size:.85rem}
+  .posgrp li:last-child{border-bottom:none}
+  .posgrp .note{color:var(--muted);font-size:.75rem;font-family:var(--ff-head)}
+  .solder-head{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-bottom:.4rem}
+  .prog{flex:1;min-width:150px;height:9px;background:var(--board);border-radius:99px;overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+  .prog-txt{font-family:var(--ff-mono);font-size:.82rem;color:var(--muted)}
+  .btn{font-family:var(--ff-mono);font-size:.78rem;padding:.4rem .7rem;border:1px solid var(--edge);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}
+  .stage{margin-top:1.1rem}
+  .stage h3{font-family:var(--ff-head);font-size:.92rem;margin:0 0 .5rem;display:flex;align-items:center;gap:.5rem}
+  .stage h3 .sw{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+  .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4rem}
+  .step{display:flex;align-items:center;gap:.55rem;background:var(--surface);border:1px solid var(--edge);border-radius:9px;padding:.5rem .7rem;cursor:pointer}
+  .step input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+  .step .no{font-family:var(--ff-mono);font-size:.78rem;color:var(--muted);min-width:1.4rem}
+  .step .pins{font-family:var(--ff-mono);font-size:.86rem;font-weight:700;min-width:0}
+  .step .fn{font-size:.8rem;color:var(--muted);margin-left:auto;text-align:right;padding-left:.5rem}
+  .step.done{opacity:.5}
+  .step.done .pins{text-decoration:line-through}
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-edge);border-radius:12px;padding:1rem 1.1rem;color:var(--warn-ink)}
+  .warn h2{color:var(--warn-ink);margin-top:0}
+  .warn ul{margin:.4rem 0 0;padding-left:1.1rem}
+  .warn li{margin:.4rem 0;font-size:.9rem}
+  .warn code{font-family:var(--ff-mono);background:rgba(127,29,29,.12);padding:.05rem .3rem;border-radius:4px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">RS16 · modul ESP32-WROOM-32 → kaki Mega</p>
+    <h1>Rakit ESP32 RS16</h1>
+    <p class="sub">Komponen digambar mirip aslinya. Tiap pin → kaki Mega (nama pin tercetak), plus buck & resistor 10k.</p>
+  </header>
+
+  <section>
+    <div class="legend" id="legend"></div>
+    <figure>
+      <div class="svgwrap"><svg id="pinmap" role="img" aria-label="Ilustrasi realistis modul ESP32-WROOM dengan buck dan resistor, tiap pin ke kaki Mega"></svg></div>
+      <figcaption>Modul WROOM (shield + antena), buck 12V→5V, dan 2 resistor 10k. Warna kabel = fungsi (lihat legenda).</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Mega + ESP32 di badannya — cocokkan NAMA jalur (tampak atas)</h2>
+    <figure>
+      <div class="svgwrap"><svg id="megaboard" role="img" aria-label="Papan Mega 2560 tampak atas dengan ESP32 di tengah; tiap pin diberi pill nama jalur IOxx-Dxx yang sama di kedua ujung"></svg></div>
+      <figcaption><b>Ketuk/klik satu pill → pasangannya di papan satunya + pin-nya berkedip, yang lain meredup</b> (ketuk lagi / area kosong untuk lepas). <b>Cocokkan nama pill yang SAMA di kedua papan</b> — mis. <code>IO26-A0</code> di ESP disolder ke <code>IO26-A0</code> di Mega. Tidak perlu menelusuri garis. <b>Tampak atas</b> — USB di kanan, seperti saat papan menghadap kamu. Warna pill = fungsi (lihat legenda). Pin ENABLE <code>IO17</code> → 4 kaki (D38, D24, A2, A8). Pin abu-abu (SD/CLK/CMD) = flash, biarkan kosong. Geser gambar ke samping untuk lihat blok 2×18.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Tampak ATAS — garis jalur terhubung (bisa diketuk)</h2>
+    <figure>
+      <div class="svgwrap"><svg id="megatop" role="img" aria-label="Papan Mega 2560 tampak atas dengan ESP32 di tengah; garis berwarna menghubungkan tiap pin ESP ke kaki Mega, bisa diketuk untuk berkedip"></svg></div>
+      <figcaption><b>Garis berwarna = jalur kabel</b> dari pin ESP ke kaki Mega (warna = fungsi). <b>Ketuk/klik satu garis atau pin → jalur itu + kedua ujungnya berkedip</b>, yang lain meredup (ketuk lagi / area kosong untuk lepas). <b>Tampak atas</b> (USB di kanan) — ESP tidak diputar. Pin abu-abu (SD/CLK/CMD) = flash, tidak ada garis = biarkan kosong. Geser gambar ke samping untuk lihat blok 2×18.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Tampak BELAKANG (sisi solder) — garis jalur terhubung (bisa diketuk)</h2>
+    <figure>
+      <div class="svgwrap"><svg id="megabot" role="img" aria-label="Papan Mega 2560 tampak belakang (sisi solder, dicermin) dengan ESP32; garis berwarna menghubungkan tiap pin ESP ke kaki Mega, bisa diketuk untuk berkedip"></svg></div>
+      <figcaption><b>Sisi solder (papan dibalik)</b> — USB di <b>kiri</b>, posisi pin <b>dicermin</b> kiri↔kanan. <b>Ketuk satu garis/pin → jalur itu + kedua ujungnya berkedip.</b> ⚠ Saat menyolder dari sini, patokan tetap <b>NOMOR pin tercetak</b> (A0, D10, …), bukan posisi kiri/kanan. Nama jalur <code>IOxx-Dxx</code> tetap sama di kedua papan.</figcaption>
+    </figure>
+  </section>
+
+
+  <section>
+    <h2>Urutan solder (ikuti nomor)</h2>
+    <div class="solder-head">
+      <div class="prog"><i id="progBar"></i></div>
+      <span class="prog-txt" id="progTxt">0 / 0</span>
+      <button class="btn" id="resetBtn">Reset centang</button>
+    </div>
+    <p class="sub" style="margin-top:0"><b>ESP di ATAS Mega</b> (seperti papanmu) → gambar <b>tampak atas = posisi papanmu</b>, solder ikut gambar langsung, <b>tidak perlu dibalik/cermin</b>. Karena ESP di atas, <b>RAMPS disambung pakai kabel</b> ke titik pin Mega (bukan ditumpuk). GND dulu, daya terakhir. Centang tersimpan otomatis di HP-mu.</p>
+    <div id="stages"></div>
+  </section>
+
+  <section>
+    <h2>Urutan pasang per posisi pin (keliling breakout)</h2>
+    <p class="sub" style="margin-top:0">Format <code>pin ESP &gt; target Mega</code>. Pasang per sisi, berurutan mengikuti posisi pin. Pin <b>(kosong)</b> jangan disolder.</p>
+    <div class="poslist">
+      <div class="posgrp">
+        <h3>DEPAN — baris bawah ESP (mulai sini)</h3>
+        <ul class="mono">
+          <li><code>GND &gt; GND</code></li>
+          <li><code>3V3 &gt; 5V</code> <span class="note">3V3 keluar DevKit → rel RAMPS (logika)</span></li>
+          <li><code>EN &gt;</code> <span class="note">kosong</span></li>
+          <li><code>VP &gt; A13</code> <span class="note">thermistor nozzle</span></li>
+          <li><code>VN &gt; A14</code> <span class="note">thermistor bed</span></li>
+          <li><code>IO34 &gt;</code> <span class="note">kosong (dulu encoder LCD)</span></li>
+          <li><code>IO35 &gt;</code> <span class="note">kosong (dulu encoder LCD)</span></li>
+          <li><code>IO32 &gt; D3</code> <span class="note">X-min</span></li>
+          <li><code>IO33 &gt; D14</code> <span class="note">Y-min</span></li>
+          <li><code>IO25 &gt; D18</code> <span class="note">Z-min</span></li>
+          <li><code>IO26 &gt;</code> <span class="note">kosong (jalur putus → pindah ke IO18)</span></li>
+          <li><code>IO27 &gt;</code> <span class="note">kosong (jalur putus → pindah ke IO19)</span></li>
+          <li><span class="note">ESP32 DevKit — daya: buck 5V → pin VIN/5V (regulator DevKit beri 3,3V)</span></li>
+        </ul>
+      </div>
+      <div class="posgrp">
+        <h3>KANAN — sisi kanan ESP</h3>
+        <ul class="mono">
+          <li><code>IO2 &gt; D46</code> <span class="note">Z step</span></li>
+          <li><code>IO15 &gt; D48</code> <span class="note">Z dir</span></li>
+          <li><code>SD0 SD1 CLK CMD SD3 SD2 &gt;</code> <span class="note">kosong (flash) — jangan solder</span></li>
+          <li><code>IO13 &gt; A7</code> <span class="note">Y dir</span></li>
+          <li><code>IO12 &gt; D9</code> <span class="note">kipas</span></li>
+          <li><code>IO14 &gt; A6</code> <span class="note">Y step</span></li>
+        </ul>
+      </div>
+      <div class="posgrp">
+        <h3>ATAS — baris atas ESP</h3>
+        <ul class="mono">
+          <li><code>GND &gt; GND</code></li>
+          <li><code>IO23 &gt;</code> <span class="note">kosong (dulu LCD DATA)</span></li>
+          <li><code>IO22 &gt; D8</code> <span class="note">bed</span></li>
+          <li><code>TX RX &gt;</code> <span class="note">kosong (flash)</span></li>
+          <li><code>IO21 &gt; D10</code> <span class="note">heater</span></li>
+          <li><code>IO19 &gt; A1</code> <span class="note">X dir (pindahan dari IO27)</span></li>
+          <li><code>IO18 &gt; A0</code> <span class="note">X step (pindahan dari IO26)</span></li>
+          <li><code>IO5 &gt;</code> <span class="note">kosong (dulu LCD CS)</span></li>
+          <li><code>IO17 &gt; D38 + A2 + A8 + D24</code> <span class="note">enable 4 driver</span></li>
+          <li><code>IO16 &gt; D28</code> <span class="note">E dir</span></li>
+          <li><code>IO4 &gt; D26</code> <span class="note">E step</span></li>
+          <li><code>IO0 &gt;</code> <span class="note">kosong</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tabel sambungan lengkap</h2>
+    <div class="tblwrap"><table id="table">
+      <thead><tr><th>Grup</th><th>Pin ESP32</th><th>Kaki Mega</th><th>Fungsi</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="warn">
+    <h2>⚠ Wajib diperhatikan</h2>
+    <ul>
+      <li><b>Tanpa LCD</b> (dikontrol lewat app/WiFi). Jalur LCD &amp; 2 resistor encoder <b>tidak dipakai</b> — pin <code>IO5 IO23 IO34 IO35</code> dibiarkan kosong.</li>
+      <li><b>X step/dir pindah</b>: jalur <code>IO26/IO27</code> putus → sekarang <code>IO18 → A0 (X step)</code> dan <code>IO19 → A1 (X dir)</code>. Firmware sudah diubah &amp; dicompile. Pin <code>IO26 IO27</code> jadi kosong.</li>
+      <li><code>IO17</code> satu kabel ke <b>4 titik ENABLE</b>: <code>D38 · A2 · A8 · D24</code>.</li>
+      <li><b>ESP32 DevKit</b>: setel buck <b>5V</b> → pin <b>VIN/5V</b>. Regulator DevKit sudah beri 3,3V. Pin <code>3V3</code> keluar → rel "5V" RAMPS (logika 3,3V).</li>
+      <li><code>VP=IO36</code>, <code>VN=IO39</code> input saja (thermistor). Chip wajib ESP32 classic (WROOM-32), bukan S3.</li>
+      <li><b>ESP di atas Mega</b> → <b>RAMPS via kabel</b> ke pin Mega (jangan ditumpuk). Gambar tampak atas = posisi papanmu, tanpa cermin.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+  var GROUPS={step:{name:"Motor stepper",color:"var(--step)"},endstop:{name:"Endstop",color:"var(--endstop)"},
+    heat:{name:"Heater",color:"var(--heat)"},fan:{name:"Kipas",color:"var(--fan)"},
+    temp:{name:"Thermistor",color:"var(--temp)"},pwr:{name:"Daya",color:"var(--pwr)"}};
+  var WIRE={step:"#2563eb",endstop:"#4d8c16",heat:"#dc2626",fan:"#ea7317",temp:"#9333ea",lcd:"#0e7490",pwr:"#ca8a04"};
+  var DEST={
+    IO18:["step","A0","X step"],IO19:["step","A1","X dir"],IO14:["step","A6","Y step"],IO13:["step","A7","Y dir"],
+    IO2:["step","D46","Z step"],IO15:["step","D48","Z dir"],IO4:["step","D26","E step"],IO16:["step","D28","E dir"],
+    IO17:["step","D38·A2·A8·D24","Enable"],
+    IO32:["endstop","D3","X-min"],IO33:["endstop","D14","Y-min"],IO25:["endstop","D18","Z-min"],
+    IO21:["heat","D10","Heater"],IO22:["heat","D8","Bed"],IO12:["fan","D9","Fan"],
+    IO36:["temp","A13","Temp T0"],IO39:["temp","A14","Temp T1"]
+  };
+  var LEFT=[["EN"],["VP","IO36"],["VN","IO39"],["D34","IO34"],["D35","IO35"],["D32","IO32"],["D33","IO33"],
+    ["D25","IO25"],["D26","IO26"],["D27","IO27"],["D14","IO14"],["D12","IO12"],["D13","IO13"],["GND",null,"gnd"]];
+  var RIGHT=[["D23","IO23"],["D22","IO22"],["TX0"],["RX0"],["D21","IO21"],["D19","IO19"],["D18","IO18"],["D5","IO5"],
+    ["D17","IO17"],["D16","IO16"],["D4","IO4"],["D0"],["D2","IO2"],["D15","IO15"],["3V3",null,"3v3"]];
+
+  var NS="http://www.w3.org/2000/svg";
+  function E(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
+  function add(p,n,a,t){var e=E(n,a,t);p.appendChild(e);return e;}
+
+  (function(){
+    var svg=document.getElementById("pinmap");
+    var VW=900,VH=760; svg.setAttribute("viewBox","0 0 "+VW+" "+VH); svg.setAttribute("width",VW); svg.setAttribute("height",VH);
+    var MX=378,MW=150,MY=66,N=15,P0=104,ST=31;
+    var py=function(i){return P0+i*ST;}, MBOT=py(N-1)+30;
+    var xL=MX, xR=MX+MW;
+
+    // ===== kabel + chip tujuan (gambar dulu, di belakang modul) =====
+    function fanout(arr,side){
+      for(var i=0;i<arr.length;i++){
+        var io=arr[i][1]; if(!io||!DEST[io])continue;
+        var d=DEST[io],g=d[0],mega=d[1],fn=d[2],col=WIRE[g],y=py(i);
+        var pad=(side==="L")?xL:xR;
+        var cw=(mega.length>8?158:120);
+        var chipx=(side==="L")?(pad-30-cw):(pad+30);
+        var ex=(side==="L")?pad-6:pad+6;
+        var cend=(side==="L")?(chipx+cw):chipx;
+        add(svg,"line",{x1:ex,y1:y,x2:cend,y2:y,stroke:col,"stroke-width":2.6,"stroke-linecap":"round"});
+        add(svg,"circle",{cx:ex,cy:y,r:3.2,fill:col});
+        add(svg,"rect",{x:chipx,y:y-11,width:cw,height:22,rx:6,fill:col,"fill-opacity":.15,stroke:col,"stroke-width":1.3});
+        add(svg,"text",{x:chipx+9,y:y+4,"font-family":"var(--ff-mono)","font-size":11,"font-weight":700,fill:col},
+          mega+"  "+fn+((io==="IO34"||io==="IO35")?"  +10k":""));
+      }
+    }
+    fanout(LEFT,"L"); fanout(RIGHT,"R");
+
+    // ===== MODUL ESP32-WROOM-32 (realistis) =====
+    // PCB DevKit
+    add(svg,"rect",{x:MX,y:MY,width:MW,height:MBOT-MY+12,rx:9,fill:"#13181f",stroke:"#05070a","stroke-width":2});
+    // antena meander (atas)
+    var ay=MY+14, ax=MX+22, aw=MW-44, seg=aw/8, mp="M "+ax+" "+(ay+9);
+    for(var s=0;s<8;s++){var x0=ax+s*seg;mp+=" L "+(x0)+" "+(s%2?ay+9:ay)+" L "+(x0+seg/2)+" "+(s%2?ay+9:ay)+" L "+(x0+seg/2)+" "+(s%2?ay:ay+9);}
+    add(svg,"path",{d:mp,fill:"none",stroke:"#c98a3b","stroke-width":2.2});
+    // shield logam
+    add(svg,"rect",{x:MX+14,y:MY+26,width:MW-28,height:150,rx:5,fill:"#b9bdc6",stroke:"#7c818c","stroke-width":1.6});
+    add(svg,"rect",{x:MX+14,y:MY+26,width:MW-28,height:14,rx:5,fill:"#cdd1d8"});
+    // IC & kristal di shield
+    add(svg,"rect",{x:MX+26,y:MY+70,width:46,height:46,rx:3,fill:"#2c2f36",stroke:"#15171b"});
+    add(svg,"rect",{x:MX+86,y:MY+78,width:34,height:30,rx:4,fill:"#3a3d44",stroke:"#15171b"});
+    add(svg,"text",{x:MX+MW/2,y:MY+150,"font-family":"var(--ff-mono)","font-size":8.5,fill:"#4a4e56","text-anchor":"middle"},"ESP32-WROOM-32");
+    // USB bawah
+    add(svg,"rect",{x:MX+MW/2-16,y:MBOT-2,width:32,height:16,rx:3,fill:"#c6c9d1",stroke:"#8a8f99"});
+    add(svg,"text",{x:MX+MW/2,y:MBOT+26,"font-family":"var(--ff-mono)","font-size":10,fill:"var(--muted)","text-anchor":"middle"},"USB (flash)");
+
+    // pin pad + nama
+    function pins(arr,side){
+      for(var i=0;i<arr.length;i++){
+        var name=arr[i][0], io=arr[i][1], y=py(i);
+        var px=(side==="L")?MX-6:MX+MW-6;
+        add(svg,"rect",{x:px,y:y-5,width:12,height:10,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"});
+        add(svg,"text",{x:(side==="L")?MX+10:MX+MW-10,y:y+3.5,"font-family":"var(--ff-mono)","font-size":10.5,
+          "font-weight":700,fill:(io&&DEST[io])?"#eef2f8":"#79818f","text-anchor":(side==="L")?"start":"end"},name);
+      }
+    }
+    pins(LEFT,"L"); pins(RIGHT,"R");
+
+    // ===== BUCK converter (realistis) kiri bawah, ke VIN & GND =====
+    var bx=34,by=MBOT-96,bw=150,bh=104;
+    add(svg,"rect",{x:bx,y:by,width:bw,height:bh,rx:7,fill:"#1f52a8",stroke:"#113066","stroke-width":1.6});
+    add(svg,"text",{x:bx+bw/2,y:by+16,"font-family":"var(--ff-head)","font-size":10.5,"font-weight":700,fill:"#dce8ff","text-anchor":"middle"},"BUCK 12V→3.3V");
+    // induktor (lingkaran gelap)
+    add(svg,"circle",{cx:bx+46,cy:by+56,r:19,fill:"#26282c",stroke:"#0c0d0f","stroke-width":2});
+    add(svg,"circle",{cx:bx+46,cy:by+56,r:9,fill:"#3a3d42"});
+    // IC
+    add(svg,"rect",{x:bx+76,y:by+40,width:26,height:20,rx:2,fill:"#1a1c20",stroke:"#000"});
+    // trimpot (biru + silang kuningan)
+    add(svg,"rect",{x:bx+110,y:by+40,width:26,height:26,rx:3,fill:"#2f74c7",stroke:"#17407a"});
+    add(svg,"line",{x1:bx+116,y1:by+53,x2:bx+130,y2:by+53,stroke:"#d9b24a","stroke-width":2.4});
+    add(svg,"line",{x1:bx+123,y1:by+46,x2:bx+123,y2:by+60,stroke:"#d9b24a","stroke-width":2.4});
+    // panah step-down
+    add(svg,"text",{x:bx+bw/2,y:by+bh-8,"font-family":"var(--ff-mono)","font-size":8.5,fill:"#bcd4ff","text-anchor":"middle"},"IN 12V ▸ OUT 3.3V");
+    // pad OUT -> 3V3 & GND (modul polos, TANPA VIN)
+    add(svg,"circle",{cx:bx+bw,cy:by+40,r:4,fill:"#d8b24a",stroke:"#8a6d1e"});
+    add(svg,"circle",{cx:bx+bw,cy:by+66,r:4,fill:"#444c59",stroke:"#20242b"});
+    add(svg,"text",{x:bx+bw+8,y:by+43,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"#e11d48"},"OUT+ → 5V / VIN DevKit");
+    add(svg,"text",{x:bx+bw+8,y:by+69,"font-family":"var(--ff-mono)","font-size":9,"font-weight":700,fill:"var(--muted)"},"OUT− → GND");
+  })();
+
+  // ===== MEGA + ESP32 DI BADAN — dipakai 2x: tampak BAWAH (pill) & tampak ATAS (garis jalur) =====
+  function buildBoard(svgId,opt){
+    var svg=document.getElementById(svgId); if(!svg)return;
+    var VW=1120,VH=720,BX=40,BY=70,BW=1040,BH=540,CX=BX+BW/2;
+    svg.setAttribute("viewBox","0 0 "+VW+" "+VH); svg.setAttribute("width",VW); svg.setAttribute("height",VH);
+    function M(x){return opt.mirror?(2*BX+BW-x):x;}   // cermin = tampak bawah
+    var megaXY={};                              // nama pin Mega -> {x,y} (sudah dicermin)
+
+    // peta Mega yg dipakai -> warna fungsi (dari DEST, IO17 dipecah 4)
+    var used={};
+    for(var io in DEST){var d=DEST[io],g=d[0];d[1].split("·").forEach(function(m){used[m]=WIRE[g];});}
+    used["5V"]=WIRE.pwr; used["GND"]=WIRE.pwr;
+    // fungsi per kaki Mega (untuk label jalur)
+    var megaFn={};
+    for(var io2 in DEST){var dd=DEST[io2];dd[1].split("·").forEach(function(m){megaFn[m]=dd[2];});}
+    megaFn["5V"]="3V3 (buck 3,3V)"; megaFn["GND"]="GND";
+    // IO sumber di ESP untuk tiap kaki Mega (label pasangan)
+    var megaSrc={};
+    for(var io3 in DEST){DEST[io3][1].split("·").forEach(function(m){megaSrc[m]=io3;});}
+    megaSrc["5V"]="3V3"; megaSrc["GND"]="GND";
+    // ===== label PILL: nama jalur gabungan, SAMA di kedua ujung =====
+    function wireColor(io){var d=DEST[io];return d?WIRE[d[0]]:WIRE.pwr;}
+    function espName(io){var d=DEST[io];if(d)return io+"-"+d[1].replace(/\u00b7/g,",");
+      if(io==="3V3")return "3V3-5V"; if(io==="VIN")return "VIN-VIN"; if(io==="GND")return "GND-GND"; return io;}
+    function megaName(mp){var sr=megaSrc[mp];if(!sr)return mp;
+      if(mp==="5V")return "3V3-5V"; if(mp==="VIN")return "VIN-VIN"; if(/^GND/.test(mp))return "GND-GND";
+      return sr+"-"+mp;}
+    function pill(cx,cy,txt,color,rot,wid){
+      var w=txt.length*4.35+8,h=11,tr=rot?"rotate("+rot+" "+cx+" "+cy+")":null;
+      var ra={x:cx-w/2,y:cy-h/2,width:w,height:h,rx:3,fill:color,stroke:"#0b1d33","stroke-width":.6};
+      if(tr)ra.transform=tr; if(wid){ra["class"]="w";ra["data-w"]=wid;} add(svg,"rect",ra);
+      var ta={x:cx,y:cy+2.6,"font-family":"var(--ff-mono)","font-size":7,"font-weight":700,fill:"#ffffff","text-anchor":"middle"};
+      if(tr)ta.transform=tr; if(wid){ta["class"]="w";ta["data-w"]=wid;} add(svg,"text",ta,txt);
+    }
+
+    // PCB teal
+    add(svg,"rect",{x:BX,y:BY,width:BW,height:BH,rx:16,fill:"#24528f",stroke:"#143158","stroke-width":2});
+    add(svg,"rect",{x:BX+7,y:BY+7,width:BW-14,height:BH-14,rx:12,fill:"none",stroke:"#3a6aa8"});
+    [[BX+26,BY+26],[BX+BW-26,BY+26],[BX+26,BY+BH-26],[BX+BW-26,BY+BH-26]].forEach(function(p){
+      add(svg,"circle",{cx:p[0],cy:p[1],r:8,fill:"#173a66",stroke:"#cbb26a","stroke-width":2.4});});
+    // USB: tampak bawah → kiri, tampak atas → kanan
+    var ux=opt.mirror?(BX-10):(BX+BW-8), utx=opt.mirror?(BX+24):(BX+BW-60);
+    add(svg,"rect",{x:ux,y:BY+86,width:18,height:48,rx:3,fill:"#c6c9d1",stroke:"#8a8f99"});
+    add(svg,"rect",{x:ux+4,y:BY+150,width:14,height:34,rx:4,fill:"#1b1d22",stroke:"#000"});
+    add(svg,"text",{x:utx,y:BY+BH-40,"font-family":"var(--ff-mono)","font-size":10,fill:"#9fc0e8"},"USB");
+    add(svg,"text",{x:CX+150,y:BY+BH-150,"font-family":"var(--ff-head)","font-size":30,"font-weight":700,fill:"#dbe8fa","fill-opacity":.5,"text-anchor":"middle","letter-spacing":"5"},"MEGA 2560");
+    add(svg,"text",{x:BX+BW-120,y:BY+54,"font-family":"var(--ff-head)","font-size":12,"font-weight":700,fill:"#cfe0f5","fill-opacity":.7,"text-anchor":"middle","letter-spacing":"2"},"DIGITAL");
+    add(svg,"text",{x:CX,y:36,"font-family":"var(--ff-mono)","font-size":13,fill:"#2b8077","text-anchor":"middle"},opt.wires?"TAMPAK ATAS — garis = jalur kabel. Ketuk garis/pin \u2192 jalur berkedip, lain meredup":"Cocokkan NAMA pill yang sama di ESP & Mega (mis. IO26-A0 \u2192 IO26-A0) — TAMPAK ATAS, USB di kanan");
+
+    // gambar 1 lubang header + simpan posisi
+    function hole(name,topx,y){
+      var mx=M(topx), col=used[name], uc=!!col;
+      var label=(/^GND\d?$/.test(name))?"GND":(/^D\d+$/.test(name)?name.slice(1):name);
+      megaXY[name]={x:mx,y:y};
+      var rc={cx:mx,cy:y,r:uc?6.5:4.2,fill:"#d6b65a",stroke:uc?col:"#7c6a2e","stroke-width":uc?3:1.4};
+      if(uc&&megaSrc[name]){rc["class"]="w";rc["data-w"]=megaSrc[name];} add(svg,"circle",rc);
+      if(uc)add(svg,"circle",{cx:mx,cy:y,r:2.2,fill:"#4a3c17"});
+      add(svg,"text",{x:mx,y:y-9,"font-family":"var(--ff-mono)","font-size":uc?10:7.5,"font-weight":uc?700:400,
+        fill:uc?"#f2f6f1":"#a9c4e6","text-anchor":"middle","paint-order":"stroke",stroke:"#0d2748","stroke-width":uc?3:0},label);
+      if(opt.pills&&uc&&megaSrc[name]){var dn=(y<BY+BH/2);pill(mx,y+(dn?34:-34),megaName(name),col,90,megaSrc[name]);}
+    }
+    function hrow(names,x0,x1,y){names.forEach(function(n,i){
+      hole(n, names.length>1?x0+(x1-x0)*i/(names.length-1):(x0+x1)/2, y);});}
+    function hcol(names,x,y0,y1){names.forEach(function(n,i){
+      hole(n, x, 0);var yy=names.length>1?y0+(y1-y0)*i/(names.length-1):(y0+y1)/2;
+      megaXY[n]={x:M(x),y:yy};});}
+
+    // header strip hitam (latar)
+    function strip(x,y,w,h){add(svg,"rect",{x:M(x+w),y:y,width:w,height:h,rx:4,fill:"#15181f",stroke:"#000"});}
+    strip(BX+120,BY+30,560,18);     // top besar (digital 0-13 + i2c)
+    strip(BX+700,BY+30,230,18);     // top kanan (14-21)
+    strip(BX+120,BY+BH-48,250,18);  // power bawah
+    strip(BX+390,BY+BH-48,540,18);  // analog bawah
+    strip(BX+BW-70,BY+70,52,BH-200);// blok 2x18
+
+    // TOP besar: SCL SDA AREF GND 13..0  (18)
+    var TA=["SCL","SDA","AREF","GND1","D13","D12","D11","D10","D9","D8","D7","D6","D5","D4","D3","D2","D1","D0"];
+    hrow(TA, BX+140, BX+660, BY+40);
+    // TOP kanan: 14..21 (8)
+    var TB=["D14","D15","D16","D17","D18","D19","D20","D21"];
+    hrow(TB, BX+715, BX+910, BY+40);
+    // BLOK 2x18 kanan: genap 22..52, ganjil 23..53
+    var EV=[],OD=[];for(var k=0;k<16;k++){EV.push("D"+(22+k*2));OD.push("D"+(23+k*2));}
+    // tampil tanpa 'D' untuk nomor; simpan key dgn 'D'
+    function hcolNum(keys,x,y0,y1,xoff){keys.forEach(function(key,i){
+      var yy=y0+(y1-y0)*i/(keys.length-1),mx=M(x),col=used[key],uc=!!col,num=key.replace("D","");
+      megaXY[key]={x:mx,y:yy};
+      var rc={cx:mx,cy:yy,r:uc?6.5:4.2,fill:"#d6b65a",stroke:uc?col:"#7c6a2e","stroke-width":uc?3:1.4};
+      if(uc&&megaSrc[key]){rc["class"]="w";rc["data-w"]=megaSrc[key];} add(svg,"circle",rc);
+      if(uc)add(svg,"circle",{cx:mx,cy:yy,r:2.2,fill:"#4a3c17"});
+      add(svg,"text",{x:mx,y:yy+3.3,"font-family":"var(--ff-mono)","font-size":uc?9.5:7,"font-weight":uc?700:400,
+        fill:uc?"#0d2748":"#7fa0cc","text-anchor":"middle"},num);
+      if(uc&&megaSrc[key])pill(mx+xoff,yy,megaName(key),col,0,megaSrc[key]);});}
+    hcolNum(EV, BX+BW-58, BY+80, BY+BH-130, 86);
+    hcolNum(OD, BX+BW-34, BY+80, BY+BH-130, 34);
+    // power bawah: IOREF RESET 3V3 5V GND GND VIN
+    var BP=["IOREF","RESET","3V3","5V","GND2","GND"];
+    hrow(BP, BX+140, BX+350, BY+BH-38);
+    // analog bawah A0..A15
+    var AN=[];for(var a=0;a<16;a++)AN.push("A"+a);
+    hrow(AN, BX+405, BX+905, BY+BH-38);
+
+    // ===== ESP32 breakout (PCB lubang, tampak ATAS) — pin 3 sisi seperti papanmu =====
+    var EX=BX+300,EW=400,EYm=BY+136,EHm=258;
+    add(svg,"rect",{x:EX,y:EYm,width:EW,height:EHm,rx:9,fill:"#15712f",stroke:"#0a3d19","stroke-width":2});
+    add(svg,"rect",{x:EX+6,y:EYm+6,width:EW-12,height:EHm-12,rx:6,fill:"none",stroke:"#2a9a4e","stroke-opacity":.5});
+    for(var gx=EX+18;gx<=EX+EW-16;gx+=15){for(var gy=EYm+34;gy<=EYm+EHm-34;gy+=15){
+      add(svg,"circle",{cx:gx,cy:gy,r:2.1,fill:"#0c4a21",stroke:"#49b866","stroke-opacity":.5,"stroke-width":.8});}}
+    var cx=EX+EW/2, cy=EYm+EHm/2;
+    function R(x,y){return opt.rot180?{x:2*cx-x,y:2*cy-y}:{x:x,y:y};}   // rot180 = tampak bawah
+    var shW=120,shH=98, sh=R(cx-shW/2-26+shW, cy-shH/2+shH);
+    add(svg,"rect",{x:sh.x,y:sh.y,width:shW,height:shH,rx:5,fill:"#b9bdc6",stroke:"#7c818c"});
+    add(svg,"rect",{x:sh.x+shW-46,y:sh.y+28,width:34,height:34,rx:3,fill:"#2c2f36"});
+    add(svg,"text",{x:sh.x+shW/2,y:sh.y+16,"font-family":"var(--ff-mono)","font-size":7.5,fill:"#4a4e56","text-anchor":"middle"},"WROOM");
+    add(svg,"text",{x:EX+EW-14,y:cy,"font-family":"var(--ff-head)","font-size":11,"font-weight":700,fill:"#bfe3c8","text-anchor":"middle","transform":"rotate(90 "+(EX+EW-14)+" "+cy+")"},"ESP-32");
+    add(svg,"text",{x:EX+EW/2,y:EYm-52,"font-family":"var(--ff-head)","font-size":10,"font-weight":700,fill:"#8fd0a0","text-anchor":"middle"},opt.rot180?"breakout ESP-32 (tampak atas, diputar 180\u00b0)":"breakout ESP-32");
+    // pin 3 sisi — diputar 180° agar sama dengan pemasanganmu
+    var espXY={}, ALIAS={VP:"IO36",VN:"IO39"};
+    function pad(key,X,Y){var p=R(X,Y),k=ALIAS[key]||key,
+      flash=(k.indexOf("SD")===0||k==="CLK"||k==="CMD"),
+      conn=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
+      var a={x:p.x-4,y:p.y-4,width:8,height:8,rx:2,fill:"#d8b24a",stroke:"#8a6d1e"};
+      if(conn){a["class"]="w";a["data-w"]=k;} add(svg,"rect",a);
+      if(!flash)espXY[k]={x:p.x,y:p.y};
+      return flash;
+    }
+    function espText(t){var k=ALIAS[t]||t,d=DEST[k];
+      if(d){var tg=d[1].indexOf("\u00b7")>=0?d[1].split("\u00b7")[0]+"+":d[1];return t+"\u2192"+tg;}
+      if(k==="3V3")return "3V3\u21925V"; if(k==="VIN")return "VIN\u2192VIN"; if(k==="GND")return "GND\u2192GND"; return t;}
+    function espFill(t,flash){var k=ALIAS[t]||t,sig=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
+      return flash?"#6f9c7a":(sig?"#eef5ea":"#bfe3c8");}
+    function espBold(t){var k=ALIAS[t]||t;return !!(DEST[k]||k==="3V3"||k==="VIN"||k==="GND");}
+    // label vertikal (baris atas/bawah yg rapat)
+    function vlab(px,py,down,txt,fill,bold){
+      add(svg,"text",{x:px,y:py,"font-family":"var(--ff-mono)","font-size":6.3,"font-weight":bold?700:400,
+        fill:fill,"text-anchor":"start","transform":"rotate("+(down?90:-90)+" "+px+" "+py+")"},txt);}
+    // label horizontal (kolom kiri flash)
+    function hlab(px,py,txt,fill,bold){
+      add(svg,"text",{x:px,y:py,"font-family":"var(--ff-mono)","font-size":6.3,"font-weight":bold?700:400,
+        fill:fill,"text-anchor":"start"},txt);}
+    function espPad(t,x,y,side){
+      var f=pad(t,x,y), p=R(x,y), k=ALIAS[t]||t, conn=DEST[k]||k==="3V3"||k==="VIN"||k==="GND";
+      if(conn&&opt.pills){
+        if(side==="left") pill(p.x-34,p.y,espName(k),wireColor(k),0,k);
+        else pill(p.x,p.y+(side==="down"?30:-30),espName(k),wireColor(k),90,k);
+      } else {
+        var fl=(k.indexOf("SD")===0||k==="CLK"||k==="CMD");
+        var a=(side==="left")?{x:p.x-9,y:p.y+2.4,"text-anchor":"end"}:{x:p.x,y:p.y+(side==="down"?11:-5),"text-anchor":"middle"};
+        a["font-family"]="var(--ff-mono)"; a["font-size"]=6.2; a.fill=fl?"#6f9c7a":(conn?wireColor(k):"#bfe3c8"); a["font-weight"]=conn?700:400;
+        if(conn){a["class"]="w";a["data-w"]=k;}
+        add(svg,"text",a,conn?k:t);
+      }
+    }
+    var TOPR=["GND","IO23","IO22","TX","RX","IO21","IO19","IO18","IO5","IO17","IO16","IO4","IO0"];
+    TOPR.forEach(function(t,i){espPad(t, EX+22+(EW-110)*i/(TOPR.length-1), EYm+20, "down");});
+    var BOTR=["GND","3V3","EN","VP","VN","IO34","IO35","IO32","IO33","IO25","IO26","IO27","GND"];
+    BOTR.forEach(function(t,i){espPad(t, EX+22+(EW-110)*i/(BOTR.length-1), EYm+EHm-20, "up");});
+    var RGT=["IO2","IO15","SD0","SD1","CLK","CMD","SD3","SD2","IO13","IO12","IO14"];
+    RGT.forEach(function(t,i){espPad(t, EX+EW-18, EYm+46+(EHm-104)*i/(RGT.length-1), "left");});
+
+    // ===== GARIS JALUR terhubung (hanya tampak atas) =====
+    if(opt.wires){
+      function jump(a,b,col,wid){ if(!a||!b)return;
+        var mx2=(a.x+b.x)/2, d="M "+a.x+" "+a.y+" C "+mx2+" "+a.y+" "+mx2+" "+b.y+" "+b.x+" "+b.y;
+        // kabel = garis tebal berinsulasi (outline gelap + inti warna)
+        add(svg,"path",{d:d,fill:"none",stroke:"#0a1a30","stroke-width":5,"stroke-opacity":.5,"stroke-linecap":"round","class":"w","data-w":wid});
+        add(svg,"path",{d:d,fill:"none",stroke:col,"stroke-width":3,"stroke-opacity":.97,"stroke-linecap":"round","class":"w","data-w":wid});
+        // titik solder di KEDUA ujung (pin ESP & kaki Mega)
+        add(svg,"circle",{cx:a.x,cy:a.y,r:3.4,fill:"#d7dbe2",stroke:col,"stroke-width":1.6,"class":"w","data-w":wid});
+        add(svg,"circle",{cx:b.x,cy:b.y,r:3.8,fill:"#d7dbe2",stroke:col,"stroke-width":1.8,"class":"w","data-w":wid});
+      }
+      for(var iw in DEST){var dw=DEST[iw],cw=WIRE[dw[0]];
+        dw[1].split("\u00b7").forEach(function(m){jump(espXY[iw],megaXY[m],cw,iw);});}
+      jump(espXY["3V3"],megaXY["5V"],WIRE.pwr,"3V3");
+      jump(espXY["GND"],megaXY["GND"],WIRE.pwr,"GND");
+    }
+
+    // ===== interaktif: ketuk jalur -> pin & pasangannya berkedip =====
+    function clearSel(){svg.classList.remove("sel");svg.removeAttribute("data-sel");
+      var on=svg.querySelectorAll(".w.on");for(var i=0;i<on.length;i++)on[i].classList.remove("on");}
+    function selWire(w){
+      if(!w||svg.getAttribute("data-sel")===w){clearSel();return;}
+      svg.setAttribute("data-sel",w);svg.classList.add("sel");
+      var all=svg.querySelectorAll(".w");
+      for(var i=0;i<all.length;i++){var el=all[i];
+        if(el.getAttribute("data-w")===w)el.classList.add("on");else el.classList.remove("on");}}
+    svg.addEventListener("click",function(e){
+      var t=e.target,w=(t&&t.getAttribute)?t.getAttribute("data-w"):null;
+      selWire(w);});
+  }
+  buildBoard("megaboard",{mirror:false,rot180:false, pills:true,  wires:false});   // tampak atas (pill)
+  buildBoard("megatop",  {mirror:false,rot180:false, pills:false, wires:true});    // tampak atas (garis jalur)
+  buildBoard("megabot",  {mirror:true, rot180:false, pills:false, wires:true});    // tampak belakang / sisi solder (garis jalur)
+
+  // ===== CLOSE-UP: cara pasang resistor 10k pada POSISI PAD ASLI =====
+  (function(){
+    var svg=document.getElementById("howto"); if(!svg)return;
+    var VW=1000,VH=560; svg.setAttribute("viewBox","0 0 "+VW+" "+VH);svg.setAttribute("width",VW);svg.setAttribute("height",VH);
+    add(svg,"text",{x:VW/2,y:34,"font-family":"var(--ff-mono)","font-size":13,fill:"#2b8077","text-anchor":"middle"},
+      "Posisi pad ASLI baris bawah ESP — 3V3 diambil dari pad 3V3, resistor berdiri di pad IO34 & IO35");
+    add(svg,"text",{x:60,y:100,"font-family":"var(--ff-mono)","font-size":12,fill:"#5f9e92"},"breakout ESP-32 — baris pad bawah (urutan asli)");
+    // PCB strip (tepi breakout ESP)
+    add(svg,"rect",{x:40,y:378,width:920,height:122,rx:10,fill:"#15712f",stroke:"#0c4a21","stroke-width":2});
+    var PY=420, WY=150;
+    // 7 pad baris bawah pada urutan asli
+    var PADS=[["GND",120,0],["3V3",230,2],["EN",340,0],["VP",450,0],["VN",560,0],["IO34",700,1],["IO35",810,1]];
+    var PX={}; PADS.forEach(function(p){PX[p[0]]=p[1];});
+    function pad(cx,label,kind){
+      var on=kind>0, col=kind===2?"#d64545":"#8a6d1e";
+      add(svg,"circle",{cx:cx,cy:PY,r:on?17:12,fill:on?"#d6b65a":"#b79b58",stroke:on?col:"#6f5a24","stroke-width":on?3:1.5,"fill-opacity":on?1:.5});
+      if(on)add(svg,"circle",{cx:cx,cy:PY,r:6,fill:"#4a3c17"});
+      add(svg,"text",{x:cx,y:PY+34,"font-family":"var(--ff-mono)","font-size":on?14:11,"font-weight":on?700:400,fill:on?"#eef5ea":"#9fb8a6","text-anchor":"middle"},label);
+    }
+    PADS.forEach(function(p){pad(p[1],p[0],p[2]);});
+    // kabel 3V3: naik dari pad 3V3 lalu ke kanan (rel merah)
+    add(svg,"path",{d:"M "+PX["3V3"]+" "+(PY-10)+" L "+PX["3V3"]+" "+WY+" L 900 "+WY,stroke:"#d64545","stroke-width":7,"stroke-linecap":"round","stroke-linejoin":"round",fill:"none"});
+    add(svg,"text",{x:PX["3V3"]-14,y:WY-14,"font-family":"var(--ff-mono)","font-size":14,"font-weight":700,fill:"#f0a0a0","text-anchor":"start"},"kabel 3V3 (dari pad 3V3)");
+    add(svg,"circle",{cx:PX["3V3"],cy:PY,r:8.5,fill:"#c9ccd4",stroke:"#8a8f99"}); // solder di pad 3V3
+    // resistor berdiri di IO34 & IO35 ke rel 3V3
+    function resV(cx){
+      add(svg,"line",{x1:cx,y1:WY,x2:cx,y2:235,stroke:"#9a8558","stroke-width":3});
+      add(svg,"line",{x1:cx,y1:315,x2:cx,y2:PY,stroke:"#9a8558","stroke-width":3});
+      add(svg,"rect",{x:cx-19,y:235,width:38,height:80,rx:10,fill:"#dcc389",stroke:"#8c7238","stroke-width":1.4});
+      var bands=["#6b4a2b","#201a16","#d4791f","#caa52c"], bys=[250,262,274,300];
+      bands.forEach(function(c,i){add(svg,"rect",{x:cx-19,y:bys[i],width:38,height:4,fill:c});});
+      add(svg,"text",{x:cx+32,y:280,"font-family":"var(--ff-mono)","font-size":15,"font-weight":700,fill:"#e9c46a"},"10k");
+      add(svg,"circle",{cx:cx,cy:WY,r:8,fill:"#c9ccd4",stroke:"#8a8f99"});
+      add(svg,"circle",{cx:cx,cy:PY,r:8.5,fill:"#c9ccd4",stroke:"#8a8f99"});
+    }
+    resV(PX["IO34"]); resV(PX["IO35"]);
+    // kabel jumper ke Mega disolder di pad yg sama
+    function jwire(cx,txt,dir){
+      var ex=cx+dir*110, ey=534;
+      add(svg,"path",{d:"M "+cx+" "+(PY+10)+" C "+cx+" 500 "+ex+" 500 "+ex+" "+ey,stroke:"#0e7490","stroke-width":5,fill:"none","stroke-linecap":"round"});
+      add(svg,"text",{x:ex+(dir>0?12:-12),y:ey-8,"font-family":"var(--ff-mono)","font-size":12.5,"font-weight":700,fill:"#39b0c4","text-anchor":dir>0?"end":"start"},txt);
+    }
+    jwire(PX["IO34"],"kabel → D31",-1); jwire(PX["IO35"],"kabel → D33",1);
+  })();
+
+  // legend + tabel
+  (function(){
+    var box=document.getElementById("legend");
+    for(var k in GROUPS){var s=document.createElement("span");
+      var d=document.createElement("span");d.className="dot";d.style.background=GROUPS[k].color;
+      s.appendChild(d);s.appendChild(document.createTextNode(GROUPS[k].name));box.appendChild(s);}
+    var order=["IO18","IO19","IO14","IO13","IO2","IO15","IO4","IO16","IO17","IO32","IO33","IO25",
+      "IO21","IO22","IO12","IO36","IO39"];
+    var tb=document.querySelector("#table tbody");
+    order.forEach(function(io){var d=DEST[io];var tr=document.createElement("tr");
+      var c1=document.createElement("td");var tag=document.createElement("span");tag.className="tag";tag.style.background=GROUPS[d[0]].color;
+      c1.appendChild(tag);c1.appendChild(document.createTextNode(GROUPS[d[0]].name));
+      var c2=document.createElement("td");c2.className="mono";c2.textContent=io;
+      var c3=document.createElement("td");c3.className="mono";c3.textContent=d[1];
+      var c4=document.createElement("td");c4.textContent=d[2];
+      tr.appendChild(c1);tr.appendChild(c2);tr.appendChild(c3);tr.appendChild(c4);tb.appendChild(tr);});
+    [["5V/VIN","Buck 5V IN (DevKit)","Daya DevKit (regulator → 3,3V)"],["3V3","rel 5V RAMPS","3V3 keluar DevKit → logika RAMPS"],["GND","GND","Ground bersama"]].forEach(function(r){
+      var tr=document.createElement("tr");
+      var c1=document.createElement("td");var tag=document.createElement("span");tag.className="tag";tag.style.background=GROUPS.pwr.color;
+      c1.appendChild(tag);c1.appendChild(document.createTextNode("Daya"));
+      var c2=document.createElement("td");c2.className="mono";c2.textContent=r[0];
+      var c3=document.createElement("td");c3.className="mono";c3.textContent=r[1];
+      var c4=document.createElement("td");c4.textContent=r[2];
+      tr.appendChild(c1);tr.appendChild(c2);tr.appendChild(c3);tr.appendChild(c4);tb.appendChild(tr);});
+  })();
+
+  // urutan solder (checklist tersimpan)
+  (function(){
+    var STAGES=[
+      {t:"Tahap 1 — GND dulu (titik acuan)",c:"pwr",items:[["GND","GND","Ground ESP32 → GND Mega"]]},
+      {t:"Tahap 2 — Motor stepper",c:"step",items:[
+        ["IO26","A0","X step"],["IO27","A1","X dir"],["IO14","A6","Y step"],["IO13","A7","Y dir"],
+        ["IO2","D46","Z step"],["IO15","D48","Z dir"],["IO4","D26","E step"],["IO16","D28","E dir"],
+        ["IO17","D38·A2·A8·D24","Enable (1 kabel → 4 titik)"]]},
+      {t:"Tahap 3 — Endstop",c:"endstop",items:[["IO32","D3","X-min"],["IO33","D14","Y-min"],["IO25","D18","Z-min"]]},
+      {t:"Tahap 4 — Heater & kipas",c:"heat",items:[["IO21","D10","Heater nozzle"],["IO22","D8","Heater bed"],["IO12","D9","Kipas part"]]},
+      {t:"Tahap 5 — Thermistor",c:"temp",items:[["IO36","A13","Thermistor nozzle (VP)"],["IO39","A14","Thermistor bed (VN)"]]},
+      {t:"Tahap 6 — Daya (TERAKHIR, cek dulu sebelum nyalakan)",c:"pwr",items:[
+        ["Buck 5V","VIN/5V","Set 5V dulu → pin VIN DevKit"],["3V3","rel 5V RAMPS","3V3 keluar DevKit → logika RAMPS"],["Buck −","GND","Ground buck"]]}
+    ];
+    var KEY="rs16-solder-v1", state={};
+    try{state=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){state={};}
+    var cont=document.getElementById("stages"), total=0, idx=0, boxes=[];
+    STAGES.forEach(function(st){
+      var wrap=document.createElement("div"); wrap.className="stage";
+      var h=document.createElement("h3");
+      var sw=document.createElement("span"); sw.className="sw"; sw.style.background=WIRE[st.c]||"var(--accent)";
+      h.appendChild(sw); h.appendChild(document.createTextNode(st.t)); wrap.appendChild(h);
+      var ul=document.createElement("ul"); ul.className="steps";
+      st.items.forEach(function(it){
+        idx++; total++; var id="s"+idx;
+        var li=document.createElement("li"); li.className="step";
+        var cb=document.createElement("input"); cb.type="checkbox"; cb.id=id;
+        var no=document.createElement("span"); no.className="no"; no.textContent=idx;
+        var pins=document.createElement("span"); pins.className="pins"; pins.textContent=it[0]+" → "+it[1];
+        var fn=document.createElement("span"); fn.className="fn"; fn.textContent=it[2];
+        li.appendChild(cb); li.appendChild(no); li.appendChild(pins); li.appendChild(fn);
+        function sync(){ li.classList.toggle("done",cb.checked); }
+        cb.checked=!!state[id]; sync();
+        function toggle(){ state[id]=cb.checked; try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} sync(); upd(); }
+        cb.addEventListener("change",toggle);
+        li.addEventListener("click",function(e){ if(e.target!==cb){ cb.checked=!cb.checked; toggle(); } });
+        boxes.push(cb); ul.appendChild(li);
+      });
+      wrap.appendChild(ul); cont.appendChild(wrap);
+    });
+    var bar=document.getElementById("progBar"), txt=document.getElementById("progTxt");
+    function upd(){ var d=0,i; for(i=0;i<boxes.length;i++){ if(boxes[i].checked)d++; }
+      bar.style.width=(total?Math.round(d/total*100):0)+"%"; txt.textContent=d+" / "+total; }
+    upd();
+    document.getElementById("resetBtn").addEventListener("click",function(){
+      for(var i=0;i<boxes.length;i++)boxes[i].checked=false; state={};
+      try{localStorage.removeItem(KEY);}catch(e){}
+      Array.prototype.forEach.call(document.querySelectorAll(".step"),function(s){s.classList.remove("done");}); upd();
+    });
+  })();
+</script>
+</body>
+</html>
